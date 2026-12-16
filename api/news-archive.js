@@ -1,6 +1,17 @@
 const BASE = process.env.SUPABASE_URL ||
   'https://xcdbglfngfcmjsgkwntd.supabase.co';
 
+const crypto = require('node:crypto');
+
+// Utan lösenord lämnas bara helt nya nyheter ut: huvudsidan använder dem för att
+// visa Breaking News på alla skärmar. Hela arkivet kräver redaktionens lösenord.
+const LIVE_WINDOW_MS = 5 * 60 * 1000;
+
+function samePassword(a, b) {
+  const hash = x => crypto.createHash('sha256').update(x).digest();
+  return crypto.timingSafeEqual(hash(a), hash(b));
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -14,7 +25,16 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: 'Servern saknar konfiguration' });
   }
 
-  const page = Number(req.query.page ?? 0);
+  const supplied = req.headers['x-newsroom-password'];
+  const secret = process.env.BREAKING_NEWS_PASSWORD;
+  const liveOnly = req.query.live === '1';
+
+  if (!liveOnly &&
+      (!secret || typeof supplied !== 'string' || !samePassword(secret, supplied))) {
+    return res.status(401).json({ error: 'Fel lösenord' });
+  }
+
+  const page = liveOnly ? 0 : Number(req.query.page ?? 0);
 
   if (!Number.isSafeInteger(page) || page < 0 || page > 10000) {
     return res.status(400).json({ error: 'Ogiltigt sidnummer' });
@@ -46,6 +66,9 @@ module.exports = async function handler(req, res) {
     const shown = await read(
       '/rest/v1/babyboys_news_shown' +
       '?select=news_id,shown_at' +
+      (liveOnly
+        ? '&shown_at=gte.' + encodeURIComponent(new Date(Date.now() - LIVE_WINDOW_MS).toISOString())
+        : '') +
       '&order=shown_at.desc' +
       '&limit=' + (limit + 1) +
       '&offset=' + offset

@@ -35,3 +35,7 @@ Kvar: testa på Vercel-förhandsvisning. Motståndarmål registreras först efte
 commentator-bank.js: 510 nya korta repliker för de påhittade figurerna Pixel-Holmgren och Pixel-Glenn, uppdelade per figur, händelse och spelare, plus 20 dialoger. Äldre rader används som reserv. Raderna om verkliga karriärer (Atalanta, Premier League m.m.) används inte längre, eftersom figurerna inte är verkliga personer.
 Beslut: ingen knapp för motståndarmål. Inga arkiverade artiklar döljs.
 Test: node --test tests/*.test.js (13 godkända) och simulerad spelkväll.
+
+## 2026-12-16 – Lösenord på nyhetsarkivet
+api/news-archive.js kräver BREAKING_NEWS_PASSWORD. Undantag: ?live=1 ger bara nyheter som avslöjats de senaste 5 minuterna, så att Breaking News når alla skärmar. Ändrade även breaking-news-bridge.js och news-archive.html. Ingen databasändring.
+Test: 16 godkända samt simulerad spelkväll med admin och besökare.

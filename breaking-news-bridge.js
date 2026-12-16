@@ -107,7 +107,7 @@
   if(archiveBusy)return;
   archiveBusy=true;
   try{
-   const response=await fetch('/api/news-archive?page=0',{cache:'no-store'});
+   const response=await fetch('/api/news-archive?live=1',{cache:'no-store'});
    if(!response.ok)throw Error('Archive HTTP '+response.status);
    const data=await response.json();
    const articles=Array.isArray(data.articles)?data.articles:[];
