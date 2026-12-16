@@ -1,5 +1,5 @@
-/* Väljer kommentarer. Skriver inga nya texter: använder bankerna i index.html
-   och egna rader från commentator-lines.js.
+/* Väljer kommentarer. Källor: commentator-bank.js (nya repliker), egna rader i
+   commentator-lines.js och, som reserv, de äldre bankerna i index.html.
    Utbytbar källa: ersätt window.BB_PICK_LINE(context, candidates) för t.ex. AI senare. */
 (()=>{
  'use strict';
@@ -65,31 +65,47 @@
   lastOpening[k]=[...recent,o].slice(-12);
   return o.replaceAll('{n}',name(i));
  }
- window.v8Punchline=(i,k)=>{const c=situation(i,k);return fill(pick(punchPool(i,k),c),i,c);};
- window.v8AssistShort=i=>opening(i,'a',passOpenings).replace(/!$/,'.');
- window.v8ActionQuote=(i,k)=>{
-  const c=situation(i,k),old=HOLMGREN_LINES[k+i]||[],kind=k==='g'?'goal':'assist';
-  // 1. Situationen går först, om det finns en oanvänd rad som passar.
-  const special=k==='g'?[
-   ...(c.matchN===3?[...(own.hattrick||[]),old[4]]:[]),
-   ...(c.takesLead&&c.eveningN>1?own.takesLead||[]:[]),
-   ...(c.eveningN===1?[...(own.firstOfEvening||[]),old[1]]:[])
-  ].filter(Boolean):[];
-  const hit=unused(special);
-  if(hit.length)return fill(pick(hit,c),i,c);
-  // 2. Ibland en rad som bara gäller den här spelaren, eller en egen rad.
-  const mine=unused([...(own.players?.[name(i)]?.[kind]||[]),...(own[kind]||[]),...(V8_PLAYER_LINES[i]?.[k]||[])]);
-  if(mine.length&&Math.random()<0.35)return fill(pick(mine,c),i,c);
-  // 3. Annars inledning + en poäng som inte har använts i kväll.
-  return opening(i,k)+' '+fill(pick(punchPool(i,k),c),i,c);
+ const B=window.BB_BANK;
+ const assistShort=i=>opening(i,'a',passOpenings).replace(/!$/,'.');
+ const SPEAKER={H:'HOLMGREN: ',G:'GLENN: '};
+ const other=w=>w==='H'?'G':'H';
+ const oldLine=(i,k,c)=>opening(i,k)+' '+fill(pick(punchPool(i,k),c),i,c);
+ // En replik för mål ('g') eller assist ('a') från en viss figur.
+ function line(i,k,who){
+  const c={...situation(i,k),speaker:who},kind=k==='g'?'goal':'assist';
+  const special=k!=='g'?[]:[
+   [c.matchN>=4&&Math.random()<.5,'goalRush'],[c.matchN===3,'hattrick'],
+   [c.takesLead&&c.eveningN>1,'takesLead'],[c.eveningN===1,'firstOfEvening']
+  ].filter(x=>x[0]).map(x=>unused([...(own[x[1]]||[]),...B[x[1]][who]]));
+  const hit=special.find(x=>x.length);
+  if(hit)return fill(pick(hit,c),i,c);
+  const mine=unused([...(own.players?.[name(i)]?.[kind]||[]),...(own[kind]||[]),...B.player[name(i)][kind][who]]);
+  if(mine.length&&Math.random()<.3)return fill(pick(mine,c),i,c);
+  const fresh=unused(B[kind][who]);
+  if(fresh.length&&Math.random()<.85)return fill(pick(fresh,c),i,c);
+  return unused(punchPool(i,k)).length?oldLine(i,k,c):fill(pick(B[kind][who],c),i,c);
+ }
+ const withLore=(text,who)=>Math.random()<1/18?text+' '+pick(B.lore[who],{speaker:who,kind:'lore'}):text;
+ window.bbGoalQuote=(i,assister)=>{
+  const mode=v8NextSpeakerMode(); // 0 = Holmgren, 1 = Glenn, 2 = båda
+  if(mode<2){
+   const who=mode?'G':'H',text=line(i,'g',who);
+   return SPEAKER[who]+(assister!==null?text+' '+assistShort(assister):withLore(text,who));
+  }
+  if(assister!==null){
+   const who=Math.random()<.5?'H':'G',parts={[who]:line(i,'g',who),[other(who)]:line(assister,'a',other(who))};
+   return SPEAKER.H+parts.H+'\n'+SPEAKER.G+parts.G;
+  }
+  const c=situation(i,'g'),talk=unused(B.dialog);
+  if(talk.length){const [h,g]=fill(pick(talk,c),i,c).split(' | ');return SPEAKER.H+h+'\n'+SPEAKER.G+g;}
+  return SPEAKER.H+line(i,'g','H')+'\n'+SPEAKER.G+fill(pick(bank.g.cores,c),i,c);
  };
- window.v8LifecycleQuote=kind=>V8_LIFECYCLE_QUOTES[kind]?.length?pick(V8_LIFECYCLE_QUOTES[kind],{kind}):null;
- const redIndex={};
- window.redCardQuote=i=>{
-  const lines=RED_CARD_LINES.map((f,n)=>{const key='röd:'+n;redIndex[key]=f;return key;});
-  return redIndex[pick(lines,{player:name(i),kind:'red'})](name(i));
- };
- // Tidigare fick Glenn exakt samma slutreplik var tredje gång. Nu talar en i taget vid start, slut osv.
+ // Figurerna turas om vid avspark, slutsignal, rött kort osv.
  let turn=Math.random()<.5;
- window.v8FormatSpeakers=line=>/^(HOLMGREN|GLENN):/.test(line)?line:((turn=!turn)?'HOLMGREN: ':'GLENN: ')+line;
+ const next=()=>(turn=!turn)?'H':'G';
+ window.v8LifecycleQuote=kind=>{const who=next();return B[kind]?SPEAKER[who]+pick(B[kind][who],{kind,speaker:who}):null;};
+ window.redCardQuote=i=>{const who=next();return SPEAKER[who]+pick(B.red[who],{player:name(i),kind:'red',speaker:who}).replaceAll('{n}',name(i));};
+ window.v8FormatSpeakers=text=>/^(HOLMGREN|GLENN):/.test(text)?text:SPEAKER[next()]+text;
+ // Välkomstrader utan verkliga karriärer, eftersom figurerna är påhittade.
+ V8_WELCOMES.splice(0,V8_WELCOMES.length,...V8_WELCOMES.filter(x=>!/Bergamo|Premier League/.test(x)),...['H','G'].flatMap(w=>B.newEvening[w].map(x=>SPEAKER[w]+x)));
 })();

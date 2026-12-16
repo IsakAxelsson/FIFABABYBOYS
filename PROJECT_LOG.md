@@ -4,7 +4,7 @@
 Utvecklingsgren: feature/commentators-news-v2. Före denna logg var grenen identisk med main (d4213b061fa6b45f29581991d3178ae6a36506f9). Inga funktionella ändringar verifierade ännu.
 
 ## Inför fredag 18 december
-- [ ] Kommentatorerna 2.0: 500 korta, varierade, situationsanpassade repliker; förbered utbytbar kommentarsgenerator för framtida AI.
+- [x] (testad lokalt) Kommentatorerna 2.0: 500 korta, varierade, situationsanpassade repliker; förbered utbytbar kommentarsgenerator för framtida AI.
 - [x] (testad lokalt, ej mot Supabase) Breaking News även under pågående match.
 - [x] (testad lokalt, ej mot Supabase) Felsök och testa kvarvarande nyheter i kön, särskilt slumpmässiga triggers.
 - [x] (testad lokalt) Publikt arkiv för tidigare visade nyheter.
@@ -30,3 +30,8 @@ Kommentarer: nytt urval utan upprepning per spelkväll. Inga nya repliker skrivn
 
 Test: node --test tests/news-rules.test.js (9 godkända) samt simulerad spelkväll i webbläsare med låtsasdatabas.
 Kvar: testa på Vercel-förhandsvisning. Motståndarmål registreras först efter matchen, så kvittering/ledning kan inte kommenteras live.
+
+## 2026-12-16 – Kommentatorerna 2.0
+commentator-bank.js: 510 nya korta repliker för de påhittade figurerna Pixel-Holmgren och Pixel-Glenn, uppdelade per figur, händelse och spelare, plus 20 dialoger. Äldre rader används som reserv. Raderna om verkliga karriärer (Atalanta, Premier League m.m.) används inte längre, eftersom figurerna inte är verkliga personer.
+Beslut: ingen knapp för motståndarmål. Inga arkiverade artiklar döljs.
+Test: node --test tests/*.test.js (13 godkända) och simulerad spelkväll.

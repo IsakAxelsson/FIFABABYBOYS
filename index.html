@@ -624,18 +624,7 @@ function add(i,kind){
  const assister=a&&a.matchId===matchId&&a.player!==i&&now-a.at>=0&&now-a.at<=10000?a.player:null;
  state.pendingLiveAssist=null;
  const poseIndex=Math.floor(Math.random()*POSES[i].length);
- let quote;
- const goalLine=v8ActionQuote(i,'g');
- const mode=v8NextSpeakerMode();
- if(assister!==null){
-  if(mode===0)quote='HOLMGREN: '+v8SpeakerPersonalize('HOLMGREN',goalLine+' '+v8AssistShort(assister));
-  else if(mode===1)quote='GLENN: '+v8SpeakerPersonalize('GLENN',v8AssistShort(assister)+' '+goalLine);
-  else quote='HOLMGREN: '+v8SpeakerPersonalize('HOLMGREN',goalLine)+'\nGLENN: '+v8SpeakerPersonalize('GLENN',v8ActionQuote(assister,'a'));
- }else{
-  if(mode===0)quote='HOLMGREN: '+v8SpeakerPersonalize('HOLMGREN',goalLine);
-  else if(mode===1)quote='GLENN: '+v8SpeakerPersonalize('GLENN',goalLine);
-  else quote='HOLMGREN: '+v8SpeakerPersonalize('HOLMGREN',goalLine)+'\nGLENN: '+v8SpeakerPersonalize('GLENN',v8Punchline(i,'g'));
- }
+ const quote=bbGoalQuote(i,assister); // commentator-engine.js
  const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,quote,matchId};
  state.lastLiveEvent=ev;
  lastSeenLiveEventId=ev.id;
@@ -1219,6 +1208,7 @@ function renderNewsroom(){
  update();
 }
 </script>
+<script src="/commentator-bank.js"></script>
 <script src="/commentator-lines.js"></script>
 <script src="/commentator-engine.js"></script>
 <script src="/breaking-news-bridge.js" defer></script>
