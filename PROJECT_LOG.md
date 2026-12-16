@@ -39,3 +39,7 @@ Test: node --test tests/*.test.js (13 godkända) och simulerad spelkväll.
 ## 2026-12-16 – Lösenord på nyhetsarkivet
 api/news-archive.js kräver BREAKING_NEWS_PASSWORD. Undantag: ?live=1 ger bara nyheter som avslöjats de senaste 5 minuterna, så att Breaking News når alla skärmar. Ändrade även breaking-news-bridge.js och news-archive.html. Ingen databasändring.
 Test: 16 godkända samt simulerad spelkväll med admin och besökare.
+
+## 2026-12-16 – Målfiranden på alla skärmar
+index.html: om Realtime är nere kontrolleras senaste händelsens id varannan sekund. Tidigare hämtades data var 30:e sekund, men firanden äldre än 15 sekunder visas inte och kunde därför missas.
+Test utan Realtime: firandet syntes på besökarens skärm efter cirka 1 sekund (tidigare inte alls).

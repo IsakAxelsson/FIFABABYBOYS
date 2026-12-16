@@ -451,6 +451,18 @@ async function startCloud(){
  startRealtime();
  // Reservlösning om WebSocket blockeras: hämta aktuell data var 30:e sekund.
  setInterval(()=>{if(cloudReady && !realtimeConnected && !pendingWrites)loadCloud()},30000);
+ // Om direktkanalen ligger nere: fråga varannan sekund bara efter senaste händelsens id,
+ // så att målfiranden hinner fram innan de blir för gamla (15 s).
+ let eventCheckBusy=false;
+ setInterval(async()=>{
+  if(!cloudReady||realtimeConnected||pendingWrites||eventCheckBusy)return;
+  eventCheckBusy=true;
+  try{
+   const r=await fetch(SB_URL+'/rest/v1/babyboys_state?id=eq.1&select=event:data->lastLiveEvent->>id',{headers:authHeaders(sessionToken()),cache:'no-store'});
+   const latest=r.ok?(await r.json())[0]?.event:null;
+   if(latest&&latest!==lastSeenLiveEventId&&!pendingWrites)await loadCloud();
+  }catch{}finally{eventCheckBusy=false}
+ },2000);
 }
 const activeE=()=>state.evenings.find(x=>x.id===state.activeEvening),activeT=()=>activeE()?.tournaments.find(x=>x.id===state.activeTournament),activeM=()=>activeT()?.matches.find(x=>x.id===state.activeMatch);const id=()=>String(Date.now())+Math.random().toString(36).slice(2,6);
 function totals(scope='evening'){let arr=[[0,0,0],[0,0,0],[0,0,0]];let ev=activeE();if(!ev)return arr;for(const t of ev.tournaments){if(scope==='tournament'&&t.id!==state.activeTournament)continue;for(const m of t.matches){if(scope==='match'&&m.id!==state.activeMatch)continue;for(let i=0;i<3;i++)for(let j=0;j<3;j++)arr[i][j]+=m.s[i][j]||0;}}return arr}
