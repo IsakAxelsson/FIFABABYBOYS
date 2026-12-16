@@ -825,7 +825,17 @@ function renderAwards(){
  const prize=e.babyboyAward?.signature===current.signature?e.babyboyAward:current;
  const names=prize.winners.map(i=>PEOPLE[i]).join(' & ');
  const top=current.ranked[0];
- $('sideBody').innerHTML=`<div class="award"><h2>🏆 Kvällens BABYBOY: ${awardEscape(names)}</h2>${prize.winners.map(i=>mini(i)).join(' ')}<p>${top.points} poäng – ${top.goals} mål och ${top.assists} assist</p><p><strong>🎙️ HOLMGREN:</strong> ”${awardEscape(prize.holm)}”</p><p><strong>🎙️ GLENN:</strong> ”${awardEscape(prize.glenn)}”</p></div><div class="history-card"><h2>Slutställning</h2>${statTable(current.s)}</div>`;
+ const colors=['#2f93fa','#f9c532','#f04458'];
+ const quote=(face,who,text)=>`<div class="bb-quote"><img src="${face}" alt=""><p><strong>${who}</strong>${awardEscape(text)}</p></div>`;
+ const hero=top.points<1?`<section class="babyboy"><p class="bb-kicker">🏆 Kvällens Babyboy</p><h2>Ingen ännu</h2><p class="bb-date">Första poängen avgör vem som tar ledningen.</p></section>`:
+ `<section class="babyboy" style="--accent:${prize.winners.length===1?colors[prize.winners[0]]:'#ffdb42'}">
+ <div class="bb-confetti" aria-hidden="true">${Array.from({length:26},(_,n)=>`<i style="left:${(n*37+11)%100}%;background:${['#ffdb42','#2f93fa','#f04458','#fff'][n%4]};animation-delay:${(n%9)*.22}s;animation-duration:${2.6+(n%5)*.35}s"></i>`).join('')}</div>
+ <p class="bb-kicker">🏆 ${prize.winners.length>1?'Delad seger':e.closed?'Kvällens Babyboy':'Babyboy just nu'}</p>
+ <div class="bb-heroes">${prize.winners.map(i=>`<figure style="--accent:${colors[i]}"><div class="bb-frame"><img src="${POSES[i][0]}" alt="${awardEscape(PEOPLE[i])} firar"></div></figure>`).join('')}</div>
+ <h2>${awardEscape(names)}</h2><p class="bb-date">Spelkvällen ${awardEscape(e.date)}</p>
+ <div class="bb-numbers"><div><strong>${top.points}</strong>poäng</div><div><strong>${top.goals}</strong>mål</div><div><strong>${top.assists}</strong>assist</div></div>
+ <div class="bb-quotes">${quote(DERBY_HOLM,'PIXEL-HOLMGREN',prize.holm)}${quote(DERBY_GLENN_ORIGINAL,'PIXEL-GLENN',prize.glenn)}</div></section>`;
+ $('sideBody').innerHTML=hero+`<div class="history-card"><h2>Slutställning</h2>${statTable(current.s)}</div>`;
 }
 
 // Derby records deliberately live outside evenings/tournaments so normal stats are unchanged.

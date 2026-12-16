@@ -51,3 +51,6 @@ Test: alla 34 alternativ från knapptryck till nyhet och genom formulärets insk
 
 ## 2026-12-16 – Finputsning av utseendet
 polish.css (ny, laddas sist): derbybannern delas i två rader på mobil, större mål- och assistknappar, diskretare minusknappar, jämn meny, fast rubrikrad på undersidor, luft mellan knappar och läsbara tabeller. Bara utseende. Ta bort <link>-raden i index.html för att återställa.
+
+## 2026-12-16 – Göteborgsbakgrund och hyllning av Kvällens Babyboy
+goteborg.webp och logo.webp är samma bilder som redan låg inbäddade i index.html. Bakgrunden visas på alla undersidor och i nyhetsarkivet. Priser har en stor hyllning (renderAwards); uträkningen av vinnaren är oförändrad. Historikens innehåll och uppbyggnad är orörda.
