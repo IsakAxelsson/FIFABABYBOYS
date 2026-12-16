@@ -57,3 +57,15 @@ test('omkörning triggar inte live på kvällens första mål',()=>{
  const c=ctx([M('m',[[1,0,0],[0,0,0],[0,0,0]],false)],'m');
  assert.ok(!qualifies(N('a','overtake','Isak',null,'August'),c,'live'));
 });
+test('nya typer: marginal, sviter, assist till spelare, babyboy och derby',()=>{
+ const W=(id,o,s=[[1,0,0],[0,0,0],[0,0,0]])=>({id,s,finished:true,oppGoals:o});
+ const c=ctx([W('a',0),W('b',0)],'b');
+ assert.ok(qualifies(N('x','win_streak',null,2),c,'match_end'));assert.ok(!qualifies(N('x','win_streak',null,3),c,'match_end'));
+ assert.ok(qualifies(N('x','goal_drought','August',2),c,'match_end'));assert.ok(!qualifies(N('x','goal_drought','Isak',1),c,'match_end'));
+ assert.ok(!qualifies(N('x','match_win',null,1),ctx([{...W('a',null)}],'a'),'match_end'));
+ const live=ctx([{id:'m',finished:false,s:[[0,0,0],[0,1,0],[1,0,0]],goalLog:[2],assistLog:[1]}],'m');
+ assert.ok(qualifies(N('x','assist_to','Jonatan',null,'August'),live,'live'));assert.ok(!qualifies(N('x','assist_to','August',null,'Jonatan'),live,'live'));
+ const e={e:{id:'E',closed:true,tournaments:[{matches:[W('a',0)]}]}};
+ assert.ok(qualifies(N('x','evening_babyboy','Isak'),e,'evening_end'));assert.ok(!qualifies(N('x','evening_babyboy','August'),e,'evening_end'));
+ const d={derby:{id:'d',ifk:1,hacken:1}};for(const t of ['derby_ifk','derby_hacken'])assert.ok(!qualifies(N('x',t),d,'derby'));
+});

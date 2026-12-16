@@ -156,13 +156,33 @@
  if(typeof wrappedCreate==='function')window.createMatch=function(...args){
   const result=wrappedCreate.apply(this,args);
   const e=typeof activeE==='function'?activeE():null,m=typeof activeM==='function'?activeM():null;
-  if(e?.id&&m?.id)claim('/api/news-reveal',{eveningId:e.id,matchId:m.id}).catch(err=>console.error('Breaking News:',err));
+  if(e?.id&&m?.id){
+   claim('/api/news-reveal',{eveningId:e.id,matchId:m.id}).catch(err=>console.error('Breaking News:',err));
+   if(m.phase==='Final')claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'match_start'}).catch(err=>console.error('Breaking News:',err));
+  }
   return result;
  };
  // Anropas av index.html efter mål, assist och rött kort under pågående match.
  window.bbLiveNews=()=>{
   const e=activeE(),m=activeM();
   if(e?.id&&m?.id&&!m.finished)claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'live'}).catch(err=>console.error('Breaking News:',err));
+ };
+ // Bara första gången en turnering avslutas, inte när ett gammalt resultat ändras.
+ const saveTournament=window.saveTournamentResult;
+ if(typeof saveTournament==='function')window.saveTournamentResult=async function(eid,tid,...rest){
+  const find=()=>state.evenings.find(x=>x.id===eid)?.tournaments.find(x=>x.id===tid);
+  const wasClosed=!!find()?.closed;
+  const result=await saveTournament.call(this,eid,tid,...rest);
+  if(!wasClosed&&find()?.closed)claim('/api/news-event',{eveningId:eid,tournamentId:tid,phase:'tournament_end'}).catch(err=>console.error('Breaking News:',err));
+  return result;
+ };
+ const saveDerby=window.addDerby;
+ if(typeof saveDerby==='function')window.addDerby=function(...args){
+  const before=new Set((state.derbyMatches||[]).map(d=>d.id));
+  const result=saveDerby.apply(this,args);
+  const added=(state.derbyMatches||[]).find(d=>!before.has(d.id));
+  if(added)claim('/api/news-event',{derbyId:added.id,phase:'derby'}).catch(err=>console.error('Breaking News:',err));
+  return result;
  };
  wrap('saveMatch',()=>{const e=typeof activeE==='function'?activeE():null,m=typeof activeM==='function'?activeM():null;return e?.id&&m?.id?{eveningId:e.id,matchId:m.id,phase:'match_end'}:null},'/api/news-event');
  wrap('endEvening',()=>{const e=typeof activeE==='function'?activeE():null;return e?.id?{eveningId:e.id,phase:'evening_end'}:null},'/api/news-event');

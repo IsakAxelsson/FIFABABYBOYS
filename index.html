@@ -635,6 +635,9 @@ function add(i,kind){
  const a=state.pendingLiveAssist;
  const assister=a&&a.matchId===matchId&&a.player!==i&&now-a.at>=0&&now-a.at<=10000?a.player:null;
  state.pendingLiveAssist=null;
+ // Parallell med goalLog: vem som assisterade varje mål (null = ingen).
+ if(!Array.isArray(m.assistLog))m.assistLog=Array(Math.max(0,m.goalLog.length-1)).fill(null);
+ m.assistLog.push(assister);
  const poseIndex=Math.floor(Math.random()*POSES[i].length);
  const quote=bbGoalQuote(i,assister); // commentator-engine.js
  const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,quote,matchId};
@@ -896,7 +899,7 @@ function subtractStat(i,kind){
  if(!state.admin||!cloudReady||!activeM()||activeM().finished||activeE()?.closed){notify('Ingen öppen match att korrigera.');return}
  const m=activeM(),j=kind==='g'?0:1;
  if(m.s[i][j]<1){notify('Finns inget att ta bort.');return}
- m.s[i][j]--;if(kind==='g'&&m.goalLog){const n=m.goalLog.lastIndexOf(i);if(n>=0)m.goalLog.splice(n,1);}save();render();notify('Korrigerade '+PEOPLE[i]+' – '+(j===0?'mål':'assist'));
+ m.s[i][j]--;if(kind==='g'&&m.goalLog){const n=m.goalLog.lastIndexOf(i);if(n>=0){m.goalLog.splice(n,1);m.assistLog?.splice(n,1);}}if(kind==='a'&&m.assistLog){const n=m.assistLog.lastIndexOf(i);if(n>=0)m.assistLog[n]=null;}save();render();notify('Korrigerade '+PEOPLE[i]+' – '+(j===0?'mål':'assist'));
 }
 function editEvening(eid){
  if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev)return;
@@ -1112,26 +1115,48 @@ else{tick();setInterval(tick,900)}
 })();
 </script>
 <script id="babyboys-newsroom-preview">
-const BN_EVENTS=[
+const BN_GROUPS=[
+['Under matchen',[
+['match_goals','Gör X mål i en match','count'],
+['match_assists','Gör X assist i en match','count'],
+['consecutive_goals','Gör X mål i rad','count'],
+['assist_to','Assisterar en viss spelare','other'],
+['first_goal','Gör sitt första mål för kvällen','player'],
+['red_card','Får rött kort','player'],
+['all_score','Alla tre gör mål i samma match','none'],
+['team_goals_match','Laget gör X mål i en match','teamcount'],
+['match_start','En ny match startas','none'],
+['final_start','En final startas','none'],
+['random','Slumpmässigt under eller efter en match','none']]],
+['Under kvällen',[
 ['evening_goals','Gör X mål under spelkvällen','count'],
 ['evening_assists','Gör X assist under spelkvällen','count'],
 ['evening_points','Når X poäng under spelkvällen','count'],
-['match_goals','Gör X mål i en match','count'],
-['match_assists','Gör X assist i en match','count'],
-['red_card','Får rött kort','player'],
-['leader','Tar ledningen i kvällens poängliga','player'],
-['last','Hamnar sist i kvällens poängliga','player'],
-['random','Slumpmässigt under eller efter en match','none'],
-['evening_end','Spelkvällen avslutas','none'],
+['evening_reds','Får X röda kort under kvällen','count'],
+['team_goals_evening','Laget gör X mål under spelkvällen','teamcount'],
 ['overtake','Går om en annan spelare i poängligan','other'],
 ['points_gap','Har X poäng färre än en annan spelare','othercount'],
-['consecutive_goals','Gör X mål i rad','count'],
-['evening_reds','Får X röda kort under kvällen','count'],
 ['career_goals','Når X mål genom tiderna','count'],
-['career_assists','Når X assist genom tiderna','count'],
-['match_start','En ny match startas','none'],
-['first_goal','Gör sitt första mål för kvällen','player']
+['career_assists','Når X assist genom tiderna','count']]],
+['När en match är slut',[
+['match_win','Matchen vinns med minst X mål','teamcount'],
+['match_loss','Matchen förloras med minst X mål','teamcount'],
+['win_streak','Laget vinner X matcher i rad','teamcount'],
+['loss_streak','Laget förlorar X matcher i rad','teamcount'],
+['match_blank','Går helt utan poäng i en match','player'],
+['goal_drought','Spelar X matcher i rad utan mål','count'],
+['leader','Tar ledningen i kvällens poängliga','player'],
+['last','Hamnar sist i kvällens poängliga','player']]],
+['Turnering, kväll och derby',[
+['tournament_win','Turneringen vinns','none'],
+['tournament_loss','Turneringen förloras','none'],
+['evening_end','Spelkvällen avslutas','none'],
+['evening_babyboy','Blir Kvällens Babyboy','player'],
+['derby_ifk','IFK Göteborg vinner DERBYT','none'],
+['derby_hacken','BK Häcken vinner DERBYT','none']]]
 ];
+const BN_EVENTS=BN_GROUPS.flatMap(g=>g[1]);
+const bnHasPlayer=mode=>mode!=='none'&&mode!=='teamcount';
 let bnImageUrl=null;
 function renderNewsroom(){
  document.getElementById('sideBody').innerHTML=`
@@ -1144,7 +1169,7 @@ function renderNewsroom(){
  <label class="bn-field">Bild <input id="bnImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
  <label class="bn-field">Rubrik (max 60 tecken)<input id="bnHeadline" maxlength="60" placeholder="KORVSKANDAL SKAKAR BABYBOYS!"></label>
  <label class="bn-field">Artikeltext (valfri, max 250 tecken)<textarea id="bnArticle" maxlength="250" rows="3" placeholder="Chockuppgifter från omklädningsrummet..."></textarea></label>
- <label class="bn-field">Visas när...<select id="bnEvent">${BN_EVENTS.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+ <label class="bn-field">Visas när...<select id="bnEvent">${BN_GROUPS.map(([group,items])=>`<optgroup label="${group}">${items.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</optgroup>`).join('')}</select></label>
  <div class="bn-grid"><label class="bn-field" id="bnPlayerField">Spelare<select id="bnPlayer"><option>Jonatan</option><option>August</option><option>Isak</option></select></label>
  <label class="bn-field" id="bnOtherField">Jämför med<select id="bnOther"><option>August</option><option>Isak</option><option>Jonatan</option></select></label>
  <label class="bn-field" id="bnCountField">Antal<input id="bnCount" type="number" min="1" max="99999" value="3"></label></div>
@@ -1189,7 +1214,7 @@ function renderNewsroom(){
    const upload=await fetch(signed.uploadUrl,{method:'PUT',headers:{'Content-Type':file.type},body:file});
    if(!upload.ok)throw Error('Bilduppladdningen misslyckades ('+upload.status+').');
    status('Sparar nyheten...');
-   await request('POST',{headline,article:$bn('bnArticle').value.trim(),image_path:signed.path,trigger_type:event,trigger_player:mode==='none'?null:$bn('bnPlayer').value,trigger_other_player:mode.includes('other')?$bn('bnOther').value:null,trigger_threshold:mode.includes('count')?Number($bn('bnCount').value):null});
+   await request('POST',{headline,article:$bn('bnArticle').value.trim(),image_path:signed.path,trigger_type:event,trigger_player:bnHasPlayer(mode)?$bn('bnPlayer').value:null,trigger_other_player:mode.includes('other')?$bn('bnOther').value:null,trigger_threshold:mode.includes('count')?Number($bn('bnCount').value):null});
    $bn('bnImage').value='';$bn('bnHeadline').value='';$bn('bnArticle').value='';
    update();await refresh();status('Nyheten är inskickad och hemlig!');
   }catch(e){status(e.message)}finally{button.disabled=false}
@@ -1198,13 +1223,13 @@ function renderNewsroom(){
  function update(){
   const ev=BN_EVENTS.find(x=>x[0]===$bn('bnEvent').value);
   const mode=ev[2];
-  $bn('bnPlayerField').hidden=mode==='none';
+  $bn('bnPlayerField').hidden=!bnHasPlayer(mode);
   $bn('bnOtherField').hidden=!mode.includes('other');
   $bn('bnCountField').hidden=!mode.includes('count');
   [...$bn('bnOther').options].forEach(o=>o.disabled=o.value===$bn('bnPlayer').value);
   if($bn('bnOther').value===$bn('bnPlayer').value)
    $bn('bnOther').value=[...$bn('bnOther').options].find(o=>!o.disabled).value;
-  $bn('bnRule').textContent='Villkor: '+(mode==='none'?'':$bn('bnPlayer').value+' – ')+ev[1].replace('X',$bn('bnCount').value||'?')+(mode.includes('other')?' ('+$bn('bnOther').value+')':'');
+  $bn('bnRule').textContent='Villkor: '+(bnHasPlayer(mode)?$bn('bnPlayer').value+' – ':'')+ev[1].replace('X',$bn('bnCount').value||'?')+(mode.includes('other')?' ('+$bn('bnOther').value+')':'');
   $bn('bnPreviewTitle').textContent=$bn('bnHeadline').value||'DIN RUBRIK HÄR';
   $bn('bnPreviewArticle').textContent=$bn('bnArticle').value||'Din artikeltext visas här.';
  }

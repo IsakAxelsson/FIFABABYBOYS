@@ -43,3 +43,8 @@ Test: 16 godkända samt simulerad spelkväll med admin och besökare.
 ## 2026-12-16 – Målfiranden på alla skärmar
 index.html: om Realtime är nere kontrolleras senaste händelsens id varannan sekund. Tidigare hämtades data var 30:e sekund, men firanden äldre än 15 sekunder visas inte och kunde därför missas.
 Test utan Realtime: firandet syntes på besökarens skärm efter cirka 1 sekund (tidigare inte alls).
+
+## 2026-12-16 – 16 nya nyhetstriggar
+assist_to, all_score, team_goals_match, team_goals_evening, final_start, match_win, match_loss, win_streak, loss_streak, match_blank, goal_drought, tournament_win, tournament_loss, evening_babyboy, derby_ifk, derby_hacken. Menyn är uppdelad i fyra grupper.
+Nytt fält match.assistLog (vem som assisterade varje mål) sparas bredvid match.goalLog. Befintlig statistik ändras inte. Ingen SQL-ändring.
+Test: alla 34 alternativ från knapptryck till nyhet och genom formulärets inskick, 5 negativa fall, 17 enhetstester.

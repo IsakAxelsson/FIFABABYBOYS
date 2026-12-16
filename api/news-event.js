@@ -21,19 +21,30 @@ module.exports=async(req,res)=>{
   const user=await who.json();
   const admins=await db('/rest/v1/babyboys_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id));
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
-  const {eveningId,matchId,phase}=req.body||{};
-  if(typeof eveningId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(eveningId)
-    ||!['live','match_end','evening_end'].includes(phase)
-    ||(phase!=='evening_end'&&(typeof matchId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(matchId))))
-   return send(res,400,{error:'Ogiltig händelse'});
+  const {eveningId,matchId,tournamentId,derbyId,phase}=req.body||{};
+  const okId=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,150}$/.test(x);
+  const needs={live:[eveningId,matchId],match_end:[eveningId,matchId],match_start:[eveningId,matchId],evening_end:[eveningId],tournament_end:[eveningId,tournamentId],derby:[derbyId]};
+  if(!Object.hasOwn(needs,String(phase))||!needs[phase].every(okId))return send(res,400,{error:'Ogiltig händelse'});
   const state=(await db('/rest/v1/babyboys_state?id=eq.1&select=data'))?.[0]?.data;
   const evening=state?.evenings?.find(e=>e.id===eveningId);
-  if(!evening)return send(res,404,{error:'Spelkvällen saknas'});
-  if(phase==='evening_end'&&!evening.closed)return send(res,409,{error:'Spelkvällen är inte avslutad'});
-  const context=phase==='evening_end'?{e:evening}:snapshot(state,eveningId,matchId);
-  if(!context)return send(res,404,{error:'Matchen saknas'});
+  if(phase!=='derby'&&!evening)return send(res,404,{error:'Spelkvällen saknas'});
+  let context;
+  if(phase==='derby'){
+   const derby=(state?.derbyMatches||[]).find(d=>d.id===derbyId);
+   context=derby&&{derby};
+  }else if(phase==='evening_end'){
+   if(!evening.closed)return send(res,409,{error:'Spelkvällen är inte avslutad'});
+   context={e:evening};
+  }else if(phase==='tournament_end'){
+   const t=(evening.tournaments||[]).find(x=>x.id===tournamentId);
+   context=t&&{e:evening,t};
+  }else if(phase==='match_start'){
+   const match=(evening.tournaments||[]).flatMap(t=>t.matches||[]).find(m=>m.id===matchId);
+   context=match&&!match.finished&&{e:evening,match};
+  }else context=snapshot(state,eveningId,matchId);
+  if(!context)return send(res,404,{error:'Händelsen saknas'});
   if(phase==='match_end'&&!context.current.finished)return send(res,409,{error:'Matchen är inte avslutad'});
-  if(phase==='live'&&(context.current.finished||evening.closed))return send(res,200,{news:null,items:[]});
+  if((phase==='live'&&context.current.finished)||(['live','tournament_end'].includes(phase)&&evening.closed))return send(res,200,{news:null,items:[]});
   const [queue,shown]=await Promise.all([
    db('/rest/v1/babyboys_news?select=id,trigger_type,trigger_player,trigger_other_player,trigger_threshold&is_active=eq.true&order=created_at.asc'),
    db('/rest/v1/babyboys_news_shown?select=news_id,event_key')
@@ -42,7 +53,7 @@ module.exports=async(req,res)=>{
   const picks=plan(queue.filter(n=>!shownIds.has(n.id)),context,phase,matchId,new Set(shown.map(r=>r.event_key).filter(Boolean)));
   const items=[];
   for(const pick of picks){
-   const result=await db('/rest/v1/rpc/babyboys_claim_news_event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_evening_id:eveningId,p_event_key:pick.key,p_news_ids:[pick.id]})});
+   const result=await db('/rest/v1/rpc/babyboys_claim_news_event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_evening_id:eveningId||'derby',p_event_key:pick.key,p_news_ids:[pick.id]})});
    const item=result?.[0];
    if(!item)continue;
    let imageUrl=null;
