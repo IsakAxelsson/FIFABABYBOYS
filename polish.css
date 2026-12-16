@@ -1,0 +1,87 @@
+/* Finputsning av knappar, avstånd och mobilvy. Ändrar bara utseende.
+   Ta bort raden <link ... polish.css> i index.html för att få tillbaka det gamla. */
+
+/* ---------- Gemensamt ---------- */
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffdb42!important;outline-offset:2px}
+.btn{border-radius:8px;min-height:44px;transition:filter .15s,transform .1s}
+.btn:hover:not(:disabled),.arcade-nav button:hover,.scene .game-action:hover:not(:disabled){filter:brightness(1.15)}
+.btn:active:not(:disabled),.pcard .action-v9:active:not(:disabled),.scene .game-action:active:not(:disabled){transform:translateY(2px)}
+.arcade-nav button{border-radius:8px;transition:filter .15s}
+@media(prefers-reduced-motion:reduce){.btn,.arcade-nav button{transition:none}}
+
+/* ---------- Undersidor ---------- */
+#side .side-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+#side .history-card,#side .list-card,#side .award{border-radius:12px}
+#side .history-card>.btn,#side .list-card>.btn{margin:8px 8px 8px 0}
+#side .list-card{line-height:1.45;padding:12px}
+#side .list-card>.btn{display:block}
+#side .table td:first-child{white-space:nowrap}
+#side .table td:first-child .face-mini{vertical-align:middle;margin-right:4px}
+#side .table td:not(:first-child),#side .table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#side .history-card>input[type=file]{display:block;width:100%;max-width:420px;margin-top:8px;padding:10px;background:#061a3b;border:2px solid #3179c6;border-radius:8px;color:#fff}
+#side .history-card>label{display:block;margin-top:12px;font-weight:700}
+#side input[type=file]::file-selector-button{background:#0b5bd3;color:#fff;border:0;border-radius:6px;padding:8px 12px;margin-right:10px;font-weight:700;cursor:pointer}
+
+/* ---------- Matchkorten ---------- */
+.scene .pcard .action-v9{border-radius:10px!important}
+.scene .pcard .btn{white-space:nowrap;min-height:34px;background:#0a2348!important;border:1px solid #3d76b8!important;box-shadow:none!important;color:#cfe3ff!important;font-weight:700}
+
+@media(max-width:700px){
+ /* Menyn: jämna rader i stället för en ensam knapp på slutet */
+ .arcade-nav{display:flex!important;gap:6px!important;width:100%}
+ .arcade-nav button{flex:1 1 auto;min-height:40px;padding:6px 8px!important;font-size:12px!important}
+
+ #side{padding:12px!important}
+ #side .side-header{position:sticky;top:0;z-index:20;margin:-12px -12px 12px;padding:10px 12px;background:#04102bf5;border-bottom:2px solid #1f5fae;flex-wrap:nowrap}
+ #side .side-header h1{font-size:clamp(17px,5.2vw,24px);line-height:1.15;margin:0;min-width:0}
+ #side .side-header .btn{flex:0 0 auto;font-size:0;padding:8px 14px}
+ #side .side-header .btn::after{content:'⚽ Arenan';font-size:14px}
+ #side .history-card,#side .award{padding:14px}
+ #side .history-card h2,#side .award h2{font-size:20px;margin:14px 0 10px}
+ #side .history-card h2:first-child,#side .award h2:first-child{margin-top:0}
+ #side .table{font-size:15px}
+ #side .table th,#side .table td{padding:9px 3px}
+ #side .table td:first-child .face-mini{width:32px;height:32px}
+ #side .history-card>.btn{font-size:14px;padding:8px 10px;margin:8px 4px 4px 0}
+ #side .history-card>select{width:100%}
+ #side input,#side select,#side textarea,.popup input,.popup select,.popup textarea{font-size:16px} /* annars zoomar iPhone in */
+
+ /* Målknapparna ska vara störst, korrigeringen mindre */
+ .scene .pcard{gap:6px!important;padding:6px 5px!important}
+ .scene .pcard .action-v9{min-height:46px;font-size:13px!important;padding:4px 1px!important;white-space:nowrap;border-width:2px}
+ .scene .pcard .goal-v9{min-height:54px;font-size:14px!important}
+ .scene .pcard .btn{font-size:11px!important;padding:2px 0!important;min-height:34px;letter-spacing:-.2px}
+ .scene .pcard>div[style*=flex]{gap:4px!important}
+ .scene .pcard .red-hold{height:34px!important;width:100%!important;font-size:11px!important;border-radius:8px}
+ .scene .pcard .small-total{font-size:10px!important;line-height:1.3}
+ .scene .pcard .stats-overlay{font-size:11px!important;padding:4px 1px!important;justify-content:space-around;gap:1px!important}
+ .scene .pcard .stats-overlay small{font-size:7px!important;letter-spacing:-.2px}
+ .scene .pcard .stats-overlay>div{padding:0!important;min-width:0}
+ .scene .pcard .stats-overlay .red-card-count{font-size:9px;gap:1px}
+ .scene .game-action{height:54px!important;font-size:16px!important}
+
+ /* Derbyt: samma bild, men delad i två rader med resultatet i mitten */
+ #side .derby-hero.derby-clean-hero{display:flex!important;flex-direction:column;aspect-ratio:auto!important;min-height:0!important;width:100%;background-size:0 0!important;background-color:#0b1f45!important}
+ #side .derby-clean-hero::before,#side .derby-clean-hero::after{content:'';display:block;width:100%;background-image:inherit;background-repeat:no-repeat}
+ #side .derby-clean-hero::before{aspect-ratio:712/183;background-size:209.8% 100%;background-position:left center}
+ #side .derby-clean-hero::after{aspect-ratio:580/183;background-size:257.6% 100%;background-position:right center}
+ #side .derby-clean-score{position:static!important;width:100%!important;height:auto!important;padding:10px 0!important;background:linear-gradient(90deg,#0a3f93,#10182b 55%,#17181b)!important;border-block:2px solid #ffdc39!important}
+ #side .derby-clean-score strong{font-size:44px!important}
+ #side .derby-clean-score span{font-size:13px!important}
+ #side .derby-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #side .derby-metric{padding:10px;border-radius:10px}
+ #side .derby-metric strong{font-size:26px}
+ #side .derby-metric:first-child{grid-column:1/-1}
+ #side .derby-add-btn{width:100%}
+
+ .popup .row>.btn{flex:1 1 auto}
+ .popup>.row:first-child{flex-wrap:nowrap;gap:10px}
+ .popup>.row:first-child>.btn{flex:0 0 44px;padding:0}
+ .popup h2{margin:0;font-size:22px}
+}
+@media(max-width:370px){
+ .scene .pcard .action-v9{font-size:11px!important}
+ .scene .pcard .goal-v9{font-size:13px!important}
+ .scene .pcard .btn{font-size:10px!important}
+ #side .table{font-size:14px}
+}
