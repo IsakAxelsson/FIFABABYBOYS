@@ -9,6 +9,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .arcade-nav button{border-radius:8px;transition:filter .15s}
 @media(prefers-reduced-motion:reduce){.btn,.arcade-nav button{transition:none}}
 
+/* ---------- Loggan ---------- */
+.arcade-header .arcade-logo{width:min(96%,720px)!important}
+.arcade-header .arcade-logo img{filter:drop-shadow(0 6px 10px #0007)}
+
 /* ---------- Undersidor ---------- */
 #side .side-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 #side .history-card,#side .list-card,#side .award{border-radius:12px}

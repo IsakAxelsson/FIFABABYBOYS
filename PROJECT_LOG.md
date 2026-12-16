@@ -54,3 +54,6 @@ polish.css (ny, laddas sist): derbybannern delas i två rader på mobil, större
 
 ## 2026-12-16 – Göteborgsbakgrund och hyllning av Kvällens Babyboy
 goteborg.webp och logo.webp är samma bilder som redan låg inbäddade i index.html. Bakgrunden visas på alla undersidor och i nyhetsarkivet. Priser har en stor hyllning (renderAwards); uträkningen av vinnaren är oförändrad. Historikens innehåll och uppbyggnad är orörda.
+
+## 2026-12-16 – Ny logga
+logo.webp är nu ett klubbmärke med Älvsborgsbron, fotboll och tre stjärnor i spelarnas färger. Används på startsidan och i nyhetsarkivet. Den gamla loggan finns i Git-historiken.
