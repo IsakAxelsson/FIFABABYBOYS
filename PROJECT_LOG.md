@@ -5,9 +5,9 @@ Utvecklingsgren: feature/commentators-news-v2. Före denna logg var grenen ident
 
 ## Inför fredag 18 december
 - [ ] Kommentatorerna 2.0: 500 korta, varierade, situationsanpassade repliker; förbered utbytbar kommentarsgenerator för framtida AI.
-- [ ] Breaking News även under pågående match.
-- [ ] Felsök och testa kvarvarande nyheter i kön, särskilt slumpmässiga triggers.
-- [ ] Publikt arkiv för tidigare visade nyheter.
+- [x] (testad lokalt, ej mot Supabase) Breaking News även under pågående match.
+- [x] (testad lokalt, ej mot Supabase) Felsök och testa kvarvarande nyheter i kön, särskilt slumpmässiga triggers.
+- [x] (testad lokalt) Publikt arkiv för tidigare visade nyheter.
 
 Ingen AI-integration, inga nya abonnemang. Undvik onödiga tekniska risker.
 
@@ -15,3 +15,18 @@ Ingen AI-integration, inga nya abonnemang. Undvik onödiga tekniska risker.
 Läs små relevanta kodavsnitt. Spara varje del i separata commits. Uppdatera denna logg med ändrade filer, testresultat, kvarstående problem och nästa steg. Markera inte tester som godkända om de inte körts. Behåll main oförändrad tills ändringarna granskats och testats.
 
 Nästa steg: kartlägg befintlig kommentatorslogik och skapa situationsindelad kommentarsbank.
+
+## 2026-12-16 – Claude
+Ändrade filer: index.html, breaking-news-bridge.js, api/news-event.js, api/news-event-rules.js, api/news-archive.js.
+Nya filer: commentator-engine.js, commentator-lines.js, tests/news-rules.test.js. Ingen SQL-ändring krävs.
+
+Orsaker till nyheter som fastnade:
+- Bara en nyhet fick visas per avslutad match. Slumpnyheter och milstolpar lottades mot varandra, och en milstolpe som förlorade lottningen kom aldrig tillbaka.
+- "Mål i rad" var avstängd i koden. Nu sparas målordningen i match.goalLog.
+- Gammal inloggningstoken användes efter förnyelse, så enstaka händelser gav 401 och tappades.
+- "Första mål för kvällen" krävde att ingen annan hade gjort mål i tidigare matcher.
+
+Kommentarer: nytt urval utan upprepning per spelkväll. Inga nya repliker skrivna; egna läggs i commentator-lines.js.
+
+Test: node --test tests/news-rules.test.js (9 godkända) samt simulerad spelkväll i webbläsare med låtsasdatabas.
+Kvar: testa på Vercel-förhandsvisning. Motståndarmål registreras först efter matchen, så kvittering/ledning kan inte kommenteras live.

@@ -28,7 +28,10 @@
  const style=document.createElement('style');style.textContent=css;document.head.append(style);
  const queuedNews=[];
  const seenNewsIds=new Set();
- const showNext=()=>{if(!document.querySelector('.bb-news-overlay')&&queuedNews.length)show(queuedNews.shift());};
+ // Låt målfirandet och domaren visas klart innan tidningen kommer.
+ const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee');
+ let waitTimer=null;
+ const showNext=()=>{if(queuedNews.length&&busyScene()){clearTimeout(waitTimer);waitTimer=setTimeout(showNext,300);return;}if(!document.querySelector('.bb-news-overlay')&&queuedNews.length)show(queuedNews.shift());};
  const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);queuedNews.push(news);showNext();}};
  const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  function show(news){
@@ -128,12 +131,16 @@
  const getToken=()=>typeof sessionToken==='function'?sessionToken():null;
  const persisted=()=>Promise.resolve(typeof writeQueue!=='undefined'?writeQueue:null);
  const claim=async(endpoint,body)=>{
-  const token=getToken();if(!token)return;
+  if(!getToken())return;
   await persisted();
-  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body),cache:'no-store'});
+  // Läs token EFTER sparningen: save() kan ha förnyat en utgången inloggning.
+  const post=()=>fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+getToken()},body:JSON.stringify(body),cache:'no-store'});
+  let response=await post();
+  if(response.status===401&&typeof refreshSession==='function'&&await refreshSession())response=await post();
+  else if(response.status>=500){await new Promise(r=>setTimeout(r,1500));response=await post();}
   if(!response.ok)throw Error(endpoint+' HTTP '+response.status);
   const payload=await response.json();
-  if(payload.news)enqueueNews(payload.news);
+  (Array.isArray(payload.items)?payload.items:[payload.news]).forEach(enqueueNews);
  };
  const wrap=(name,resolve,endpoint)=>{
   const original=window[name];if(typeof original!=='function'){console.warn('Breaking News: missing '+name);return}
@@ -151,6 +158,11 @@
   const e=typeof activeE==='function'?activeE():null,m=typeof activeM==='function'?activeM():null;
   if(e?.id&&m?.id)claim('/api/news-reveal',{eveningId:e.id,matchId:m.id}).catch(err=>console.error('Breaking News:',err));
   return result;
+ };
+ // Anropas av index.html efter mål, assist och rött kort under pågående match.
+ window.bbLiveNews=()=>{
+  const e=activeE(),m=activeM();
+  if(e?.id&&m?.id&&!m.finished)claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'live'}).catch(err=>console.error('Breaking News:',err));
  };
  wrap('saveMatch',()=>{const e=typeof activeE==='function'?activeE():null,m=typeof activeM==='function'?activeM():null;return e?.id&&m?.id?{eveningId:e.id,matchId:m.id,phase:'match_end'}:null},'/api/news-event');
  wrap('endEvening',()=>{const e=typeof activeE==='function'?activeE():null;return e?.id?{eveningId:e.id,phase:'evening_end'}:null},'/api/news-event');

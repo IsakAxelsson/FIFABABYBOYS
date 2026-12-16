@@ -1,5 +1,5 @@
 'use strict';
-const {snapshot,qualifies}=require('./news-event-rules');
+const {snapshot,plan}=require('./news-event-rules');
 const BASE=process.env.SUPABASE_URL||'https://xcdbglfngfcmjsgkwntd.supabase.co';
 const PUB='sb_publishable_IOazYDDTUjSxnp08fsJ4EQ_INUvrf2r';
 const send=(res,status,data)=>res.status(status).setHeader('Cache-Control','no-store').json(data);
@@ -23,27 +23,35 @@ module.exports=async(req,res)=>{
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
   const {eveningId,matchId,phase}=req.body||{};
   if(typeof eveningId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(eveningId)
-    ||!['match_end','evening_end'].includes(phase)
-    ||(phase==='match_end'&&(typeof matchId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(matchId))))
+    ||!['live','match_end','evening_end'].includes(phase)
+    ||(phase!=='evening_end'&&(typeof matchId!=='string'||!/^[a-zA-Z0-9_-]{1,150}$/.test(matchId))))
    return send(res,400,{error:'Ogiltig händelse'});
   const state=(await db('/rest/v1/babyboys_state?id=eq.1&select=data'))?.[0]?.data;
   const evening=state?.evenings?.find(e=>e.id===eveningId);
   if(!evening)return send(res,404,{error:'Spelkvällen saknas'});
   if(phase==='evening_end'&&!evening.closed)return send(res,409,{error:'Spelkvällen är inte avslutad'});
-  const context=phase==='match_end'?snapshot(state,eveningId,matchId):{e:evening};
-  if(!context||(phase==='match_end'&&!context.current.finished))return send(res,409,{error:'Matchen är inte avslutad'});
-  const items=await db('/rest/v1/babyboys_news?select=id,trigger_type,trigger_player,trigger_other_player,trigger_threshold&is_active=eq.true');
-  const ids=items.filter(n=>qualifies(n,context,phase)).map(n=>n.id);
-  if(!ids.length)return send(res,200,{news:null});
-  const eventKey=phase+':'+(phase==='match_end'?matchId:eveningId);
-  const result=await db('/rest/v1/rpc/babyboys_claim_news_event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_evening_id:eveningId,p_event_key:eventKey,p_news_ids:ids})});
-  const item=result?.[0];
-  if(!item)return send(res,200,{news:null});
-  let imageUrl=null;
-  if(item.image_path){
-   const signed=await db('/storage/v1/object/sign/babyboys-news/'+item.image_path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
-   if(signed.signedURL)imageUrl=new URL('/storage/v1'+(signed.signedURL.startsWith('/')?'':'/')+signed.signedURL,BASE).toString();
+  const context=phase==='evening_end'?{e:evening}:snapshot(state,eveningId,matchId);
+  if(!context)return send(res,404,{error:'Matchen saknas'});
+  if(phase==='match_end'&&!context.current.finished)return send(res,409,{error:'Matchen är inte avslutad'});
+  if(phase==='live'&&(context.current.finished||evening.closed))return send(res,200,{news:null,items:[]});
+  const [queue,shown]=await Promise.all([
+   db('/rest/v1/babyboys_news?select=id,trigger_type,trigger_player,trigger_other_player,trigger_threshold&is_active=eq.true&order=created_at.asc'),
+   db('/rest/v1/babyboys_news_shown?select=news_id,event_key')
+  ]);
+  const shownIds=new Set(shown.map(r=>r.news_id));
+  const picks=plan(queue.filter(n=>!shownIds.has(n.id)),context,phase,matchId,new Set(shown.map(r=>r.event_key).filter(Boolean)));
+  const items=[];
+  for(const pick of picks){
+   const result=await db('/rest/v1/rpc/babyboys_claim_news_event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_evening_id:eveningId,p_event_key:pick.key,p_news_ids:[pick.id]})});
+   const item=result?.[0];
+   if(!item)continue;
+   let imageUrl=null;
+   if(item.image_path)try{
+    const signed=await db('/storage/v1/object/sign/babyboys-news/'+item.image_path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
+    if(signed.signedURL)imageUrl=new URL('/storage/v1'+(signed.signedURL.startsWith('/')?'':'/')+signed.signedURL,BASE).toString();
+   }catch(e){console.error('news-event image',e.message);}
+   items.push({id:item.news_id,headline:item.headline,article:item.article,imageUrl});
   }
-  return send(res,200,{news:{id:item.news_id,headline:item.headline,article:item.article,imageUrl}});
+  return send(res,200,{news:items[0]||null,items});
  }catch(e){console.error('news-event',e.message);return send(res,500,{error:'Kunde inte behandla nyhetshändelsen'});}
 };

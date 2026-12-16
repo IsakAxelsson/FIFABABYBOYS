@@ -70,6 +70,7 @@ module.exports = async function handler(req, res) {
     const articles = await read(
       '/rest/v1/babyboys_news' +
       '?select=id,headline,article,image_path' +
+      '&is_active=eq.true' + // avaktivera en artikel i Supabase för att dölja den utan att radera
       '&id=in.(' + ids.join(',') + ')'
     );
 
