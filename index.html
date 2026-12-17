@@ -640,7 +640,7 @@ function add(i,kind){
  m.assistLog.push(assister);
  const poseIndex=window.bbNextPose?bbNextPose(i):Math.floor(Math.random()*POSES[i].length);
  const quote=bbGoalQuote(i,assister); // commentator-engine.js
- const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,quote,matchId};
+ const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,quote,matchId};
  state.lastLiveEvent=ev;
  lastSeenLiveEventId=ev.id;
  save();render();showLiveEvent(ev);window.bbLiveNews?.();
@@ -683,13 +683,13 @@ function showLiveEvent(ev){
   return;
  }
  if(ev.kind!=='goal')return;
- celebrate(ev.player,ev.poseIndex);
+ celebrate(ev.player,ev.poseIndex,ev.duo);
  if(ev.quote)say(ev.quote,true);
 }
-function celebrate(i,poseIndex){
+function celebrate(i,poseIndex,duo){
  let x=document.createElement('div');x.className='celebrate';
  let poses=POSES[i],pose=poses[Number.isInteger(poseIndex)?poseIndex%poses.length:Math.floor(Math.random()*poses.length)];
- let img=document.createElement('img');img.onerror=()=>{img.onerror=null;if(window.bbPoseFallback)img.src=bbPoseFallback(i)};img.src=pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
+ let img=document.createElement('img');img.onerror=()=>{img.onerror=null;if(window.bbPoseFallback)img.src=bbPoseFallback(i)};img.src=(duo&&window.bbDuoSrc&&bbDuoSrc(duo))||pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
  document.body.appendChild(x);setTimeout(()=>x.remove(),2200);
 }
 function modal(title,body){$('modal').innerHTML=`<div class="popup-bg" onclick="if(event.target===this)closeModal()"><div class="popup"><div class="row" style="justify-content:space-between"><h2>${title}</h2><button class="btn red" onclick="closeModal()">✕</button></div>${body}</div></div>`}function closeModal(){$('modal').innerHTML=''}

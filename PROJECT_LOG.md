@@ -60,3 +60,5 @@ logo.webp är nu ett klubbmärke med Älvsborgsbron, fotboll och tre stjärnor i
 
 ## 2026-12-17 – Fler målfiranden
 Fyra nya bilder var för Jonatan, August och Isak (firanden/, celebrations.js). Alla bilder visas en gång i slumpad ordning innan någon upprepas. De hämtas i förväg, och en originalbild visas om en fil saknas.
+
+Duofiranden: listan DUOS i celebrations.js. mal/assist = bara åt det hållet, par = åt båda hållen. Visas varannan gång när en bild passar.
