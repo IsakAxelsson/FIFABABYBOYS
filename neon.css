@@ -48,3 +48,18 @@
 }
 @media(max-width:370px){.scene .pcard .assist-v9 .px-icon{height:1.15em!important}}
 @media(prefers-reduced-motion:reduce){.scene .pcard.goal-flash,#holmToggle.is-live{animation:none}}
+
+/* Historikens tabeller ska alltid rymmas i sina kort */
+#side .history-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))}
+#side .history-grid .history-card{min-width:0;padding:14px}
+#side .history-grid .table{font-size:15px}
+#side .history-grid .table th,#side .history-grid .table td{padding:9px 3px}
+#side .history-grid .table td:first-child .face-mini{width:32px;height:32px}
+#side .table .px-icon{height:1.2em!important}
+@media(max-width:370px){
+ #side .history-grid .table{font-size:14px}
+ #side .history-card{padding:10px!important}
+ #side .history-card .table{font-size:13px!important}
+ #side .history-card .table td:first-child .face-mini{width:26px;height:26px}
+ #side .history-card .table th,#side .history-card .table td{padding:9px 2px}
+}

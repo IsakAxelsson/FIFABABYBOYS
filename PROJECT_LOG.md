@@ -71,3 +71,4 @@ portraits.js: en grundbild och korta gester (2–5 s) var 10–90:e sekund, i eg
 - `ui-extras.js` + `ikoner/` (23 pixelikoner): byter emojis mot ikoner i visningen, aldrig i sparad data. Inte i inskrivna nyheter eller pratbubblor. Saknas en bild visas emojin.
 - Krona till ensam ledare i kvällens poängliga, blixt i kortet efter målfirandet, tydlig fyllning på rött kort, puls på LIVE under match.
 - Återställa: ta bort raderna för `neon.css` och `ui-extras.js` i `index.html`.
+- Rättning samma dag: Historikens kort var för smala för tabellen på dator (Poäng/Rött hamnade utanför). Korten är nu minst 350 px. Kontrollerat i 21 skärmbredder, 320–1920 px, på fem undersidor.
