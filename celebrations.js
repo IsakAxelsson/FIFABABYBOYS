@@ -10,6 +10,10 @@
  // Bara åt ett håll:   {mal:'Jonatan',assist:'August',bild:'duo-1.webp'}
  // Åt båda hållen:     {par:['Jonatan','August'],bild:'duo-2.webp'}
  const DUOS=[
+  {par:['August','Isak'],bild:'duo-august-isak-1.webp'},
+  {par:['August','Isak'],bild:'duo-august-isak-2.webp'},
+  {par:['August','Isak'],bild:'duo-august-isak-3.webp'},
+  {par:['August','Isak'],bild:'duo-august-isak-4.webp'},
  ];
  const DUO_CHANCE=0.5; // hur ofta duobilden visas när det finns en som passar
  const originals=POSES.map(p=>p.length);
