@@ -14,6 +14,10 @@
   {par:['August','Isak'],bild:'duo-august-isak-2.webp'},
   {par:['August','Isak'],bild:'duo-august-isak-3.webp'},
   {par:['August','Isak'],bild:'duo-august-isak-4.webp'},
+  {par:['Isak','Jonatan'],bild:'duo-isak-jonatan-1.webp'},
+  {par:['Isak','Jonatan'],bild:'duo-isak-jonatan-2.webp'},
+  {par:['Isak','Jonatan'],bild:'duo-isak-jonatan-3.webp'},
+  {par:['Isak','Jonatan'],bild:'duo-isak-jonatan-4.webp'},
  ];
  const DUO_CHANCE=0.5; // hur ofta duobilden visas när det finns en som passar
  const originals=POSES.map(p=>p.length);
