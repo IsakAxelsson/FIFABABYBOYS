@@ -62,3 +62,6 @@ logo.webp är nu ett klubbmärke med Älvsborgsbron, fotboll och tre stjärnor i
 Fyra nya bilder var för Jonatan, August och Isak (firanden/, celebrations.js). Alla bilder visas en gång i slumpad ordning innan någon upprepas. De hämtas i förväg, och en originalbild visas om en fil saknas.
 
 Duofiranden: listan DUOS i celebrations.js. mal/assist = bara åt det hållet, par = åt båda hållen. Visas varannan gång när en bild passar.
+
+## 2026-12-17 – Rörliga porträtt (förberett)
+portraits.js: en grundbild och korta gester (2–5 s) var 10–90:e sekund, i egen takt för varje spelare. Tomma listor eller saknade bilder ger det gamla porträttet. Väntar på bilder med genomskinlig bakgrund.
