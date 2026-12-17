@@ -21,6 +21,7 @@
   {mal:'August',assist:'Isak',bild:'duo-august-mal-isak-assist-1.webp'},
   {mal:'Jonatan',assist:'August',bild:'duo-jonatan-mal-august-assist-1.webp'},
   {mal:'Jonatan',assist:'August',bild:'duo-jonatan-mal-august-assist-2.webp'},
+  {mal:'Jonatan',assist:'Isak',bild:'duo-jonatan-mal-isak-assist-1.webp'},
  ];
  const DUO_CHANCE=0.5; // hur ofta duobilden visas när det finns en som passar
  const originals=POSES.map(p=>p.length);
