@@ -4,7 +4,7 @@
  'use strict';
  const PORTRAITS=window.BB_PORTRAITS||{
   Jonatan:['jonatan-1.webp','jonatan-2.webp','jonatan-3.webp','jonatan-4.webp','jonatan-5.webp'],
-  August:[],
+  August:['august-1.webp','august-2.webp','august-3.webp','august-4.webp','august-5.webp','august-6.webp'],
   Isak:[]
  };
  const WAIT=[10,90],SHOW=[2,5]; // sekunder mellan gesterna, och hur länge en gest visas
