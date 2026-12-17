@@ -958,7 +958,7 @@ const scene=document.getElementById('scene');
 if(!scene)return;
 const make=(tag,cls,parent)=>{let e=document.createElement(tag);e.className=cls;parent.appendChild(e);return e};
 const header=make('header','arcade-header',scene);
-header.innerHTML='<div class="arcade-logo"><img src="/logo.webp" alt="FIFA BABYBOYS" width="1800" height="526" /></div><nav class="arcade-nav"></nav>';
+header.innerHTML='<div class="arcade-logo"><img src="/logo-retro.webp" alt="FIFA BABYBOYS" width="1888" height="800" /></div><nav class="arcade-nav"></nav>';
 const nav=header.querySelector('nav');
 [['Hem',"go('play')"],['Spelkväll','openEvening()'],['Turneringar','openTournament()'],['Statistik',"go('stats')"],['Historik',"go('history')"],['Priser',"go('awards')"],['Derbyt',"go('derby')"],['Inställningar',"go('settings')"],['Nyhetsredaktion',"go('newsroom')"],['Nyhetsarkiv',"location.href='/news-archive.html'"]].forEach(([label,cmd])=>{
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>Function(cmd)();nav.appendChild(b);

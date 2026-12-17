@@ -122,3 +122,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
  .scene .pcard .btn{font-size:10px!important}
  #side .table{font-size:14px}
 }
+
+/* Retrologgan med oss tre är högre än den gamla, så den hålls lite smalare */
+.arcade-header .arcade-logo{width:min(94%,620px)!important}
+.arcade-header .arcade-logo img{display:block;width:100%;height:auto}

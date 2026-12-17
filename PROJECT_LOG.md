@@ -72,3 +72,4 @@ portraits.js: en grundbild och korta gester (2–5 s) var 10–90:e sekund, i eg
 - Krona till ensam ledare i kvällens poängliga, blixt i kortet efter målfirandet, tydlig fyllning på rött kort, puls på LIVE under match.
 - Återställa: ta bort raderna för `neon.css` och `ui-extras.js` i `index.html`.
 - Rättning samma dag: Historikens kort var för smala för tabellen på dator (Poäng/Rött hamnade utanför). Korten är nu minst 350 px. Kontrollerat i 21 skärmbredder, 320–1920 px, på fem undersidor.
+- Ny logga `logo-retro.webp` (pixelstil, spelarna framför en retrosol) på startsidan och i nyhetsarkivet. Gamla `logo.webp` ligger kvar.
