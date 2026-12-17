@@ -5,7 +5,7 @@
  const PORTRAITS=window.BB_PORTRAITS||{
   Jonatan:['jonatan-1.webp','jonatan-2.webp','jonatan-3.webp','jonatan-4.webp','jonatan-5.webp'],
   August:['august-1.webp','august-2.webp','august-3.webp','august-4.webp','august-5.webp','august-6.webp'],
-  Isak:[]
+  Isak:['isak-1.webp','isak-2.webp','isak-3.webp','isak-4.webp','isak-5.webp','isak-6.webp']
  };
  const WAIT=[10,90],SHOW=[2,5]; // sekunder mellan gesterna, och hur länge en gest visas
  const between=([a,b])=>(a+Math.random()*(b-a))*1000;
