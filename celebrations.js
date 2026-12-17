@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const EXTRA={
-  Isak:[],
+  Isak:['isak-6.webp','isak-7.webp','isak-8.webp','isak-9.webp'],
   Jonatan:['jonatan-6.webp','jonatan-7.webp','jonatan-8.webp','jonatan-9.webp'],
   August:['august-6.webp','august-7.webp','august-8.webp','august-9.webp']
  };
