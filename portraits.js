@@ -3,7 +3,7 @@
 (()=>{
  'use strict';
  const PORTRAITS=window.BB_PORTRAITS||{
-  Jonatan:[],
+  Jonatan:['jonatan-1.webp','jonatan-2.webp','jonatan-3.webp','jonatan-4.webp','jonatan-5.webp'],
   August:[],
   Isak:[]
  };
