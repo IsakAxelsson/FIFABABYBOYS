@@ -638,7 +638,7 @@ function add(i,kind){
  // Parallell med goalLog: vem som assisterade varje mål (null = ingen).
  if(!Array.isArray(m.assistLog))m.assistLog=Array(Math.max(0,m.goalLog.length-1)).fill(null);
  m.assistLog.push(assister);
- const poseIndex=Math.floor(Math.random()*POSES[i].length);
+ const poseIndex=window.bbNextPose?bbNextPose(i):Math.floor(Math.random()*POSES[i].length);
  const quote=bbGoalQuote(i,assister); // commentator-engine.js
  const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,quote,matchId};
  state.lastLiveEvent=ev;
@@ -689,7 +689,7 @@ function showLiveEvent(ev){
 function celebrate(i,poseIndex){
  let x=document.createElement('div');x.className='celebrate';
  let poses=POSES[i],pose=poses[Number.isInteger(poseIndex)?poseIndex%poses.length:Math.floor(Math.random()*poses.length)];
- let img=document.createElement('img');img.src=pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
+ let img=document.createElement('img');img.onerror=()=>{img.onerror=null;if(window.bbPoseFallback)img.src=bbPoseFallback(i)};img.src=pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
  document.body.appendChild(x);setTimeout(()=>x.remove(),2200);
 }
 function modal(title,body){$('modal').innerHTML=`<div class="popup-bg" onclick="if(event.target===this)closeModal()"><div class="popup"><div class="row" style="justify-content:space-between"><h2>${title}</h2><button class="btn red" onclick="closeModal()">✕</button></div>${body}</div></div>`}function closeModal(){$('modal').innerHTML=''}
@@ -1256,6 +1256,7 @@ function renderNewsroom(){
 }
 </script>
 <link rel="stylesheet" href="/polish.css">
+<script src="/celebrations.js"></script>
 <script src="/commentator-bank.js"></script>
 <script src="/commentator-lines.js"></script>
 <script src="/commentator-engine.js"></script>

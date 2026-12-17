@@ -57,3 +57,6 @@ goteborg.webp och logo.webp är samma bilder som redan låg inbäddade i index.h
 
 ## 2026-12-16 – Ny logga
 logo.webp är nu ett klubbmärke med Älvsborgsbron, fotboll och tre stjärnor i spelarnas färger. Används på startsidan och i nyhetsarkivet. Den gamla loggan finns i Git-historiken.
+
+## 2026-12-17 – Fler målfiranden
+Fyra nya bilder var för Jonatan och August (firanden/, celebrations.js). Alla bilder visas en gång i slumpad ordning innan någon upprepas. De hämtas i förväg, och en originalbild visas om en fil saknas.
