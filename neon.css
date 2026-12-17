@@ -1,0 +1,50 @@
+/* Neonarena: ramar, knappar och ikoner. Bara utseende. */
+.px-icon{display:inline-block!important;width:auto!important;height:1.35em!important;margin:0 .35em 0 0!important;vertical-align:-.32em;image-rendering:pixelated;filter:drop-shadow(0 0 1px #dcebff);border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none}
+.px-icon:last-child:not(:first-child){margin-right:0!important}
+.red-card-count .px-icon{height:1.8em!important;margin:0!important}
+
+/* Spelarkorten */
+.scene .pcard{position:relative;background:#071233!important;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 20%,#071233),#050d24 46%)!important;border:2px solid var(--accent)!important;border-radius:18px!important;box-shadow:0 0 18px var(--accent)!important;box-shadow:0 0 6px var(--accent),0 0 22px color-mix(in srgb,var(--accent) 55%,transparent),inset 0 0 22px color-mix(in srgb,var(--accent) 22%,transparent)!important}
+.scene .pcard h2{color:#fff!important;text-shadow:0 0 5px var(--accent),0 0 12px var(--accent),0 0 26px var(--accent)!important;letter-spacing:.5px}
+.scene .pcard .goal-v9{background:linear-gradient(180deg,#19d688,#00a457 52%,#00703f)!important;border:1px solid #a8ffd6!important;box-shadow:0 0 14px #1dff9a88,inset 0 1px 0 #ffffff99!important;border-radius:12px!important}
+.scene .pcard .assist-v9{background:linear-gradient(180deg,#3aa8f5,#1272f0 52%,#0a46ac)!important;border:1px solid #b5e4ff!important;box-shadow:0 0 14px #2aa5ff88,inset 0 1px 0 #ffffff99!important;border-radius:12px!important}
+.scene .pcard .action-v9{color:#fff!important;text-shadow:0 2px 3px #001b33!important}
+.scene .pcard .btn{border-color:#5c86c4!important;border-radius:10px!important}
+.scene .pcard .stats-overlay,.scene .pcard .small-total{background:#02081bcc!important;border:1px solid #31558f!important;border-color:color-mix(in srgb,var(--accent) 45%,#17294d)!important;border-radius:10px!important;box-shadow:none!important}
+
+/* Rött kort: fylls tydligt medan man håller in */
+.scene .pcard .red-hold{background:#8d1230!important;border:1px solid #ffb0b9!important;box-shadow:0 0 12px #ff2d4b66!important;border-radius:10px!important}
+.scene .pcard .red-hold .red-fill{background:linear-gradient(90deg,#ff2d4b,#ff7d4d)!important;box-shadow:2px 0 0 #fff,0 0 16px #ff7d4d}
+.scene .pcard .red-hold .red-label{text-shadow:0 1px 3px #000}
+
+/* Kommentatorer, rutor längst ner, meny och matchknappar */
+.scene .holm-central{border:2px solid #ffd83a!important;border-radius:18px!important;box-shadow:0 0 8px #ffd83a,0 0 26px #ffb70066,inset 0 0 26px #ffb7001f!important;background:linear-gradient(180deg,#0b1c46,#050d24)!important}
+.scene .bottom-live{border:1px solid #57c7ff!important;border-radius:16px!important;box-shadow:0 0 10px #2aa5ff66,inset 0 0 20px #2aa5ff1a!important;background:linear-gradient(180deg,#0a1c46ee,#050d24ee)!important}
+.arcade-nav button{background:linear-gradient(180deg,#143a86e6,#081d4ce6)!important;border:1px solid #57c7ff!important;border-radius:99px!important;box-shadow:0 0 9px #2aa5ff66,inset 0 1px 0 #ffffff44!important}
+.scene .game-action{border-radius:14px!important;border:1px solid #fffc!important;box-shadow:inset 0 1px 0 #ffffff77!important}
+.scene .game-action[aria-label="Avsluta match"]{background:linear-gradient(180deg,#f0405f,#a80c34)!important}
+.scene .game-action[aria-label="Ny match"]{background:linear-gradient(180deg,#12b870,#00703f)!important}
+.scene .game-action[aria-label="Avsluta match"]:not(:disabled){box-shadow:0 0 18px #ff2d5577,inset 0 1px 0 #ffffff77!important}
+.scene .game-action[aria-label="Ny match"]:not(:disabled){box-shadow:0 0 18px #1dff9a66,inset 0 1px 0 #ffffff77!important}
+
+/* Ledaren i kvällens poängliga */
+.scene .pcard.is-leader::before{content:'';position:absolute;z-index:6;left:50%;top:-19px;width:36px;height:25px;transform:translateX(-50%);background:url('/ikoner/crown.png') center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 0 6px #ffd83a);pointer-events:none}
+.scene .pcard.is-leader{box-shadow:0 0 10px var(--accent),0 0 40px var(--accent),inset 0 0 22px #0000!important}
+
+/* Blixt i kortet efter målfirandet, och puls på LIVE */
+.scene .pcard.goal-flash{animation:goal-flash .5s ease-out 3}
+@keyframes goal-flash{0%{filter:brightness(2.1) saturate(1.3);transform:scale(1.025)}100%{filter:none;transform:none}}
+#holmToggle.is-live{animation:live-pulse 1.8s ease-in-out infinite}
+@keyframes live-pulse{50%{box-shadow:0 0 4px #ffd83a,0 0 18px #ffb700}}
+
+/* Undersidor: samma ton, men lugnare */
+#side .history-card,#side .list-card,#side .award,#side .derby-metric,.popup{border:1px solid #57c7ff!important;border-radius:16px!important;box-shadow:0 0 10px #2aa5ff44,inset 0 0 22px #2aa5ff14!important;background:linear-gradient(180deg,#0a1c46f2,#050d24f2)!important}
+#side .history-card .list-card{box-shadow:none!important;border-color:#2c5c9c!important}
+#side .btn,.popup .btn{border:1px solid #9fd4ff!important;border-radius:12px!important;box-shadow:inset 0 1px 0 #ffffff66,0 0 8px #2aa5ff44!important}
+#side .table th{color:#8fd4ff}
+@media(max-width:700px){
+ .scene .pcard.is-leader::before{width:30px;height:21px;top:-16px}
+ .scene .pcard .action-v9 .px-icon{margin-right:.2em!important}
+}
+@media(max-width:370px){.scene .pcard .assist-v9 .px-icon{height:1.15em!important}}
+@media(prefers-reduced-motion:reduce){.scene .pcard.goal-flash,#holmToggle.is-live{animation:none}}

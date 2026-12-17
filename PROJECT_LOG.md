@@ -65,3 +65,9 @@ Duofiranden: listan DUOS i celebrations.js. mal/assist = bara åt det hållet, p
 
 ## 2026-12-17 – Rörliga porträtt (förberett)
 portraits.js: en grundbild och korta gester (2–5 s) var 10–90:e sekund, i egen takt för varje spelare. Tomma listor eller saknade bilder ger det gamla porträttet. Alla tre är inlagda (portratt/), genomskinlig bakgrund, inrättade så att kroppen ligger still.
+
+## 2026-12-17 – Neonstil, egna ikoner och effekter
+- `neon.css`: neonramar i spelarfärg, guldram för kommentatorerna, cyan för övriga rutor, glansiga knappar, samma stil på undersidorna. Historikens innehåll och ordning är orörda.
+- `ui-extras.js` + `ikoner/` (23 pixelikoner): byter emojis mot ikoner i visningen, aldrig i sparad data. Inte i inskrivna nyheter eller pratbubblor. Saknas en bild visas emojin.
+- Krona till ensam ledare i kvällens poängliga, blixt i kortet efter målfirandet, tydlig fyllning på rött kort, puls på LIVE under match.
+- Återställa: ta bort raderna för `neon.css` och `ui-extras.js` i `index.html`.
