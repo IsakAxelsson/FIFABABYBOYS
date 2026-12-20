@@ -20,6 +20,7 @@ window.bbVoicesMuted=()=>localStorage.getItem(MUTE_KEY)==='1';
 const STUDIO_SEATS=[{left:57.5,width:17,bottom:34},{left:73.1,width:17,bottom:34}];
 const STUDIO_FLIP={andersson:true,olsson:true};
 const POD_SEATS=[{left:10,width:27,bottom:20},{left:36,width:27,bottom:20},{left:63.3,width:27,bottom:20}];
+const INT_POS=[{left:50,width:41,bottom:-6},{left:50,width:41,bottom:-6},{left:50,width:41,bottom:-6}];
 const PRESS_ORDER={A:[1,2,0],B:[2,0,1],C:[0,1,2]};
 const PRESS_X=[60,74,88.5];
 
@@ -29,7 +30,8 @@ function buildCast(sc){
  if(sc.type==='interview'){
   const p=sc.player;c.bg=IMG+'bg-intervju.webp';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
   c.actors.olof={closed:IMG+'olof-mick-stangd.webp',open:IMG+'olof-mick-oppen.webp',listen:IMG+'olof-mickut-stangd.webp',left:9,width:39,bottom:-4,anchor:28};
-  c.actors.player=sprite(SLUG[p]+'-hoodie',{left:50,width:43,bottom:-9},p!==2);c.actors.player.anchor=71;
+  // Egna intervjubilder (Marlin 2026-12-20): vända mot Olof, samma inzoomning som han.
+  c.actors.player=sprite(SLUG[p]+'-intervju',INT_POS[p]);c.actors.player.anchor=INT_POS[p].left+INT_POS[p].width/2;
   c.names={olof:'OLOF PUND',player:N[p].toUpperCase()};
  }else if(sc.type==='press'){
   const order=PRESS_ORDER[sc.letter]||PRESS_ORDER.A;const base=IMG+'presskonf-'+sc.letter+'-';

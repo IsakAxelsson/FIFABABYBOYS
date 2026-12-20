@@ -23,7 +23,7 @@ function matchCtx(m){const s=m.s.map(x=>[x[0]||0,x[1]||0,x[2]||0]);const our=s.r
 const OLOF_Q1={
  win:[c=>`${res(c)}${c.opponent?' mot '+c.opponent:''}, och ${line(c.g,c.a)} för din del. Vad var det som fungerade?`,
       c=>`${res(c)} och du är matchens lirare. Var det verkligen så enkelt som det såg ut?`,
-      c=>`${goals(c.g)}, ${assists(c.a)}. Det är ju lätt att vara glad när man har vunnit. Men vad tar du med dig?`],
+      c=>`${line(c.g,c.a)}. Det är ju lätt att vara glad när man har vunnit. Men vad tar du med dig?`],
  loss:[c=>`${res(c)}. Du var ändå bäst i laget med ${c.p2} poäng. Är det någon tröst?`,
        c=>`Förlust, ${res(c)}. Var gick det fel, enligt dig?`,
        c=>`${line(c.g,c.a)}, men ändå förlust. Hur förklarar du det?`],
