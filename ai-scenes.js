@@ -365,7 +365,7 @@ function testSection(){
  const vb=el('button','btn gold',vbox);vb.textContent='🎙️ Skapa rösterna';vb.style.display='none';
  const vcall=async body=>{const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return{error:true,detail:'Logga in som admin först'};const r=await fetch('/api/ai-voice',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});return r.ok?r.json():{error:true,detail:'HTTP '+r.status};};
  const vstatus=async()=>{const d=await vcall({action:'status'}).catch(()=>({error:true,detail:'nätverk'}));if(d.error){vs.textContent='Röster: '+(d.detail||d.reason);return;}
-  vs.textContent=d.missing.length?`Röster: ${d.done.length} av ${d.done.length+d.missing.length} klara. Klicka för att skapa resten (tar ungefär 20 sekunder per röst).`:`Röster: alla ${d.done.length} karaktärer har en egen röst.`;vb.style.display=d.missing.length?'':'none';};
+  vs.textContent=d.missing.length?`Röster: ${d.done.length} av ${d.done.length+d.missing.length} klara. Klicka för att skapa resten (tar ungefär 20 sekunder per röst).`:`Röster: alla ${d.done.length} röster klara (poddvärdarna lånar röst från studion).`;vb.style.display=d.missing.length?'':'none';};
  vb.onclick=async()=>{vb.disabled=true;try{for(let k=0;k<20;k++){vs.textContent='Skapar röster… (låt sidan vara öppen)';const d=await vcall({action:'design'});if(d.error){vs.textContent='Fel: '+(d.detail||d.reason);break;}if(d.done)break;vs.textContent=`Skapade ${d.created}. ${d.remaining} kvar…`;}}finally{vb.disabled=false;await vstatus();}};
  if(isAdmin())vstatus();else vs.textContent='Röster: logga in som admin för att se status.';
  const g=el('div','ai-test-grid',box);

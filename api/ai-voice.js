@@ -44,6 +44,10 @@ const VOICES={
 };
 const SAMPLE='Välkomna hit ikväll. Det här har varit en helt otrolig kväll, och jag måste säga att jag inte trodde att vi skulle få se något sådant här. Siffrorna talar sitt tydliga språk, men frågan är vad som egentligen händer i nästa match. Det ska bli väldigt spännande att följa.';
 const SLUG=['isak','jonatan','august'];
+// Starter-planen har bara 10 egna röster (Marlin valde att stanna på Starter, 2026-12-20).
+// Poddvärdarna lånar röst från studion/presskonferensen. De möts aldrig i samma scen, och de fem värdarna får fem olika röster.
+const ALIAS={svanemar:'djordjic',arnesson:'kukkasslan',spangberg:'wenstrom',thapper:'niva',hanas:'andersson'};
+const OWN=Object.keys(VOICES).filter(k=>!ALIAS[k]);
 
 async function loadVoices(){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.voices');try{return JSON.parse(r?.[0]?.content||'{}')}catch{return{}}}
 async function saveVoices(v){await db('/rest/v1/babyboys_ai_profiles?on_conflict=key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'voices',content:JSON.stringify(v),updated_at:new Date().toISOString()}])});}
@@ -59,6 +63,7 @@ function voiceKey(who,scene){
  if(who==='player')return SLUG[scene.player];
  if(who==='caller')return SLUG[scene.call];
  if(/^[0-2]$/.test(String(who)))return SLUG[who];
+ if(ALIAS[who])return ALIAS[who];
  return Object.hasOwn(VOICES,who)?who:null;
 }
 async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]).catch(e=>({error:e}));}}));return out;}
@@ -76,10 +81,15 @@ module.exports=async(req,res)=>{
   const {action,scene}=req.body||{};
   const voices=await loadVoices();
 
-  if(action==='status'){const keys=Object.keys(VOICES);return send(res,200,{done:keys.filter(k=>voices[k]),missing:keys.filter(k=>!voices[k])});}
+  if(action==='status'){return send(res,200,{done:OWN.filter(k=>voices[k]),missing:OWN.filter(k=>!voices[k])});}
 
   if(action==='design'){
-   const key=Object.keys(VOICES).find(k=>!voices[k]);
+   // Frigör platser: röster för karaktärer som nu lånar röst tas bort hos ElevenLabs.
+   for(const k of Object.keys(ALIAS)){if(!voices[k])continue;
+    const r=await fetch(EL+'/v1/voices/'+encodeURIComponent(voices[k]),{method:'DELETE',headers:{'xi-api-key':elKey()}});
+    if(!r.ok&&r.status!==404)throw Object.assign(Error('ElevenLabs delete '+r.status+' '+(await r.text().catch(()=>'')).slice(0,150)),{status:r.status});
+    delete voices[k];await saveVoices(voices);}
+   const key=OWN.find(k=>!voices[k]);
    if(!key)return send(res,200,{done:true,created:null,remaining:0});
    const [name,desc]=VOICES[key];
    const d=await el('/v1/text-to-voice/design',{voice_description:desc,text:SAMPLE});
@@ -87,7 +97,7 @@ module.exports=async(req,res)=>{
    const v=await el('/v1/text-to-voice',{voice_name:'FIFA Babyboys – '+name,voice_description:desc,generated_voice_id:gid});
    if(!v?.voice_id)throw Error('ElevenLabs gav inget voice_id');
    voices[key]=v.voice_id;await saveVoices(voices);
-   return send(res,200,{done:false,created:name,remaining:Object.keys(VOICES).filter(k=>!voices[k]).length});
+   return send(res,200,{done:false,created:name,remaining:OWN.filter(k=>!voices[k]).length});
   }
 
   if(action==='tts'){
