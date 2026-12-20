@@ -93,17 +93,17 @@ function pressConf(phase,tourMatches,eveningMatches){
  const tone={Sextondelsfinal:'Det är sextondelsfinal, vi tar det lugnt.',Åttondelsfinal:'Åttondelsfinal nu.',Kvartsfinal:'Kvartsfinal. Nu börjar det på riktigt.',Semifinal:'Semifinal. Det här är inget skämt längre.'}[phase]||'';
  // Fråga 1: form
  let p=q[0],v=t.s[p];
- lines.push({who:'kukkasslan',to:p,text:`${tone} ${N[p]}, du har ${line(v[0],v[1])} i turneringen hittills. Hur känns formen?`});
+ lines.push({who:'kukkasslan',to:p,text:`${N[p]}! ${tone} Du har ${line(v[0],v[1])} i turneringen hittills. Hur känns formen?`});
  lines.push({who:p,text:pick({0:['Formen är historisk. Jag har det dokumenterat.','Jag har fullt förtroende för kaptenen och för mig själv. I den ordningen.'],1:[v[0]>=2?'Formen är bra. Det är befordran som saknas.':'Formen är bra. Det är passningarna som saknas.','Ge mig bollen så ska ni få se form.'],2:['En kapten har alltid form. Det är därför jag är kapten.','Vi gör en helhetsbedömning efter matchen. Inte före.']}[p])});
  // Fråga 2: assistlänkar
  p=q[1];
  if(tl.n>0&&(tl.to===p||tl.from===p)){
   const other=tl.to===p?tl.from:tl.to;
-  lines.push({who:'kukkasslan',to:p,text:tl.to===p?`Jag har suttit och tittat lite på dina siffror. ${N[tl.from]} har lagt ${assists(tl.n)} till dig ikväll. Vad skulle ${N[3-p-tl.from]} säga om det?`:`Det finns en ganska intressant detalj här. Du har spelat fram ${N[tl.to]} ${tl.n} ${tl.n===1?'gång':'gånger'} ikväll. Är det vänskap eller taktik?`});
+  lines.push({who:'kukkasslan',to:p,text:tl.to===p?`${N[p]}, jag har suttit och tittat lite på dina siffror. ${N[tl.from]} har lagt ${assists(tl.n)} till dig ikväll. Vad skulle ${N[3-p-tl.from]} säga om det?`:`${N[p]}, det finns en ganska intressant detalj här. Du har spelat fram ${N[tl.to]} ${tl.n} ${tl.n===1?'gång':'gånger'} ikväll. Är det vänskap eller taktik?`});
   lines.push({who:p,text:pick({0:['Det är taktik. Och vänskap. Mest taktik.','Det noteras i protokollet. Mer än så kommenterar jag inte.'],1:[other===2?'Det är det enda August gör rätt. Och jag är fortfarande materialare.':'Isak passar mig bara när August tittar.','Den som passar mig blir aldrig besviken. Skriv det.'],2:['Det får vi ta i ledningen.','Det är inte en demokrati. Bollen går dit kaptenen bestämmer.']}[p])});
  }else{
   const w=e.s[p];
-  lines.push({who:'kukkasslan',to:p,text:`Nu har jag faktiskt hittat en ganska rolig siffra. ${line(w[0],w[1])} under kvällen. Du får hjälpa mig att förstå det här.`});
+  lines.push({who:'kukkasslan',to:p,text:`${N[p]}, nu har jag faktiskt hittat en ganska rolig siffra: ${line(w[0],w[1])} under kvällen. Du får hjälpa mig att förstå det här.`});
   lines.push({who:p,text:pick({0:['Siffrorna ljuger inte. Men de berättar inte heller allt.','Det finns förmildrande omständigheter.'],1:['Det är enkelt. Ingen passar mig.','Jag kan lika gärna gå och lägga mig. Nej, jag skojar. Kanske.'],2:['Jag har förklarat det förut. Det finns en anledning till att jag är kapten.','Siffror är en sak. Ledarskap är en annan.']}[p])});
  }
  // Fråga 3: minnesvärd
@@ -111,7 +111,7 @@ function pressConf(phase,tourMatches,eveningMatches){
  const q3={0:['Du ses som lagets politiker. Vem håller du med ikväll, August eller Jonatan?','Om det blir straff ikväll, vem i laget orsakar den?'],1:['Om ni vinner ikväll, kräver du en befordran redan på presskonferensen efter?','Jag hörde att du tog med täcke och kudde ikväll. Stämmer det?'],2:['Den stora frågan: har du skottknappen med dig ikväll?','Som kapten, vem i laget skulle du sälja först om du var tvungen?']}[p];
  const a3={0:['Jag håller med August. Det gör jag alltid. Nästan.','Det finns förmildrande omständigheter redan nu.'],1:['Jag kräver ett möte med ledningen. Före avspark.','Det var en principiell protest. Täcket är bara en säkerhetsåtgärd.'],2:['Den har jag. Men den används när kaptenen bestämmer.','Materialaren. Men det säger jag inte högt.']}[p];
  const k=Math.floor(Math.random()*q3.length);
- lines.push({who:'kukkasslan',to:p,text:q3[k]});lines.push({who:p,text:a3[k]});
+ lines.push({who:'kukkasslan',to:p,text:`${N[p]}, ${q3[k][0].toLowerCase()}${q3[k].slice(1)}`});lines.push({who:p,text:a3[k]});
  return lines;
 }
 

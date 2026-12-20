@@ -45,12 +45,17 @@
 .ai-chant em{animation:aiSway 1s ease-in-out infinite alternate}
 @keyframes aiSway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
 /* Megafonen: stänger av alla röster och ramsor (ljud). Pixelritad i CSS. */
-.ai-mega{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:linear-gradient(#1b4f9a,#0b2c5e);color:#fff;border:2px solid #ffd93d;border-radius:6px;padding:6px 11px;font:900 13px system-ui,sans-serif;box-shadow:0 3px 0 #03173a}
-.ai-mega:hover{filter:brightness(1.25)}
-.ai-mega svg{width:30px;height:22px;image-rendering:pixelated;shape-rendering:crispEdges}
-.ai-mega.muted{background:linear-gradient(#5a5f6b,#2a2d35);border-color:#ff5b5b}
+.ai-mega{display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:none;border:0;padding:0 4px;margin:0;color:#ffe64e;font-family:inherit;font-weight:900;font-size:11px;letter-spacing:.4px;line-height:1.4;text-align:right;filter:drop-shadow(2px 3px 0 #041024)}
+.ai-mega:hover svg{transform:scale(1.08) rotate(-4deg)}
+.ai-mega:focus-visible{outline:2px dashed #ffe64e;outline-offset:3px}
+.ai-mega svg{width:72px;height:56px;image-rendering:pixelated;shape-rendering:crispEdges;transition:transform .15s steps(2)}
+.ai-mega:not(.muted) .ai-wave{animation:aiMegaWave 1s steps(2) infinite}
+@keyframes aiMegaWave{50%{opacity:.35}}
+.ai-mega.muted{color:#ff8a80}
+.ai-mega.muted .ai-mega-body{filter:saturate(.35) brightness(.8)}
 .ai-mega.muted .ai-wave{display:none}
 .ai-mega:not(.muted) .ai-x{display:none}
+@media(max-width:700px){.ai-mega svg{width:46px;height:36px}.ai-mega{padding:0}.ai-mega-cap{display:none}.scene .v8-utility-bar{flex-shrink:0}}
 .ai-gala-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:12px 0}
 .ai-gala-card{margin:12px 0}.ai-gala-card .table{width:100%;margin-top:8px}
 .ai-gala-card{background:linear-gradient(#141a52,#0a0f2e);border:2px solid #ffd93d;border-radius:8px;padding:12px}

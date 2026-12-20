@@ -67,7 +67,7 @@ module.exports=async(req,res)=>{
   const {scene,facts}=req.body||{};
   if(!scene||!Object.hasOwn(TYPES,scene.type)||!Array.isArray(scene.lines)||scene.lines.length>40)return send(res,400,{error:'Ogiltig scen'});
   const slots=[];
-  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s,draft:clip(l.text,400)});}});
+  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s+(l.who==='kukkasslan'&&/^[0-2]$/.test(String(l.to))?' (frågar '+N[l.to]+')':''),draft:clip(l.text,400)});}});
   if(!slots.length)return send(res,400,{error:'Inga repliker'});
 
   const [system,state,news]=await Promise.all([
@@ -82,7 +82,7 @@ module.exports=async(req,res)=>{
    `RIKTIG STATISTIK OCH FAKTA (använd bara detta som fotbollsfakta):\n${clip(typeof facts==='string'?facts:JSON.stringify(facts||{}),6000)}`,
    `SENASTE NYHETERNA PÅ SIDAN (rubriker, får refereras):\n${(news||[]).map(n=>'- '+clip(n.headline,160)).join('\n')||'(inga)'}`,
    `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`,
-   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny, bättre och roligare replik för varje plats, i karaktär, så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.`,
+   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny, bättre och roligare replik för varje plats, i karaktär, så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}`,
    slots.map((s,k)=>`${k+1}. ${s.who}: ${s.draft}`).join('\n'),
    `Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
   ].join('\n\n');
