@@ -311,8 +311,13 @@ function maybeChant(ev){
  const h=hash(ev.id);if(h%100>=25)return; // samma utfall på alla skärmar
  setTimeout(()=>showChant(ev.player,ev.assister,h>>>8),2600);
 }
+window.addEventListener('bb-mute-change',()=>{if(window.bbVoicesMuted())chantAudio?.pause();});
+const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/';
+let chantAudio=null;
 function showChant(p,assister,h){
  document.querySelector('.ai-chant')?.remove();
+ // Den sjungna versionen spelas om den finns (skapas i Inställningar). Annars bara texten.
+ if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+L.chantKey(p,assister,h)+'.mp3');chantAudio.volume=commentPlaying?.35:.9;chantAudio.play().catch(()=>{});}
  const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[p]);
  const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chant(p,assister,h)+' ♪';
  setTimeout(()=>box.remove(),6800);
@@ -397,6 +402,7 @@ async function playComment(parts){
  commentPlaying?.stop();
  let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
  const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
+ if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35; // kören fortsätter tyst under kommentaren
  try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);
   await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
  finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
@@ -435,6 +441,7 @@ function commentatorVoiceSection(){
  const status=el('p','',box);status.textContent='Kollar…';
  const modelRow=el('p','',box);
  const area=el('div','',box);
+ box.appendChild(chantSetup());
  const refresh=async()=>{
   const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
   status.textContent=d.voices.map(v=>v.name+': '+(v.ready?'✅ '+(v.label||'vald'):'ingen röst än')).join(' · ');
@@ -445,6 +452,19 @@ function commentatorVoiceSection(){
   area.innerHTML='';d.voices.forEach(v=>area.appendChild(voicePicker(v,refresh)));
  };
  refresh();return box;
+}
+function chantSetup(){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📣 Sjungna ramsor (publikkör)';
+ const msg=el('p','muted',card);msg.textContent='Kollar…';const row=el('div','ai-test-grid',card);
+ const make=el('button','btn gold',row);make.textContent='📣 Skapa sjungna ramsor';
+ const play=el('button','btn',row);play.textContent='▶ Lyssna på en ramsa';
+ let have=[];const all=L.chantKeys();
+ const refresh=async()=>{const d=await apiVoice({action:'chant_status'});if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>all.includes(k));
+  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Kören tar ingen röstplats. Varje ramsa tar ungefär 20–40 sekunder att skapa.`;make.style.display=have.length<all.length?'':'none';play.disabled=!have.length;};
+ make.onclick=async()=>{make.disabled=true;try{for(const k of all){if(have.includes(k))continue;msg.textContent=`Spelar in "${L.chantText(k)}"… (låt sidan vara öppen)`;
+   const d=await apiVoice({action:'chant_make',key:k,text:L.chantText(k)},70000);if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have.push(k);}}finally{make.disabled=false;await refresh();}};
+ play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(!k)return;msg.textContent='♪ '+L.chantText(k)+' ♪';chantAudio?.pause();chantAudio=new Audio(CHANT_URL+k+'.mp3');chantAudio.play().catch(()=>askForSound());};
+ refresh();return card;
 }
 function voicePicker(v,refresh){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent=v.name;

@@ -230,10 +230,17 @@ const CHANTS={
  1:['Materialaren, materialaren, ge honom en befordran!','PASSA JONATAN! PASSA JONATAN!','Han sålde våra tröjor, men vi älskar honom ändå!','Sängen står tom ikväll, Jonatan har gjort mål!','Brun keps, gult blod, Jonatan på tå!'],
  2:['Kaptenen, kaptenen, han hittade skottknappen!','Hockeyfrillan fladdrar, August gör mål!','Det är inte en demokrati, det är AUGUST!','Trumvirvel, trumvirvel, August på kanonen!','En kapten visar vägen, oh-oh-oh!']
 };
-function chant(scorer,assister,h){
- if(Number.isInteger(assister)&&assister!==scorer&&h%3===0)return `${N[assister]} till ${N[scorer]}, ${N[assister]} till ${N[scorer]}, la-la-la-la-la!`;
- const pool=CHANTS[scorer];return pool[h%pool.length];
+// Nyckeln pekar på den sjungna versionen (ai-ramsor/<nyckel>.mp3 i Storage).
+function chantKey(scorer,assister,h){
+ if(Number.isInteger(assister)&&assister!==scorer&&h%3===0)return 'a'+assister+'-'+scorer;
+ return 'p'+scorer+'-'+(h%CHANTS[scorer].length);
 }
+function chantText(key){
+ const m=/^a(\d)-(\d)$/.exec(key);if(m)return `${N[m[1]]} till ${N[m[2]]}, ${N[m[1]]} till ${N[m[2]]}, la-la-la-la-la!`;
+ const q=/^p(\d)-(\d+)$/.exec(key);return q?CHANTS[q[1]]?.[q[2]]||'':'';
+}
+function chant(scorer,assister,h){return chantText(chantKey(scorer,assister,h));}
+function chantKeys(){const k=[];for(const p of [0,1,2])CHANTS[p].forEach((_,i)=>k.push('p'+p+'-'+i));for(const a of [0,1,2])for(const s of [0,1,2])if(a!==s)k.push('a'+a+'-'+s);return k;}
 
-window.BB_AI_LINES={N,interview,pressConf,studio,podcast,galaAwards,galaLines,chant,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
+window.BB_AI_LINES={N,interview,pressConf,studio,podcast,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
 })();

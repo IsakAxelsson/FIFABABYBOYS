@@ -130,6 +130,24 @@ module.exports=async(req,res)=>{
    return send(res,200,{ok:true});
   }
 
+  // Ramsor: en sjungande publikkör (ElevenLabs Music, tar ingen röstplats). Sparas i ai-ramsor/ och återanvänds.
+  if(action==='chant_status'){
+   const list=await db('/storage/v1/object/list/'+BUCKET,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'ai-ramsor/',limit:200})});
+   return send(res,200,{have:(list||[]).map(o=>String(o.name||'').replace(/\.mp3$/,'')).filter(Boolean)});
+  }
+  if(action==='chant_make'){
+   const key=String(body.key||''),text=String(body.text||'').trim();
+   if(!/^(p\d-\d{1,2}|a\d-\d)$/.test(key)||!text||text.length>160)return send(res,400,{error:'Ogiltig ramsa'});
+   const r=await fetch(EL+'/v1/music?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':elKey(),'Content-Type':'application/json'},body:JSON.stringify({model_id:'music_v2',composition_plan:{chunks:[{text:'[Chant]\n'+text+'\n'+text,duration_ms:9000,
+    positive_styles:['football stadium crowd chant','thousands of Swedish fans singing together in unison','terrace chant','loud male crowd vocals','stadium reverb','rhythmic clapping','drum','euphoric'],
+    negative_styles:['solo singer','studio pop','instrumental','autotune','soft'],context_adherence:'high'}]}})});
+   if(!r.ok){const t=await r.text().catch(()=>'');throw Object.assign(Error('ElevenLabs music '+r.status+' '+t.slice(0,200)),{status:r.status});}
+   const mp3=Buffer.from(await r.arrayBuffer());
+   const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/ai-ramsor/'+key+'.mp3',{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true'},body:mp3});
+   if(!up.ok)throw Error('Storage '+up.status);
+   return send(res,200,{ok:true,url:BASE+'/storage/v1/object/public/'+BUCKET+'/ai-ramsor/'+key+'.mp3'});
+  }
+
   // Uppläsning: lines=[{who:'holmgren'|'glenn',text}]. Ljudet ligger i Storage i högst 2 timmar.
   if(action==='tts'){
    const lines=body.lines||body.scene?.lines;
