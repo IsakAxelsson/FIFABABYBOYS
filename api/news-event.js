@@ -52,17 +52,23 @@ module.exports=async(req,res)=>{
   const shownIds=new Set(shown.map(r=>r.news_id));
   const picks=plan(queue.filter(n=>!shownIds.has(n.id)),context,phase,matchId,new Set(shown.map(r=>r.event_key).filter(Boolean)));
   const items=[];
+  // AI-bilder ligger på sidan själv (/ai/news/), övriga i Storage.
+  const siteImage=p=>/^site:ai\/news\/[a-z0-9-]+\.webp$/.test(String(p||''))?'/'+String(p).slice(5):null;
   for(const pick of picks){
    const result=await db('/rest/v1/rpc/babyboys_claim_news_event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_evening_id:eveningId||'derby',p_event_key:pick.key,p_news_ids:[pick.id]})});
    const item=result?.[0];
    if(!item)continue;
-   let imageUrl=null;
-   if(item.image_path)try{
+   let imageUrl=siteImage(item.image_path);
+   if(item.image_path&&!imageUrl)try{
     const signed=await db('/storage/v1/object/sign/babyboys-news/'+item.image_path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
     if(signed.signedURL)imageUrl=new URL('/storage/v1'+(signed.signedURL.startsWith('/')?'':'/')+signed.signedURL,BASE).toString();
    }catch(e){console.error('news-event image',e.message);}
    items.push({id:item.news_id,headline:item.headline,article:item.article,imageUrl});
   }
+  if(items.length)try{
+   const rows=await db('/rest/v1/babyboys_news?select=id,source&id=in.('+items.map(i=>i.id).join(',')+')');
+   const src=new Map((rows||[]).map(r=>[r.id,r.source]));items.forEach(i=>{i.source=src.get(i.id)||'redaktionen'});
+  }catch(e){console.error('news-event source',e.message);}
   return send(res,200,{news:items[0]||null,items});
  }catch(e){console.error('news-event',e.message);return send(res,500,{error:'Kunde inte behandla nyhetshändelsen'});}
 };

@@ -33,8 +33,10 @@ function validateNews(item) {
   if(NEED_OTHER.has(trigger_type)&&(!PLAYERS.has(trigger_other_player)||trigger_other_player===trigger_player))throw new Error('Välj en annan spelare');
   if(NEED_COUNT.has(trigger_type)&&(!Number.isInteger(trigger_threshold)||trigger_threshold<1||trigger_threshold>99999))throw new Error('Ogiltigt antal');
   const image_path=String(item.image_path||'');
-  if(!/^news\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(image_path))throw new Error('Ogiltig bildsökväg');
-  return {headline,article,trigger_type,trigger_player:NEED_PLAYER.has(trigger_type)?trigger_player:null,trigger_other_player:NEED_OTHER.has(trigger_type)?trigger_other_player:null,trigger_threshold:NEED_COUNT.has(trigger_type)?trigger_threshold:null,image_path,is_active:item.is_active!==false};
+  if(!/^news\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(image_path)&&!/^site:ai\/news\/[a-z0-9-]+\.webp$/.test(image_path))throw new Error('Ogiltig bildsökväg');
+  // source skickas bara med när den anges, så att en redigering inte nollställer AI-märkningen.
+  const source=item.source==='ai'||item.source==='redaktionen'?{source:item.source}:{};
+  return {...source,headline,article,trigger_type,trigger_player:NEED_PLAYER.has(trigger_type)?trigger_player:null,trigger_other_player:NEED_OTHER.has(trigger_type)?trigger_other_player:null,trigger_threshold:NEED_COUNT.has(trigger_type)?trigger_threshold:null,image_path,is_active:item.is_active!==false};
 }
 module.exports=async function handler(req,res){
  try {

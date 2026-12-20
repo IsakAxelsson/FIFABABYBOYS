@@ -90,3 +90,9 @@ Nya filer: `ai-scenes.js` (scenmotor + krokar), `ai-lines.js` (exempelrepliker m
 Test: `node --test tests/*.test.js` (21 godkända). Hela kvällen simulerad i webbläsare med låtsasdatabas: gruppspel, sextondel (presskonf), kvartsfinal (presskonf + Olof efter match 3), final (studio), turneringsavslut (podd), ny kväll 2027 (gala 2026, bara en gång). Besökarskärm: scen + hoppa över via delad händelse. Mobil 390 px kontrollerad.
 Ej klart: AI-nyheterna "Från redaktionens AI" (behöver en ny kolumn i babyboys_news). Inte testat mot riktiga Supabase eller på Vercel.
 Stäng av: ta bort de tre ai-raderna i index.html.
+
+## 2026-12-20 – AI-nyheter "Från redaktionens AI"
+Databas (Marlins ok): ny kolumn `babyboys_news.source` ('redaktionen' som standard, eller 'ai'), se `sql/ai-news-source.sql`. 15 AI-nyheter inlagda, AVSTÄNGDA (is_active=false) tills koden är live.
+Bilderna ligger på sidan (`ai/news/*.webp`, gjorda av befintliga figurbilder, spelarnas utseende orört). `image_path` = `site:ai/news/<namn>.webp`; news-event, news-reveal och news-archive pekar då direkt på filen i stället för Storage.
+`source` skickas med till tidningen och arkivet, som visar märket 🤖 FRÅN REDAKTIONENS AI. Nyhetsredaktionen godtar `site:`-bilder och nollställer inte source vid redigering.
+Test: tidningen med AI-märke i webbläsare (låtsat arkivsvar), 21 enhetstester, syntaxkontroll av api/.
