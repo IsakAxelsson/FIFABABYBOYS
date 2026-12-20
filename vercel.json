@@ -1,5 +1,6 @@
 {
   "functions": {
-    "api/ai-scene.js": { "maxDuration": 60 }
+    "api/ai-scene.js": { "maxDuration": 60 },
+    "api/ai-voice.js": { "maxDuration": 60 }
   }
 }

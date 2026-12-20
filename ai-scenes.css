@@ -70,3 +70,4 @@
 .ai-loading.ai-notice{border-color:#ff5b5b;animation:none;bottom:90px}
 @keyframes aiLoadPulse{50%{border-color:#ff8a1f}}
 .ai-live-toggle{display:flex;align-items:center;gap:6px;margin:6px 0 10px;font-weight:700;cursor:pointer}
+.ai-sound-unlock{position:fixed;right:16px;bottom:16px;z-index:100000;background:#ffd93d;color:#10151f;border:3px solid #10151f;box-shadow:4px 4px 0 #000;padding:10px 14px;font:900 15px system-ui,sans-serif;cursor:pointer}
