@@ -1,4 +1,4 @@
-// AI-karaktärernas scener, steg 1 (utan röst och utan live-AI).
+// AI-karaktärernas scener. Steg 1: bilder, bubblor, munrörelser. Steg 2: Claude skriver replikerna live via /api/ai-scene (mallen är reserv).
 // Olof Pund efter var 3:e match, presskonferens före slutspelsmatcher (ej final),
 // studio före finalen, Curva Babyboys efter turneringen, Ballon d'Baby vid årets första spelkväll,
 // ramsor som text vid ca 25 % av målen och megafonknapp som stänger av allt ljud (röster i steg 3).
@@ -145,9 +145,42 @@ async function run(sc,opts){
 }
 
 // ---------- Delning till alla skärmar ----------
-function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.push({at:Date.now(),type:sc.type,player:sc.player??null,phase:sc.phase||null,lines:sc.lines.filter(l=>l.who!==undefined).map(l=>[String(l.who),l.text])});}catch{}}
-function broadcast(sc){
+function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.push({at:Date.now(),type:sc.type,player:sc.player??null,call:sc.call??null,live:!!sc.live,phase:sc.phase||null,lines:sc.lines.filter(l=>l.who!==undefined).map(l=>[String(l.who),l.text])});}catch{}}
+// Steg 2: Claude skriver om mallens repliker live (server-funktionen /api/ai-scene).
+// Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
+const LIVE_TIMEOUT=35000;
+let liveWarned=false;
+async function liveLines(sc,facts){
+ const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return null;
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),LIVE_TIMEOUT);
+ try{
+  const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({scene:sc,facts})});
+  let r=await post(tok);
+  if(r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
+  if(!r.ok)return null;
+  const d=await r.json();
+  if(!d.lines&&(d.reason==='credits'||d.reason==='key')&&!liveWarned){liveWarned=true;console.warn('AI-scener: Claude svarar inte ('+d.reason+'), mallen används.');notify(d.reason==='credits'?'AI-repliker: krediterna är slut. Fyll på under Billing i Claude Console. Mallen används så länge.':'AI-repliker: API-nyckeln fungerar inte. Mallen används så länge.')}
+  return Array.isArray(d.lines)&&d.lines.length===sc.lines.length?d.lines:null;
+ }catch(e){console.warn('AI-scener: live-repliker misslyckades, mallen används.',e?.name||e);return null;}
+ finally{clearTimeout(timer);}
+}
+function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.textContent=text;setTimeout(()=>b.remove(),7000);}
+async function previewScene(sc){
+ // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
+ const facts=sc.facts;delete sc.facts;
+ if(facts&&isAdmin()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;}finally{done();}}
+ playScene(sc);
+}
+function loadingCard(sc){
+ const box=el('div','ai-loading',document.body);
+ const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…"}[sc.type]||'…';
+ box.textContent=t;return()=>box.remove();
+}
+async function broadcast(sc){
+ const facts=sc.facts;delete sc.facts;
  if(!isAdmin()){playScene(sc);return;}
+ if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}}finally{done();}}
+ delete sc.noLive;
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
  logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{eventId:ev.id});
 }
@@ -155,21 +188,42 @@ function broadcastSkip(sceneEventId){const ev={id:Date.now()+'-aiskip-'+Math.ran
 
 // ---------- Scenbyggare ----------
 const allMatches=e=>(e?.tournaments||[]).flatMap(t=>t.matches||[]);
+// Faktaunderlag till Claude: bara riktig statistik från sidan.
+const fmtS=s=>s.map((v,i)=>`${N[i]} ${v[0]||0} mål, ${v[1]||0} assist${v[2]?', '+v[2]+' rött':''}`).join('; ');
+function fmtLinks(matches){const K=L.linkCounts(matches);const out=[];for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(K[a][b])out.push(`${N[a]}→${N[b]} ${K[a][b]}`);return out.length?'Assist (från→till): '+out.join(', '):'Inga registrerade assist mellan spelarna.';}
+function fmtMatch(m){const our=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0),opp=m.oppGoals??0;
+ const seq=(m.goalLog||[]).map((g,k)=>Number.isInteger(g)?N[g]+(Number.isInteger(m.assistLog?.[k])&&m.assistLog[k]!==g?' (assist '+N[m.assistLog[k]]+')':''):null).filter(Boolean);
+ return `${m.phase||'Match'}${m.opponent?' mot '+m.opponent:''}: ${our}–${opp}${m.finished?(our>opp?' vinst':our<opp?' förlust':' oavgjort'):' (pågår/ej spelad)'}. ${fmtS(m.s||[])}.${seq.length?' Målordning: '+seq.join(', ')+'.':''}`;}
+function fmtSum(label,matches){const x=L.sum(matches);return `${label}: ${x.played} spelade matcher, ${x.w} V / ${x.d} O / ${x.l} F, målskillnad ${x.our}–${x.opp}. ${fmtS(x.s)}. ${fmtLinks(matches)}`;}
+function careerTotals(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
+ try{for(const [hi,h] of HIST.entries()){n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
+ for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
+ return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
+function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
+function factsFor(kind,{m,t,e,extra}={}){
+ const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
+ if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
+ if(t)out.push(tourText(t));
+ if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
+ out.push(careerTotals());
+ if(extra)out.push(extra);
+ return out.join('\n\n');
+}
 function makeInterview(m,e){
  const s=m.s.map(v=>(v[0]||0)+(v[1]||0));const best=Math.max(...s);const p=rnd([0,1,2].filter(i=>s[i]===best));
  const ev=L.sum(allMatches(e)).s;
- return{type:'interview',player:p,lines:L.interview(m,p,ev)};
+ return{type:'interview',player:p,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:`Matchens lirare (flest poäng): ${N[p]}.`})};
 }
-function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e))};}
-function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team)};}
-function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg)};}
+function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`})};}
+function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än. Analysera vägen hit och vem som kan avgöra.'})};}
+function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
 function yearTotals(year){
  const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  try{for(const [hi,h] of HIST.entries()){if(!h[0].startsWith(year))continue;n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
  for(const e of state.evenings||[]){if(!String(e.date).startsWith(year))continue;n++;for(const t of e.tournaments||[])for(const m of t.matches||[])m.s.forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return n?s:null;
 }
-function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards)};}
+function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:`Ballon d'Baby ${year}. Årets totala statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.\n'+careerTotals()};}
 window.bbAiYearAwards=year=>{const s=yearTotals(String(year));return s?{s,awards:L.galaAwards(s)}:null;};
 
 // ---------- Krokar i befintliga funktioner ----------
@@ -267,14 +321,15 @@ function demoMatch(){
 }
 function testSection(){
  const box=el('div','history-card');const h=el('h2','',box);h.textContent='🎬 AI-karaktärerna (förhandsvisning)';
- const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Repliker är exempel tills Claude API kopplas in (steg 2), röster kommer i steg 3.';
+ const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Röster kommer i steg 3.';
+ const lab=el('label','ai-live-toggle',box);const cb=el('input','',lab);cb.type='checkbox';cb.checked=localStorage.getItem('bb-ai-preview-live')!=='0';cb.onchange=()=>localStorage.setItem('bb-ai-preview-live',cb.checked?'1':'0');lab.appendChild(document.createTextNode(' Låt Claude skriva replikerna live'));
  const g=el('div','ai-test-grid',box);
  const btn=(label,f)=>{const b=el('button','btn',g);b.textContent=label;b.onclick=f;};
- btn('🎤 Olof Pund-intervju',()=>{const d=demoMatch();playScene(makeInterview(d.m,d.e));});
- btn('🗞️ Presskonferens',()=>{const d=demoMatch();playScene(makePress({phase:rnd(PLAYOFF)},d.t,d.e));});
- btn('📺 Studion inför finalen',()=>{const d=demoMatch();playScene(makeStudio(d.t));});
- btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();playScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
- btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)playScene(s);});
+ btn('🎤 Olof Pund-intervju',()=>{const d=demoMatch();previewScene(makeInterview(d.m,d.e));});
+ btn('🗞️ Presskonferens',()=>{const d=demoMatch();previewScene(makePress({phase:rnd(PLAYOFF)},d.t,d.e));});
+ btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
+ btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
+ btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)previewScene(s);});
  btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
  return box;
 }

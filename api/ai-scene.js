@@ -1,0 +1,116 @@
+'use strict';
+// Steg 2: Claude skriver AI-karaktärernas repliker live, med minne.
+// Klienten skickar scenens färdiga mall (vem som pratar i vilken ordning + riktig statistik).
+// Här skriver Claude om varje replik i karaktär. Nyckeln finns bara på servern (ANTHROPIC_API_KEY).
+// Profilerna ligger i den privata tabellen babyboys_ai_profiles (bara service-nyckeln kan läsa den).
+const Anthropic=require('@anthropic-ai/sdk');
+const BASE=process.env.SUPABASE_URL||'https://xcdbglfngfcmjsgkwntd.supabase.co';
+const PUB='sb_publishable_IOazYDDTUjSxnp08fsJ4EQ_INUvrf2r';
+const MODEL='claude-opus-5-5';
+const send=(res,status,data)=>res.status(status).setHeader('Cache-Control','no-store').json(data);
+async function db(path,opts={}){
+ const key=process.env.SUPABASE_SECRET_KEY;
+ if(!key||!key.startsWith('sb_secret_'))throw Error('Missing secret key');
+ const r=await fetch(BASE+path,{...opts,headers:{apikey:key,Authorization:'Bearer '+key,...opts.headers}});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok)throw Error('Supabase '+r.status);
+ return data;
+}
+
+const N=['Isak','Jonatan','August'];
+const NAMES={olof:'Olof Pund',kukkasslan:'Pixel-Kukkasslan',wenstrom:'Pixel-Wenström',djordjic:'Pixel-Djordjic (Bojan)',niva:'Pixel-Niva',andersson:'Pixel-Andersson (Janne)',olsson:'Pixel-Olsson (Jonas)',svanemar:'Pixel-Svanemar',arnesson:'Pixel-Arnesson',spangberg:'Pixel-Spångberg',thapper:'Pixel-Thapper',hanas:'Pixel-Hanäs'};
+const TYPES={
+ interview:'Olof Pund intervjuar matchens lirare vid sidlinjen direkt efter matchen.',
+ press:'Presskonferens före en slutspelsmatch. Pixel-Kukkasslan frågar, alla tre spelarna sitter vid bordet.',
+ studio:'Finalstudion strax före finalen.',
+ podcast:'Avsnitt av podden Curva Babyboys direkt efter turneringen, med ett FaceTime-samtal till en spelare.',
+ gala:"Ballon d'Baby-galan: pristagarna håller tacktal."
+};
+function speaker(who,sc){
+ if(who==='player')return N[sc.player]+' (spelarens AI-jag)';
+ if(who==='caller')return N[sc.call]+' (spelarens AI-jag, i FaceTime-samtalet)';
+ if(/^[0-2]$/.test(String(who)))return N[who]+' (spelarens AI-jag)';
+ return NAMES[who]||null;
+}
+const PROFILE_ORDER=['rules','isak','jonatan','august','olof','kukkasslan','studio','podcast','gala'];
+let profileCache=null;
+async function systemPrompt(){
+ if(profileCache&&Date.now()-profileCache.at<10*60*1000)return profileCache.text;
+ const rows=await db('/rest/v1/babyboys_ai_profiles?select=key,content');
+ const map=new Map((rows||[]).map(r=>[r.key,r.content]));
+ const text=['Du är manusförfattaren bakom AI-figurerna på FIFA Babyboys hemsida. Du skriver repliker som visas i pratbubblor (och senare läses upp). Följ profilerna och reglerna nedan noga.']
+  .concat(PROFILE_ORDER.filter(k=>map.has(k)).map(k=>map.get(k))).join('\n\n');
+ profileCache={at:Date.now(),text};
+ return text;
+}
+function memoryText(log){
+ return (log||[]).slice(-12).map(s=>{
+  const d=new Date(s.at||0).toISOString().slice(0,10);
+  const who=s.player!=null?' ('+N[s.player]+')':'';
+  return `[${d} ${s.type}${s.phase?' '+s.phase:''}${who}]\n`+(s.lines||[]).map(([w,t])=>`${/^[0-2]$/.test(w)?N[w]:w==='player'?N[s.player]:w==='caller'?(N[s.call]||'Spelaren'):(NAMES[w]||w)}: ${clip(t,300)}`).join('\n');
+ }).join('\n\n')||'(inga tidigare scener)';
+}
+const clip=(s,n)=>String(s??'').slice(0,n);
+
+module.exports=async(req,res)=>{
+ if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
+ try{
+  const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+  if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
+  const who=await fetch(BASE+'/auth/v1/user',{headers:{apikey:PUB,Authorization:'Bearer '+token}});
+  if(!who.ok)return send(res,401,{error:'Ogiltig session'});
+  const user=await who.json();
+  const admins=await db('/rest/v1/babyboys_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id));
+  if(admins.length!==1)return send(res,403,{error:'Endast admin'});
+  if(!process.env.ANTHROPIC_API_KEY)return send(res,503,{error:'ANTHROPIC_API_KEY saknas'});
+
+  const {scene,facts}=req.body||{};
+  if(!scene||!Object.hasOwn(TYPES,scene.type)||!Array.isArray(scene.lines)||scene.lines.length>40)return send(res,400,{error:'Ogiltig scen'});
+  const slots=[];
+  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s,draft:clip(l.text,400)});}});
+  if(!slots.length)return send(res,400,{error:'Inga repliker'});
+
+  const [system,state,news]=await Promise.all([
+   systemPrompt(),
+   db('/rest/v1/babyboys_state?id=eq.1&select=data').then(r=>r?.[0]?.data||{}),
+   db('/rest/v1/babyboys_news?select=headline,created_at&is_active=eq.true&order=created_at.desc&limit=12').catch(()=>[])
+  ]);
+  const cast=[...new Set(slots.map(s=>s.who))].join(', ');
+  const user_msg=[
+   `SCEN: ${TYPES[scene.type]}${scene.phase?' Rond: '+clip(scene.phase,30)+'.':''}`,
+   `MEDVERKANDE: ${cast}`,
+   `RIKTIG STATISTIK OCH FAKTA (använd bara detta som fotbollsfakta):\n${clip(typeof facts==='string'?facts:JSON.stringify(facts||{}),6000)}`,
+   `SENASTE NYHETERNA PÅ SIDAN (rubriker, får refereras):\n${(news||[]).map(n=>'- '+clip(n.headline,160)).join('\n')||'(inga)'}`,
+   `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`,
+   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny, bättre och roligare replik för varje plats, i karaktär, så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.`,
+   slots.map((s,k)=>`${k+1}. ${s.who}: ${s.draft}`).join('\n'),
+   `Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
+  ].join('\n\n');
+
+  const client=new Anthropic({timeout:50000,maxRetries:1});
+  const response=await client.beta.messages.create({
+   model:MODEL,
+   max_tokens:6000,
+   betas:['server-side-fallback-2026-07-01'],
+   fallbacks:'default',
+   output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{lines:{type:'array',items:{type:'string'}}},required:['lines'],additionalProperties:false}}},
+   system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],
+   messages:[{role:'user',content:user_msg}]
+  });
+  if(response.stop_reason==='refusal')return send(res,200,{lines:null,reason:'refusal'});
+  const text=response.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+  let out;try{out=JSON.parse(text).lines;}catch{return send(res,200,{lines:null,reason:'parse'});}
+  if(!Array.isArray(out)||out.length!==slots.length||out.some(t=>typeof t!=='string'||!t.trim()))return send(res,200,{lines:null,reason:'shape'});
+  const lines=scene.lines.map(l=>l);
+  slots.forEach((s,k)=>{lines[s.i]={...scene.lines[s.i],text:clip(out[k].trim(),500)};});
+  console.log('ai-scene',scene.type,JSON.stringify(response.usage||{}));
+  return send(res,200,{lines});
+ }catch(e){
+  const status=e?.status;
+  console.error('ai-scene',status||'',e?.message);
+  // Slut på krediter/ogiltig nyckel: klienten faller tillbaka på mallen och kan visa en varning för admin.
+  const reason=status===401?'key':(status===400&&/credit/i.test(e?.message||''))?'credits':status===429?'rate':'error';
+  return send(res,200,{lines:null,reason});
+ }
+};
+module.exports.config={maxDuration:60};
