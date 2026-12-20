@@ -190,7 +190,10 @@ function addressee(l){if(!l||l.who!=='kukkasslan'||!Number.isInteger(l.to)||type
 function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.textContent=text;b.style.userSelect='text';setTimeout(()=>b.remove(),20000);}
 // Steg 3: röster. Admin beställer uppläsningen en gång (/api/ai-voice) och skickar länkarna med scenen.
 const VOICE_TIMEOUT=45000;let lastVoiceReason='';
+// Marlin 2026-12-20: scenkaraktärerna är text igen, bara Glenn och Holmgren har röst (se kommentatorsröster nedan).
+const SCENE_VOICES=false;
 async function voiceLines(sc){
+ if(!SCENE_VOICES){lastVoiceReason='';return false;}
  const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return false;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),VOICE_TIMEOUT);
  try{
@@ -297,7 +300,8 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body)body.appendChild(testSection());});
+ hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());body.appendChild(testSection());}});
+ installCommentatorVoices();
  addMegaphone();
 }
 
@@ -359,15 +363,8 @@ function demoMatch(){
 }
 function testSection(){
  const box=el('div','history-card');const h=el('h2','',box);h.textContent='🎬 AI-karaktärerna (förhandsvisning)';
- const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Röster kommer i steg 3.';
+ const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Scenerna visas med text. Röster finns bara för Glenn och Holmgren.';
  const lab=el('label','ai-live-toggle',box);const cb=el('input','',lab);cb.type='checkbox';cb.checked=localStorage.getItem('bb-ai-preview-live')!=='0';cb.onchange=()=>localStorage.setItem('bb-ai-preview-live',cb.checked?'1':'0');lab.appendChild(document.createTextNode(' Låt Claude skriva replikerna live'));
- const vbox=el('div','ai-voice-setup',box);const vs=el('p','muted',vbox);vs.textContent='Röster (ElevenLabs): kollar…';
- const vb=el('button','btn gold',vbox);vb.textContent='🎙️ Skapa rösterna';vb.style.display='none';
- const vcall=async body=>{const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return{error:true,detail:'Logga in som admin först'};const r=await fetch('/api/ai-voice',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});return r.ok?r.json():{error:true,detail:'HTTP '+r.status};};
- const vstatus=async()=>{const d=await vcall({action:'status'}).catch(()=>({error:true,detail:'nätverk'}));if(d.error){vs.textContent='Röster: '+(d.detail||d.reason);return;}
-  vs.textContent=d.missing.length?`Röster: ${d.done.length} av ${d.done.length+d.missing.length} klara. Klicka för att skapa resten (tar ungefär 20 sekunder per röst).`:`Röster: alla ${d.done.length} röster klara (vissa delar röst för att rymmas i planen).`;vb.style.display=d.missing.length?'':'none';};
- vb.onclick=async()=>{vb.disabled=true;try{for(let k=0;k<20;k++){vs.textContent='Skapar röster… (låt sidan vara öppen)';const d=await vcall({action:'design'});if(d.error){vs.textContent='Fel: '+(d.detail||d.reason);break;}if(d.done)break;vs.textContent=`Skapade ${d.created}. ${d.remaining} kvar…`;}}finally{vb.disabled=false;await vstatus();}};
- if(isAdmin())vstatus();else vs.textContent='Röster: logga in som admin för att se status.';
  const g=el('div','ai-test-grid',box);
  const btn=(label,f)=>{const b=el('button','btn',g);b.textContent=label;b.onclick=f;};
  btn('🎤 Olof Pund-intervju',()=>{const d=demoMatch();previewScene(makeInterview(d.m,d.e));});
@@ -379,5 +376,103 @@ function testSection(){
  return box;
 }
 
+// ---------- Röster för Glenn och Holmgren ----------
+// Admin (den som registrerar målen) beställer uppläsningen av varje kommentar och skickar länkarna
+// som en egen händelse. Händelsen bär med sig målet, så en skärm som missat målet visar det först.
+const COMMENT_KINDS=['goal','red','quote'];
+const voiced=new Set(),shownLive=new Set();
+let commentPlaying=null;
+function commentLines(text){
+ return String(text||'').split('\n').map(r=>r.trim()).map(r=>{const m=r.match(/^(HOLMGREN|GLENN):\s*(.+)$/);return m?{who:m[1]==='GLENN'?'glenn':'holmgren',text:m[2]}:null;}).filter(Boolean).slice(0,4);
+}
+async function apiVoice(body,timeout=45000){
+ const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return{error:true,detail:'Logga in som admin först'};
+ const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeout);
+ try{const r=await fetch('/api/ai-voice',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});return r.ok?await r.json():{error:true,detail:'HTTP '+r.status};}
+ catch(e){return{error:true,detail:e?.name==='AbortError'?'tog för lång tid':'nätverk'};}
+ finally{clearTimeout(t);}
+}
+async function playComment(parts){
+ if(window.bbVoicesMuted()||current||!parts?.length)return;
+ commentPlaying?.stop();
+ let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
+ const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
+ try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);
+  await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
+ finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
+}
+async function voiceComment(ev){
+ if(!ev?.id||voiced.has(ev.id)||!COMMENT_KINDS.includes(ev.kind)||!ev.quote)return;voiced.add(ev.id);
+ if(window.bbVoicesMuted())return;
+ const lines=commentLines(ev.quote);if(!lines.length)return;
+ const d=await apiVoice({action:'tts',lines});
+ if(d.error){console.warn('Kommentatorsröst:',d.detail||d.reason);return;}
+ const parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);if(!parts.length)return;
+ // Skicka bara vidare om inget nyare har hänt under tiden.
+ if(state.lastLiveEvent?.id===ev.id&&cloudReady){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref:ev,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
+ playComment(parts);
+}
+let origSave=null;
+function installCommentatorVoices(){
+ if(typeof window.save!=='function')return;
+ origSave=window.save;
+ window.save=function(){const r=origSave.apply(this,arguments);try{const ev=state.lastLiveEvent;if(isAdmin()&&ev&&COMMENT_KINDS.includes(ev.kind)&&Date.now()-ev.at<5000)voiceComment(ev);}catch(e){console.error('Kommentatorsröst:',e);}return r;};
+ const show=window.showLiveEvent;
+ window.showLiveEvent=function(ev){
+  if(ev?.kind==='commentAudio'){
+   if(ev.ref?.id&&!shownLive.has(ev.ref.id)){shownLive.add(ev.ref.id);show.call(this,ev.ref);}
+   playComment(Array.isArray(ev.parts)?ev.parts.filter(p=>typeof p?.url==='string'&&p.url.startsWith('https://')):[]);
+   return;
+  }
+  if(ev?.id)shownLive.add(ev.id);
+  return show.apply(this,arguments);
+ };
+}
+function commentatorVoiceSection(){
+ const box=el('div','history-card ai-voice-setup');const h=el('h2','',box);h.textContent='🎙️ Kommentatorsröster (Glenn & Holmgren)';
+ const p=el('p','muted',box);p.textContent='Välj röst genom att lyssna. Antingen tre förslag skapade från beskrivningen, eller färdiga svenska röster från ElevenLabs röstbibliotek (låter oftast mest naturligt).';
+ if(!isAdmin()){p.textContent='Logga in som admin för att välja röster.';return box;}
+ const status=el('p','',box);status.textContent='Kollar…';
+ const modelRow=el('p','',box);
+ const area=el('div','',box);
+ const refresh=async()=>{
+  const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
+  status.textContent=d.voices.map(v=>v.name+': '+(v.ready?'✅ '+(v.label||'vald'):'ingen röst än')).join(' · ');
+  modelRow.innerHTML='';modelRow.append('Röstmodell: ');const sel=el('select','',modelRow);
+  const names={eleven_multilingual_v2:'Multilingual v2 (stabil)',eleven_v4:'Eleven v4 (nyast)',eleven_flash_v2_5:'Flash v2.5 (snabb, halva kostnaden)'};
+  d.models.forEach(m=>{const o=el('option','',sel);o.value=m;o.textContent=names[m]||m;o.selected=m===d.model;});
+  sel.onchange=async()=>{sel.disabled=true;const r=await apiVoice({action:'model',model:sel.value});sel.disabled=false;if(r.error)status.textContent='Fel: '+(r.detail||r.reason);};
+  area.innerHTML='';d.voices.forEach(v=>area.appendChild(voicePicker(v,refresh)));
+ };
+ refresh();return box;
+}
+function voicePicker(v,refresh){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent=v.name;
+ const row=el('div','ai-test-grid',card);const out=el('div','',card);const msg=el('p','muted',card);
+ const b1=el('button','btn',row);b1.textContent='🎲 3 förslag från beskrivningen';
+ const b2=el('button','btn',row);b2.textContent='📚 Sök färdiga svenska röster';
+ const b3=el('button','btn',row);b3.textContent='▶ Testa vald röst';b3.disabled=!v.ready;
+ const extraIn=el('input','',card);extraIn.placeholder='Frivilligt till förslagen: t.ex. "mer hes", "äldre", "gladare"';extraIn.maxLength=200;extraIn.style.cssText='width:100%;margin:6px 0';
+ const pick=async body=>{msg.textContent='Sparar rösten…';const r=await apiVoice(body,60000);if(r.error){msg.textContent='Fel: '+(r.detail||r.reason);return;}msg.textContent='✅ Sparad!';out.innerHTML='';refresh();};
+ const player=(url,label,onPick)=>{const r=el('div','ai-voice-option',out);const a=el('audio','',r);a.controls=true;a.preload='none';a.src=url;const l=el('span','',r);l.textContent=' '+label+' ';const b=el('button','btn gold',r);b.textContent='Välj';b.onclick=()=>{b.disabled=true;onPick();};};
+ b1.onclick=async()=>{b1.disabled=true;out.innerHTML='';msg.textContent='Skapar tre förslag (ca 20 sekunder)…';
+  const extra=extraIn.value.trim();
+  const d=await apiVoice({action:'design_previews',key:v.key,extra},60000);b1.disabled=false;
+  if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}msg.textContent='Lyssna och välj den bästa. Gillar du ingen, tryck igen för nya förslag.';
+  d.previews.forEach((x,i)=>player(x.audio,'Förslag '+(i+1),()=>pick({action:'design_pick',key:v.key,gid:x.gid,label:'Förslag från beskrivning'})));};
+ b2.onclick=async()=>{b2.disabled=true;out.innerHTML='';msg.textContent='Hämtar svenska röster…';
+  const search=v.key==='glenn'?'göteborg':'';
+  const d=await apiVoice({action:'library',search});b2.disabled=false;
+  let list=d.voices||[];if(!d.error&&search&&list.length<3){const all=await apiVoice({action:'library'});if(!all.error)list=[...list,...all.voices];}
+  if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}
+  if(!list.length){msg.textContent='Hittade inga röster.';return;}
+  msg.textContent='Färdiga röster som svenskar lagt upp. Lyssna och välj.';
+  list.slice(0,24).forEach(x=>player(x.preview,x.name+(x.accent?' ('+x.accent+')':'')+(x.desc?' – '+x.desc:''),()=>pick({action:'library_pick',key:v.key,owner:x.owner,id:x.id,name:x.name})));};
+ b3.onclick=async()=>{b3.disabled=true;msg.textContent='Läser upp…';
+  const text=v.key==='glenn'?'Ja du, Holmgren. Det där var ju faktiskt en riktigt fin passning. Grabbarna börjar lära sig.':'MÅÅÅL! Vilket mål! Det här är ju helt fantastiskt, FIFA Babyboys gör det igen!';
+  const d=await apiVoice({action:'tts',lines:[{who:v.key,text}]});b3.disabled=false;
+  if(d.error||!d.audio?.[0]){msg.textContent='Fel: '+(d.detail||d.reason||'inget ljud');return;}msg.textContent='';const a=new Audio(d.audio[0]);a.play().catch(()=>askForSound());};
+ return card;
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
