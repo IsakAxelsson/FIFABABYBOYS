@@ -1,0 +1,222 @@
+// AI-karaktärernas repliker, steg 1: förskrivna mallar som fylls med riktig statistik.
+// I steg 2 ersätts detta av Claude API (live-repliker med minne). Alla figurer är påhittade
+// hyllningar, inga riktiga citat. Spelarindex: 0 Isak, 1 Jonatan, 2 August.
+(function(){
+'use strict';
+const N=['Isak','Jonatan','August'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const pick=(a,...x)=>{const v=rnd(a);return typeof v==='function'?v(...x):v};
+const pts=v=>v[0]+v[1];
+const goals=n=>n===1?'ett mål':n+' mål';
+const assists=n=>n===1?'en assist':n+' assist';
+const line=(g,a)=>g&&a?`${goals(g)} och ${assists(a)}`:g?goals(g):a?assists(a):'inga poäng';
+const res=(c)=>`${c.our}–${c.opp}`;
+
+// ---------- Hjälp: statistik ----------
+function linkCounts(matches){const L=[[0,0,0],[0,0,0],[0,0,0]];for(const m of matches||[]){const g=m.goalLog||[],a=m.assistLog||[];g.forEach((sc,k)=>{const as=a[k];if(Number.isInteger(as)&&Number.isInteger(sc)&&as!==sc)L[as][sc]++;});}return L;}
+function sum(matches){const s=[[0,0,0],[0,0,0],[0,0,0]];let our=0,opp=0,w=0,d=0,l=0,played=0;for(const m of matches||[]){(m.s||[]).forEach((v,i)=>v.forEach((n,j)=>s[i][j]+=n||0));const o=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0);our+=o;if(m.finished){played++;const og=m.oppGoals??0;opp+=og;if(o>og)w++;else if(o<og)l++;else d++;}}return{s,our,opp,w,d,l,played};}
+function topBy(s,f){let best=-1,who=[];s.forEach((v,i)=>{const x=f(v);if(x>best){best=x;who=[i]}else if(x===best)who.push(i)});return{value:best,who};}
+function topLink(L){let b={from:null,to:null,n:0};for(let a=0;a<3;a++)for(let c=0;c<3;c++)if(L[a][c]>b.n)b={from:a,to:c,n:L[a][c]};return b;}
+function matchCtx(m){const s=m.s.map(x=>[x[0]||0,x[1]||0,x[2]||0]);const our=s.reduce((a,x)=>a+x[0],0),opp=m.oppGoals??0;return{s,our,opp,result:our>opp?'win':our<opp?'loss':'draw',L:linkCounts([m]),phase:m.phase,opponent:m.opponent||''};}
+
+// ---------- Olof Pund: intervju efter var 3:e match ----------
+const OLOF_Q1={
+ win:[c=>`${res(c)}${c.opponent?' mot '+c.opponent:''}, och ${line(c.g,c.a)} för din del. Vad var det som fungerade?`,
+      c=>`${res(c)} och du är matchens lirare. Var det verkligen så enkelt som det såg ut?`,
+      c=>`${goals(c.g)}, ${assists(c.a)}. Det är ju lätt att vara glad när man har vunnit. Men vad tar du med dig?`],
+ loss:[c=>`${res(c)}. Du var ändå bäst i laget med ${c.p2} poäng. Är det någon tröst?`,
+       c=>`Förlust, ${res(c)}. Var gick det fel, enligt dig?`,
+       c=>`${line(c.g,c.a)}, men ändå förlust. Hur förklarar du det?`],
+ draw:[c=>`${res(c)}. Ett kryss. Är du nöjd eller irriterad?`,
+       c=>`Oavgjort, men ${line(c.g,c.a)} för din del. Vad säger egentligen siffrorna?`]
+};
+const ANS1={
+ 0:{win:['Det här är ytterligare ett kapitel i FIFA Babyboys historia. Det måste vi dokumentera.','Organisationen fungerade. August och jag har byggt något här, det syns.','Siffrorna ljuger inte. Det var en historisk insats, och jag har den på film.'],
+    loss:['Vi ska inte fatta några förhastade beslut. Jag vill se siffrorna först.','Det här blir ett starkt avsnitt i dokumentären om motgångar. Vi tar det internt.'],
+    draw:['Individuellt ser siffrorna bra ut. Det tar jag med mig.','Ett kryss är inte en förlust. Det noteras i protokollet.']},
+ 1:{win:[c=>`${goals(c.g)} och fortfarande materialare. Jag säger inget mer.`,'Det här är en ny era. Jag förväntar mig ett samtal från ledningen.',c=>`${c.p2} poäng. Jag förtjänar en befordran, det vet alla här.`],
+    loss:['Det är svårt att göra mål när man inte får passningar. Men passa mig då!','Ni gör ju det med flit. Jag kan lika gärna gå och lägga mig.'],
+    draw:['Vi hade vunnit om jag fått mer förtroende. Fortfarande inte befordrad, noterar jag.','Ett kryss. Och vem fick inte bollen i slutet? Exakt.']},
+ 2:{win:['En kapten måste visa vägen. Organisationen fungerade.','Det finns en anledning till att jag är kapten. Ikväll såg ni den.','Vi gör en helhetsbedömning, och den är godkänd.'],
+    loss:['Inte godkänt. Vi kommer se över vissa befattningar.','Jag tar mitt ansvar. Men det gör inte alla, och det får vi ta i ledningen.'],
+    draw:['Inte godkänt, men det fanns positiva delar.','Ett kryss. Det får vi ta i ledningen.']}
+};
+function olofQ2(c){
+ const helpers=[0,1,2].filter(x=>x!==c.p&&c.L[x][c.p]>0).sort((a,b)=>c.L[b][c.p]-c.L[a][c.p]);
+ const fed=[0,1,2].filter(x=>x!==c.p&&c.L[c.p][x]>0).sort((a,b)=>c.L[c.p][b]-c.L[c.p][a]);
+ if(helpers.length){const x=helpers[0],k=c.L[x][c.p];c.q2={kind:'helped',x,k};
+  return pick([`Fast riktigt så enkelt är det väl inte? ${N[x]} låg bakom ${k===1?'ett':k} av dina mål. Hur stor del av äran ska han ha?`,`${N[x]} har spelat fram dig ${k} ${k===1?'gång':'gånger'} ikväll. Är du matchens lirare eller hans bästa kund?`]);}
+ if(fed.length){const x=fed[0],k=c.L[c.p][x];c.q2={kind:'fed',x,k};
+  return pick([`Du spelade fram ${N[x]} ${k} ${k===1?'gång':'gånger'}. Vem ska egentligen tacka vem?`,`${k===1?'En assist':k+' assist'} till ${N[x]}. Driver du en prenumerationstjänst nu?`]);}
+ c.q2={kind:'solo'};
+ if(c.g>0)return pick(['Ingen av dina mål kom på passning från lagkamraterna. Spelar du ensam nu?','Inga assist från de andra på dina mål. Jag misstänker att August har en annan version.']);
+ return pick(['Inga mål, men flest poäng ändå. Det var ju inte så man trodde att det skulle sluta?','Det var en jämn match på poängen. Varför ska just du stå här?']);
+}
+function ansQ2(c){const x=c.q2.x,X=N[x];
+ if(c.q2.kind==='helped')return({
+  0:[x===2?'Jag har fullt förtroende för kaptenen. Han ska ha sin del, absolut.':`${X} gjorde ett fantastiskt jobb som materialare ikväll. Varför förändra något som fungerar?`,'Det noteras i protokollet. Ett utmärkt samarbete.'],
+  1:[x===2?'Äntligen fick jag bollen. Kom ihåg det nästa gång också, August.':'Han gjorde sitt jobb. Det är jag som sätter dit dem.','Kul att någon till slut passade mig. Det borde hända oftare.'],
+  2:['Det är enkelt att göra mål med sådana framspelningar. Men någon måste avsluta också.',x===0?'Isak förstår åtminstone hur det fungerar.':'Jonatan levererade. Det ska han ha. Men han är fortfarande materialare.']
+ })[c.p];
+ if(c.q2.kind==='fed')return({
+  0:['Siffrorna ljuger inte. Jag håller i dokumentationen, så det finns på film också.',x===2?'Jag håller med August. Han behövde bollen, jag gav honom den.':'Jag passar Jonatan mer än han tror. Det står i statistiken.'],
+  1:[x===2?'Jag spelar fram kaptenen och vad får jag? Ingen befordran. Noterat.':'Ser ni? Jag passar. Kom ihåg det nästa gång jag vill ha bollen.'],
+  2:['En kapten serverar. Det är ledarskap.','Det är inte en demokrati. Men jag är generös.']
+ })[c.p];
+ return({0:['Det finns förmildrande omständigheter.','Vi får ta det internt.'],1:['Någon måste ju ta ansvar när ingen passar mig.','Jag kräver ett möte med ledningen om just det.'],2:['Det är jag som är kapten. Någon måste visa vägen.','Vi gör en helhetsbedömning.']})[c.p];
+}
+const OLOF_Q3={
+ 0:[c=>`Har du redan klippt ihop dokumentären om kvällen, Isak?`,c=>`Jag måste fråga. Några straffar orsakade ikväll?`,c=>`${c.ev} poäng under kvällen. Är du på väg att bli kvällens Babyboy?`],
+ 1:[c=>`Du är matchens lirare. Räcker det till en befordran?`,c=>`Sängen hemma hos Isak står tom ikväll, antar jag?`,c=>`${c.ev} poäng under kvällen. Vad säger ledningen om det?`],
+ 2:[c=>`Jag har hört att skottknappen var försvunnen ett tag. Är den återfunnen?`,c=>`Du har ${c.ev} poäng under kvällen. Är det kaptenens privilegium att vara bäst?`,c=>`Vad säger kaninerna hemma om din insats ikväll?`]
+};
+const ANS3={
+ 0:['Den är redan klar. Premiär nästa spelkväll, med alkoholfri bubbel.','Det finns förmildrande omständigheter. Jag vill inte kommentera domarinsatsen.','Det är inte upp till mig. Jag har fullt förtroende för kaptenens bedömning.'],
+ 1:['Jag kräver ett möte med ledningen. Ikväll.','Det var en principiell protest. Men ja, ikväll sover jag hemma.','Ni kommer sakna mig när jag slutar. Skriv det.'],
+ 2:['Det var ett taktiskt beslut. Det är jag som är kapten.','Det finns en anledning till att jag är kapten. Nästa fråga.','De är nöjda. Jag har pratat med dem. Det är inte en demokrati.']
+};
+function interview(m,p,eveningTotals){
+ const c=matchCtx(m);c.p=p;c.g=c.s[p][0];c.a=c.s[p][1];c.p2=pts(c.s[p]);c.ev=eveningTotals?pts(eveningTotals[p]):c.p2;
+ const r=c.result;const qi=Math.floor(Math.random()*OLOF_Q3[p].length);
+ return[
+  {who:'olof',text:pick(OLOF_Q1[r],c)},{who:'player',text:pick(ANS1[p][r],c)},
+  {who:'olof',text:olofQ2(c)},{who:'player',text:rnd(ansQ2(c))},
+  {who:'olof',text:OLOF_Q3[p][qi](c)},{who:'player',text:ANS3[p][Math.min(qi,ANS3[p].length-1)]}
+ ];
+}
+
+// ---------- Pixel-Kukkasslan: presskonferens före slutspelsmatch (ej final) ----------
+function pressConf(phase,tourMatches,eveningMatches){
+ const t=sum(tourMatches),e=sum(eveningMatches),L=linkCounts(eveningMatches),tl=topLink(L);
+ const order=[0,1,2].sort(()=>Math.random()-.5);const q=[order[0],order[1],order[Math.random()<.5?0:2]];
+ const lines=[];
+ const tone={Sextondelsfinal:'Det är sextondelsfinal, vi tar det lugnt.',Åttondelsfinal:'Åttondelsfinal nu.',Kvartsfinal:'Kvartsfinal. Nu börjar det på riktigt.',Semifinal:'Semifinal. Det här är inget skämt längre.'}[phase]||'';
+ // Fråga 1: form
+ let p=q[0],v=t.s[p];
+ lines.push({who:'kukkasslan',to:p,text:`${tone} ${N[p]}, du har ${line(v[0],v[1])} i turneringen hittills. Hur känns formen?`});
+ lines.push({who:p,text:pick({0:['Formen är historisk. Jag har det dokumenterat.','Jag har fullt förtroende för kaptenen och för mig själv. I den ordningen.'],1:[v[0]>=2?'Formen är bra. Det är befordran som saknas.':'Formen är bra. Det är passningarna som saknas.','Ge mig bollen så ska ni få se form.'],2:['En kapten har alltid form. Det är därför jag är kapten.','Vi gör en helhetsbedömning efter matchen. Inte före.']}[p])});
+ // Fråga 2: assistlänkar
+ p=q[1];
+ if(tl.n>0&&(tl.to===p||tl.from===p)){
+  const other=tl.to===p?tl.from:tl.to;
+  lines.push({who:'kukkasslan',to:p,text:tl.to===p?`Jag har suttit och tittat lite på dina siffror. ${N[tl.from]} har lagt ${assists(tl.n)} till dig ikväll. Vad skulle ${N[3-p-tl.from]} säga om det?`:`Det finns en ganska intressant detalj här. Du har spelat fram ${N[tl.to]} ${tl.n} ${tl.n===1?'gång':'gånger'} ikväll. Är det vänskap eller taktik?`});
+  lines.push({who:p,text:pick({0:['Det är taktik. Och vänskap. Mest taktik.','Det noteras i protokollet. Mer än så kommenterar jag inte.'],1:[other===2?'Det är det enda August gör rätt. Och jag är fortfarande materialare.':'Isak passar mig bara när August tittar.','Den som passar mig blir aldrig besviken. Skriv det.'],2:['Det får vi ta i ledningen.','Det är inte en demokrati. Bollen går dit kaptenen bestämmer.']}[p])});
+ }else{
+  const w=e.s[p];
+  lines.push({who:'kukkasslan',to:p,text:`Nu har jag faktiskt hittat en ganska rolig siffra. ${line(w[0],w[1])} under kvällen. Du får hjälpa mig att förstå det här.`});
+  lines.push({who:p,text:pick({0:['Siffrorna ljuger inte. Men de berättar inte heller allt.','Det finns förmildrande omständigheter.'],1:['Det är enkelt. Ingen passar mig.','Jag kan lika gärna gå och lägga mig. Nej, jag skojar. Kanske.'],2:['Jag har förklarat det förut. Det finns en anledning till att jag är kapten.','Siffror är en sak. Ledarskap är en annan.']}[p])});
+ }
+ // Fråga 3: minnesvärd
+ p=q[2];
+ const q3={0:['Du ses som lagets politiker. Vem håller du med ikväll, August eller Jonatan?','Om det blir straff ikväll, vem i laget orsakar den?'],1:['Om ni vinner ikväll, kräver du en befordran redan på presskonferensen efter?','Jag hörde att du tog med täcke och kudde ikväll. Stämmer det?'],2:['Den stora frågan: har du skottknappen med dig ikväll?','Som kapten, vem i laget skulle du sälja först om du var tvungen?']}[p];
+ const a3={0:['Jag håller med August. Det gör jag alltid. Nästan.','Det finns förmildrande omständigheter redan nu.'],1:['Jag kräver ett möte med ledningen. Före avspark.','Det var en principiell protest. Täcket är bara en säkerhetsåtgärd.'],2:['Den har jag. Men den används när kaptenen bestämmer.','Materialaren. Men det säger jag inte högt.']}[p];
+ const k=Math.floor(Math.random()*q3.length);
+ lines.push({who:'kukkasslan',to:p,text:q3[k]});lines.push({who:p,text:a3[k]});
+ return lines;
+}
+
+// ---------- Studion före finalen ----------
+const EXPERT_NAMES={djordjic:'PIXEL-DJORDJIC',niva:'PIXEL-NIVA',andersson:'PIXEL-ANDERSSON',olsson:'PIXEL-OLSSON'};
+function studio(experts,tourMatches,team){
+ const t=sum(tourMatches),L=linkCounts(tourMatches),tl=topLink(L);
+ const tg=topBy(t.s,v=>v[0]),ta=topBy(t.s,v=>v[1]),tp=topBy(t.s,pts);
+ const nm=w=>w.map(i=>N[i]).join(' och ');
+ const lines=[];const [x1,x2]=experts;
+ lines.push({who:'wenstrom',text:pick([`God kväll och välkommen till finalstudion. ${team||'Babyboys'} har ${t.w} ${t.w===1?'seger':'segrar'} på vägen hit. Låt oss stanna upp vid de där siffrorna.`,`Finalen. ${t.our} gjorda mål i turneringen, och ${nm(tg.who)} leder skytteligan med ${tg.value}. Hur mycket ska vi egentligen läsa in i det?`])});
+ const say={
+  djordjic:()=>`Men kom igen nu! ${nm(tg.who)}, ${goals(tg.value)}. Någon måste sätta dit bollen också, och det är ${tg.who.length>1?'de':N[tg.who[0]]}!`,
+  niva:()=>tl.n>0?`Det finns ju någonting ganska fascinerande i det där. ${N[tl.from]} har spelat fram ${N[tl.to]} ${tl.n} ${tl.n===1?'gång':'gånger'} i turneringen. Det är ett samarbete som förtjänar sitt eftermäle.`:`Om vi tillåter oss att backa bandet lite grann så har den här trion aldrig varit så jämn som nu. Det är anmärkningsvärt.`,
+  andersson:()=>`För mig är det ganska enkelt. ${t.our} mål, och ingen har gjort dem själv. Det är ju faktiskt en lagsport.`,
+  olsson:()=>`Jag köper delar av det resonemanget. Men ${nm(ta.who)} har ${assists(ta.value)}. Någon måste ju göra det mindre glamorösa jobbet också.`
+ };
+ lines.push({who:x1,text:say[x1]()});lines.push({who:x2,text:say[x2]()});
+ const pair=[x1,x2].sort().join('+');
+ const banter={
+  'andersson+djordjic':[{who:'djordjic',text:'Janne, du går väl inte härifrån nu bara för att jag har rätt?'},{who:'andersson',text:'Inte ikväll, Bojan. Det är nästa match som gäller.'}],
+  'djordjic+niva':[{who:'djordjic',text:'Erik, vi behöver inte gå tillbaka till 1800-talet. Det är en final vi pratar om!'},{who:'niva',text:'Jag ska försöka fatta mig kort, Bojan. Men historien brukar ha en poäng.'}],
+  'djordjic+olsson':[{who:'djordjic',text:'Jonas, du har ägnat en karriär åt att förstöra livet för sådana som mig.'},{who:'olsson',text:'Och jag ångrar ingenting. Siffrorna berättar ju inte hela historien.'}],
+  'andersson+niva':[{who:'niva',text:'Janne, jag misstänker att du vill sammanfatta det jag nyss sa på en rad.'},{who:'andersson',text:'Gör fler mål än motståndarna.'}],
+  'andersson+olsson':[{who:'olsson',text:'Där är Janne och jag överens. Det är ganska mänskligt, egentligen.'},{who:'andersson',text:'Jag tycker inte att vi behöver krångla till det.'}],
+  'niva+olsson':[{who:'olsson',text:'Erik, man kan inte vinna en final på historia.'},{who:'niva',text:'Nej, men man kan förlora den på att glömma den.'}]
+ }[pair]||[];
+ lines.push(...banter);
+ lines.push({who:'wenstrom',text:pick(['Vi närmar oss avspark. Jag vill ha ett namn från er båda. Vem avgör finalen?','Ett namn var. Vem blir finalens hjälte?'])});
+ const pickName={
+  djordjic:()=>`${N[tg.who[0]]}. Visa mig siffrorna då! Det står där.`,
+  niva:()=>{const u=[0,1,2].sort((a,b)=>pts(t.s[a])-pts(t.s[b]))[0];return `Jag säger ${N[u]}. Finaler älskar en upprättelse.`;},
+  andersson:()=>'Alla tre. Det är ingen som vinner en fotbollsmatch själv.',
+  olsson:()=>`${N[ta.who[0]]}. Den som serverar avgör oftare än man tror.`
+ };
+ lines.push({who:x1,text:pickName[x1]()});lines.push({who:x2,text:pickName[x2]()});
+ lines.push({who:'wenstrom',text:pick(['Där har vi det. Nu lämnar vi över till finalen.','Det är upplagt för drama. Vi lämnar över till finalen.'])});
+ return lines;
+}
+
+// ---------- Curva Babyboys: podden efter turneringen ----------
+const HOST_NAMES={svanemar:'PIXEL-SVANEMAR',arnesson:'PIXEL-ARNESSON',spangberg:'PIXEL-SPÅNGBERG',thapper:'PIXEL-THAPPER',hanas:'PIXEL-HANÄS'};
+const LOCATIONS=['framför FIFA i vardagsrummet','i köket','i gaminghörnan','i sängen','på toa','på balkongen, det snöar','i bilen, det öser ner','på spårvagnen','vid busshållplatsen i ösregnet','på en fotbollsmatch','på nöjesparken','i mataffären','på hamburgerhaket','på gymmet','i replokalen','i filmstudion','i jobbilen','på fritids','ute i skärgården','i bastun'];
+function podcast(hosts,tour,callPlayer,bgIndex){
+ const ms=tour.matches||[];const t=sum(ms),L=linkCounts(ms),tl=topLink(L);
+ const won=tour.outcome==='winner'||tour.won;const tg=topBy(t.s,v=>v[0]),ta=topBy(t.s,v=>v[1]);
+ const lead=hosts.includes('svanemar')?'svanemar':hosts[0];const others=hosts.filter(h=>h!==lead);
+ const team=tour.team||'laget',type=tour.type||'turneringen';
+ const scorer=N[tg.who[0]];const lines=[];
+ lines.push({who:lead,text:won?pick([`Välkomna till Curva Babyboys! ${type} med ${team} är avgjord, och Babyboys VANN. Vad är det vi bevittnar?`,`Curva Babyboys, vi sänder direkt. Turneringsseger med ${team}! Mamma mia!`]):pick([`Välkomna till Curva Babyboys. ${type} med ${team} är över, och det slutade inte bra. Vi måste sätta det här i perspektiv.`,`Curva Babyboys. Ingen pokal ikväll. ${t.w} vinster och ${t.l} förluster. Nu måste vi faktiskt prata om det här.`])});
+ const hostLine={
+  svanemar:()=>`${scorer} med ${goals(tg.value)}. Det är Maradona-nivå. Nästan.`,
+  arnesson:()=>won?`Så jävla vackert. ${scorer} med ${goals(tg.value)}, det är otroligt fint.`:`Fullständigt haveri. Men ${scorer} gjorde ${goals(tg.value)}, det ska sägas.`,
+  spangberg:()=>won?`Det här var ett kollektiv. ${N[ta.who[0]]} med ${assists(ta.value)}. Mentalità!`:`Vad är det vi håller på med? Någon måste faktiskt ta ansvar, och jag tittar på ledningen.`,
+  thapper:()=>won?`${scorer} har gjort ${goals(tg.value)}. Det är ändå något fint i det. Jag ger honom smeknamnet "Kranen".`:`${t.l} förluster. Det är en otrolig nivå av misär. Man får ju ändå respektera det.`,
+  hanas:()=>tl.n>0?`Vi ska inte glömma vem som serverar. ${N[tl.from]} till ${N[tl.to]}, ${tl.n} ${tl.n===1?'gång':'gånger'}. Det är Blåvitt-fotboll.`:(won?'Nu ska vi inte bli historielösa här. Det här var stort.':'Så jävla typiskt Babyboys. Vad har ni egentligen vunnit?')
+ };
+ others.forEach(h=>lines.push({who:h,text:hostLine[h]()}));
+ lines.push({who:lead,text:`Vi ringer upp ${N[callPlayer]} direkt. Han vet inte om det.`});
+ lines.push({type:'call',player:callPlayer});
+ const loc=LOCATIONS[bgIndex%LOCATIONS.length];
+ lines.push({who:'caller',text:pick([`Hallå? Jag är ${loc}, kan vi ta det snabbt?`,`Ja, hallå! Jag sitter ${loc}. Är det podden?`])});
+ const v=t.s[callPlayer];
+ lines.push({who:others[0],text:`${N[callPlayer]}, ${line(v[0],v[1])} i turneringen. ${won?'Hur firar du?':'Hur mår du?'}`});
+ lines.push({who:'caller',text:pick({0:won?['Med alkoholfri bubbel och kameran igång. Det här måste dokumenteras.']:['Vi tar det internt. Jag har fullt förtroende för kaptenen.'],1:won?['Jag väntar på ett samtal från ledningen om min befordran. Det här är inte det samtalet.']:['Ingen passade mig. Jag har redan bokat Isaks säng.'],2:won?['En kapten firar inte. En kapten planerar nästa turnering.']:['Inte godkänt. Vi kommer se över vissa befattningar.']}[callPlayer])});
+ lines.push({type:'hangup'});
+ lines.push({who:others[1]||lead,text:pick(['Han lade på. Det är ändå något fint i det.','Där har ni det. Tack för att ni lyssnat på Curva Babyboys!'])});
+ return lines;
+}
+
+// ---------- Ballon d'Baby: galan ----------
+function galaAwards(s){
+ const out=[];
+ const add=(key,title,f,low)=>{const vals=s.map(f);const best=low?Math.min(...vals):Math.max(...vals);out.push({key,title,value:best,winners:[0,1,2].filter(i=>vals[i]===best)});};
+ add('fairplay','Årets Fair Play-pris (minst röda kort)',v=>v[2],true);
+ add('assists','Årets assistkung',v=>v[1]);
+ add('goals','Årets målkung',v=>v[0]);
+ add('main',"Årets Ballon d'Baby",pts);
+ return out;
+}
+const SPEECH={
+ 0:[a=>`Det här är historiskt. Jag vill tacka kaptenen, ledningen och Bamse korv. Det här måste vi dokumentera.`,a=>`${a.value} ${a.unit}. Siffrorna ljuger inte. Jag har fullt förtroende för kaptenen, och nu även för mig själv.`],
+ 1:[a=>`${a.value} ${a.unit}. Och fortfarande materialare. Jag tar emot priset under protest.`,a=>`Jag vill tacka ingen, för ingen passade mig. Nej, skämt. Lite. Ni kommer sakna mig när jag slutar.`],
+ 2:[a=>`En kapten måste visa vägen. Det här är ett kvitto på organisationen.`,a=>`Det finns en anledning till att jag är kapten. Den står på det här priset.`]
+};
+function galaLines(year,awards){
+ const lines=[];const units={fairplay:'röda kort',assists:'assist',goals:'mål',main:'poäng'};
+ for(const a of awards){
+  lines.push({type:'reveal',title:a.title.replace(/^Årets /,'Årets ')+' går till…',winners:a.winners,value:a.value,unit:units[a.key]});
+  for(const w of a.winners)lines.push({who:w,text:pick(SPEECH[w],{value:a.value,unit:units[a.key]})});
+  lines.push({type:'clear'});
+ }
+ return lines;
+}
+
+// ---------- Ramsor (text, ca 25 % av målen) ----------
+const CHANTS={
+ 0:['Han har en blå keps, han har en blå keps! ISAK! ISAK!','Vice, vice, vice-kaptenen! Vice, vice, vice-kaptenen!','Bamse-korv på bänken och Isak i nätet!','Ingen straff den här gången, Isak, Isak, Isak!','Dokumentera det, dokumentera det, Isak har gjort mål igen!'],
+ 1:['Materialaren, materialaren, ge honom en befordran!','PASSA JONATAN! PASSA JONATAN!','Han sålde våra tröjor, men vi älskar honom ändå!','Sängen står tom ikväll, Jonatan har gjort mål!','Brun keps, gult blod, Jonatan på tå!'],
+ 2:['Kaptenen, kaptenen, han hittade skottknappen!','Hockeyfrillan fladdrar, August gör mål!','Det är inte en demokrati, det är AUGUST!','Trumvirvel, trumvirvel, August på kanonen!','En kapten visar vägen, oh-oh-oh!']
+};
+function chant(scorer,assister,h){
+ if(Number.isInteger(assister)&&assister!==scorer&&h%3===0)return `${N[assister]} till ${N[scorer]}, ${N[assister]} till ${N[scorer]}, la-la-la-la-la!`;
+ const pool=CHANTS[scorer];return pool[h%pool.length];
+}
+
+window.BB_AI_LINES={N,interview,pressConf,studio,podcast,galaAwards,galaLines,chant,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
+})();

@@ -29,7 +29,7 @@
  const queuedNews=[];
  const seenNewsIds=new Set();
  // Låt målfirandet och domaren visas klart innan tidningen kommer.
- const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee');
+ const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee,.ai-scene');
  let waitTimer=null;
  const showNext=()=>{if(queuedNews.length&&busyScene()){clearTimeout(waitTimer);waitTimer=setTimeout(showNext,300);return;}if(!document.querySelector('.bb-news-overlay')&&queuedNews.length)show(queuedNews.shift());};
  const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);queuedNews.push(news);showNext();}};

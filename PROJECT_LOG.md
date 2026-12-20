@@ -73,3 +73,20 @@ portraits.js: en grundbild och korta gester (2–5 s) var 10–90:e sekund, i eg
 - Återställa: ta bort raderna för `neon.css` och `ui-extras.js` i `index.html`.
 - Rättning samma dag: Historikens kort var för smala för tabellen på dator (Poäng/Rött hamnade utanför). Korten är nu minst 350 px. Kontrollerat i 21 skärmbredder, 320–1920 px, på fem undersidor.
 - Ny logga `logo-retro.webp` (pixelstil, spelarna framför en retrosol) på startsidan och i nyhetsarkivet. Gamla `logo.webp` ligger kvar.
+
+## 2026-12-20 – AI-karaktärerna, steg 1 (utan röst)
+Nya filer: `ai-scenes.js` (scenmotor + krokar), `ai-lines.js` (exempelrepliker med riktig statistik), `ai-scenes.css`, `ai/` (83 webp-bilder från Marlins ChatGPT-paket), `tests/ai-lines.test.js`.
+Ändrat: `index.html` (tre rader före breaking-news-bridge), `breaking-news-bridge.js` (tidningen väntar tills en scen är klar).
+- Olof Pund-intervju när var 3:e match under kvällen sparas (matchens lirare = flest poäng, lika = slump). 3 frågor + 3 svar.
+- Presskonferens när en match skapas med fas Sextondels-/Åttondels-/Kvarts-/Semifinal. Scen A/B/C slumpas, hela bilden byts när någon pratar.
+- Studion när en match skapas med fas Final: Pixel-Wenström + 2 slumpade experter.
+- Curva Babyboys när en turnering avslutas första gången: 3 av 5 värdar, FaceTime-samtal till slumpad spelare med en av 20 bakgrunder.
+- Ballon d'Baby-galan vid årets första spelkväll (gäller året innan, HIST + nya kvällar). Priser visar alla års vinnare och kan spela upp galan. Delat pris vid lika.
+- Ramsor som text vid 25 % av målen (samma utfall på alla skärmar, räknas fram ur händelsens id).
+- Megafonknappen i verktygsraden sparar `bb-ai-muted` i webbläsaren; `window.bbVoicesMuted()` och händelsen `bb-mute-change` används av rösterna i steg 3.
+- Scenerna skickas som `state.lastLiveEvent` (kind `aiScene`), så alla skärmar visar samma repliker. Hoppa över hos admin stänger scenen på alla skärmar (kind `aiSceneSkip`). De senaste 30 scenernas text sparas i `state.aiLog` (minne för steg 2).
+- Inställningar har förhandsvisningsknappar för varje scen (bara lokalt, sparas inte).
+- Utan röst: varje replik visas 2,6–9,5 s beroende på längd, munnen växlar stängd/öppen under tiden. Nästa-knapp och piltangent hoppar fram.
+Test: `node --test tests/*.test.js` (21 godkända). Hela kvällen simulerad i webbläsare med låtsasdatabas: gruppspel, sextondel (presskonf), kvartsfinal (presskonf + Olof efter match 3), final (studio), turneringsavslut (podd), ny kväll 2027 (gala 2026, bara en gång). Besökarskärm: scen + hoppa över via delad händelse. Mobil 390 px kontrollerad.
+Ej klart: AI-nyheterna "Från redaktionens AI" (behöver en ny kolumn i babyboys_news). Inte testat mot riktiga Supabase eller på Vercel.
+Stäng av: ta bort de tre ai-raderna i index.html.
