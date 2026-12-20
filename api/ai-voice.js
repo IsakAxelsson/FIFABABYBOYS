@@ -35,8 +35,8 @@ const VOICES={
  olsson:['Pixel-Olsson','A Swedish male former football defender in his forties from Skåne in southern Sweden. Deep warm voice with a Skåne accent, calm, slow to medium tempo.'],
  svanemar:['Pixel-Svanemar','A Swedish male football commentator and podcast host in his forties with a Stockholm accent. Resonant medium-low voice, energetic, fast, very dynamic intonation.'],
  arnesson:['Pixel-Arnesson','A Swedish male podcast host in his forties with a Stockholm accent. Medium-low slightly rough voice, relaxed, sarcastic, medium-fast.'],
- spangberg:['Pixel-Spångberg','A young Swedish male football writer and podcaster in his thirties with a subtle west coast accent. Medium pitch, analytical, dry, speeds up when arguing.'],
- thapper:['Pixel-Thapper','A Swedish male stand-up comedian in his thirties from Östergötland. Medium to slightly high, slightly nasal voice with an Östergötland accent, deadpan delivery with unexpected pauses.'],
+ spangberg:['Pixel-Spångberg','A young Swedish male football writer and podcaster in his thirties with a clear Stockholm accent. Medium pitch, energetic, sarcastic and analytical, fast casual speech, speeds up when arguing.'],
+ thapper:['Pixel-Thapper','A Swedish male stand-up comedian in his late thirties from Norrköping. Strong, clearly audible Östergötland dialect (östgötska) with its typical melody and drawn-out vowels, not standard Stockholm Swedish. Medium to slightly high, slightly nasal voice, deadpan delivery with unexpected pauses.'],
  hanas:['Pixel-Hanäs','A Swedish male football podcaster in his forties from Gothenburg. Medium-dark natural voice with a Gothenburg accent, reasoning tempo, more intense when engaged.'],
  isak:['Isak','A Swedish man around thirty from Gothenburg with a Gothenburg accent. Medium pitch, social and playful, talks fast when engaged, diplomatic and a bit over-professional.'],
  jonatan:['Jonatan','A Swedish man around thirty from Gothenburg with a Gothenburg accent. Medium pitch, high energy when happy, whiny and faster when he feels treated unfairly.'],
@@ -46,7 +46,9 @@ const SAMPLE='Välkomna hit ikväll. Det här har varit en helt otrolig kväll, 
 const SLUG=['isak','jonatan','august'];
 // Starter-planen har bara 10 egna röster (Marlin valde att stanna på Starter, 2026-12-20).
 // Poddvärdarna lånar röst från studion/presskonferensen. De möts aldrig i samma scen, och de fem värdarna får fem olika röster.
-const ALIAS={svanemar:'djordjic',arnesson:'kukkasslan',spangberg:'wenstrom',thapper:'niva',hanas:'andersson'};
+// Starter-planen rymmer 10 röster. Marlins uppdelning (2026-12-20): Olof+Kukkasslan delar, Spångberg+Arnesson delar (Arnessons röst),
+// spelarna delar Isaks röst tills vidare; Thapper har egen östgöta-röst.
+const ALIAS={kukkasslan:'olof',spangberg:'arnesson',jonatan:'isak',august:'isak',svanemar:'djordjic',hanas:'andersson'};
 const OWN=Object.keys(VOICES).filter(k=>!ALIAS[k]);
 
 async function loadVoices(){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.voices');try{return JSON.parse(r?.[0]?.content||'{}')}catch{return{}}}
@@ -60,11 +62,9 @@ async function cleanup(){
  }catch(e){console.error('ai-voice cleanup',e.message);}
 }
 function voiceKey(who,scene){
- if(who==='player')return SLUG[scene.player];
- if(who==='caller')return SLUG[scene.call];
- if(/^[0-2]$/.test(String(who)))return SLUG[who];
- if(ALIAS[who])return ALIAS[who];
- return Object.hasOwn(VOICES,who)?who:null;
+ let k=who==='player'?SLUG[scene.player]:who==='caller'?SLUG[scene.call]:/^[0-2]$/.test(String(who))?SLUG[who]:who;
+ if(ALIAS[k])k=ALIAS[k];
+ return Object.hasOwn(VOICES,k)?k:null;
 }
 async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]).catch(e=>({error:e}));}}));return out;}
 
