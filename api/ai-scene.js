@@ -88,7 +88,10 @@ module.exports=async(req,res)=>{
    `Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
   ].join('\n\n');
 
-  const client=new Anthropic({timeout:50000,maxRetries:1});
+  // Tål mellanslag, radbrytningar och citattecken runt nyckeln (vanligt när den klistras in i Vercel).
+  const apiKey=String(process.env.ANTHROPIC_API_KEY).trim().replace(/^["']|["']$/g,'').trim();
+  if(!apiKey.startsWith('sk-ant-'))return send(res,200,{lines:null,reason:'key',detail:'ANTHROPIC_API_KEY har fel format (ska börja med sk-ant-, börjar med '+apiKey.slice(0,4)+'…, längd '+apiKey.length+')'});
+  const client=new Anthropic({apiKey,authToken:null,timeout:50000,maxRetries:1});
   const response=await client.beta.messages.create({
    model:MODEL,
    max_tokens:6000,
