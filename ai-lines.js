@@ -177,6 +177,23 @@ function podcast(hosts,tour,callPlayer,bgIndex){
  const v=t.s[callPlayer];
  lines.push({who:others[0],text:`${N[callPlayer]}, ${line(v[0],v[1])} i turneringen. ${won?'Hur firar du?':'Hur mår du?'}`});
  lines.push({who:'caller',text:pick({0:won?['Med alkoholfri bubbel och kameran igång. Det här måste dokumenteras.']:['Vi tar det internt. Jag har fullt förtroende för kaptenen.'],1:won?['Jag väntar på ett samtal från ledningen om min befordran. Det här är inte det samtalet.']:['Ingen passade mig. Jag har redan bokat Isaks säng.'],2:won?['En kapten firar inte. En kapten planerar nästa turnering.']:['Inte godkänt. Vi kommer se över vissa befattningar.']}[callPlayer])});
+ // Fler frågor till den som rings upp (Marlin: "lite fler frågor").
+ const cp=callPlayer,third=others[1]||lead;
+ const fedBy=[0,1,2].filter(x=>x!==cp&&L[x][cp]>0).sort((a,b)=>L[b][cp]-L[a][cp])[0];
+ const fedTo=[0,1,2].filter(x=>x!==cp&&L[cp][x]>0).sort((a,b)=>L[cp][b]-L[cp][a])[0];
+ if(fedBy!==undefined){const k=L[fedBy][cp];
+  lines.push({who:lead,text:`${N[fedBy]} har spelat fram dig ${k} ${k===1?'gång':'gånger'} i turneringen. Har du tackat honom än?`});
+  lines.push({who:'caller',text:pick({0:[fedBy===2?'Jag har fullt förtroende för kaptenen. Tacket är dokumenterat på film.':'Det noteras i protokollet. Jonatan gör ett fantastiskt jobb, som materialare.'],1:[fedBy===2?'August passade mig. Det borde stå i tidningen. Och i mitt kontrakt.':'Isak passar bara när August tittar. Men tack, antar jag.'],2:['Det är enkelt att göra mål med sådana framspelningar. Men någon måste avsluta.']}[cp])});
+ }else if(fedTo!==undefined){const k=L[cp][fedTo];
+  lines.push({who:lead,text:`Du har lagt ${assists(k)} till ${N[fedTo]}. Vem är egentligen den riktiga stjärnan?`});
+  lines.push({who:'caller',text:pick({0:['Siffrorna ljuger inte. Men jag är för ödmjuk för att säga det.'],1:['Jag! Men det kommer ingen i ledningen erkänna.'],2:['Den som organiserar. Alltså kaptenen.']}[cp])});
+ }else{
+  lines.push({who:lead,text:`Ingen har spelat fram dig och du har inte spelat fram någon i hela turneringen. Pratar ni ens med varandra?`});
+  lines.push({who:'caller',text:pick({0:['Vi har en öppen dialog. Internt.'],1:['Ingen pratar med mig. Det är hela problemet.'],2:['Det behövs inte. Alla vet vad kaptenen tycker.']}[cp])});
+ }
+ const mate=[0,1,2].filter(x=>x!==cp)[Math.random()<.5?0:1];
+ lines.push({who:third,text:pick([`Sista frågan: vad vill du säga till ${N[mate]} inför nästa turnering?`,`Om du fick byta ut ${N[mate]} mot en valfri spelare, vem skulle det bli?`])});
+ lines.push({who:'caller',text:pick({0:['Att vi tar det internt. Och att jag har kameran redo.','Ingen. Jag har fullt förtroende för laget. Nästan.'],1:['Passa mig då! Det är allt jag har att säga.','Jag kräver ett möte med ledningen innan jag svarar på det.'],2:['Det är inte en demokrati. Men han får vara kvar. Tills vidare.','Vi gör en helhetsbedömning. Den är inte klar.']}[cp])});
  lines.push({type:'hangup'});
  lines.push({who:others[1]||lead,text:pick(['Han lade på. Det är ändå något fint i det.','Där har ni det. Tack för att ni lyssnat på Curva Babyboys!'])});
  return lines;
