@@ -107,3 +107,5 @@ Intervjun: spelarnas byster flyttade nedåt så att kroppen går ut i bildkanten
 - Ny server-funktion `api/ai-scene.js` (endast admin). Läser karaktärsprofiler från den privata tabellen `babyboys_ai_profiles` (RLS utan policies, bara service-nyckeln), minne från `state.aiLog` och senaste nyhetsrubrikerna, och låter `claude-opus-5-5` (effort low, strukturerad JSON, prompt caching, server-side fallbacks) skriva om mallens repliker i karaktär. Samma talare och ordning som mallen, så bilder/munrörelser fungerar som förut.
 - `ANTHROPIC_API_KEY` finns bara i Vercel. `package.json` lägger till `@anthropic-ai/sdk`, `vercel.json` ger funktionen 60 s.
 - Klienten (`ai-scenes.js`): admin hämtar live-repliker (max 35 s, laddningsruta) innan scenen sänds till alla skärmar; vid fel/timeout/slut på krediter används mallen. Förhandsvisningen i Inställningar har en ruta "Låt Claude skriva replikerna live" och sparar inget.
+
+- Förhandsversioner behöver egen `SUPABASE_SECRET_KEY` (Preview, alla grenar) i Vercel; den gamla var låst till en annan gren.

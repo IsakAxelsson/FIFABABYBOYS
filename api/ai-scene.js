@@ -10,7 +10,8 @@ const MODEL='claude-opus-5-5';
 const send=(res,status,data)=>res.status(status).setHeader('Cache-Control','no-store').json(data);
 async function db(path,opts={}){
  const key=process.env.SUPABASE_SECRET_KEY;
- if(!key||!key.startsWith('sb_secret_'))throw Error('Missing secret key');
+ if(!key)throw Error('Missing secret key (SUPABASE_SECRET_KEY saknas i den här miljön)');
+ if(!key.startsWith('sb_secret_'))throw Error('SUPABASE_SECRET_KEY har fel format (ska börja med sb_secret_, börjar med '+key.slice(0,4)+'…)');
  const r=await fetch(BASE+path,{...opts,headers:{apikey:key,Authorization:'Bearer '+key,...opts.headers}});
  const data=await r.json().catch(()=>null);
  if(!r.ok)throw Error('Supabase '+r.status);
