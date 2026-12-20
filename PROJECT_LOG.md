@@ -96,3 +96,6 @@ Databas (Marlins ok): ny kolumn `babyboys_news.source` ('redaktionen' som standa
 Bilderna ligger på sidan (`ai/news/*.webp`, gjorda av befintliga figurbilder, spelarnas utseende orört). `image_path` = `site:ai/news/<namn>.webp`; news-event, news-reveal och news-archive pekar då direkt på filen i stället för Storage.
 `source` skickas med till tidningen och arkivet, som visar märket 🤖 FRÅN REDAKTIONENS AI. Nyhetsredaktionen godtar `site:`-bilder och nollställer inte source vid redigering.
 Test: tidningen med AI-märke i webbläsare (låtsat arkivsvar), 21 enhetstester, syntaxkontroll av api/.
+
+## 2026-12-20 – Menyknapp Ballon d'Baby
+Marlins önskan: menyknappen Turneringar (visade bara Historik för besökare) heter nu Ballon d'Baby och öppnar en egen gala-sida med varje års pristagare och hela årsstatistiken (mål, assist, poäng, rött). Priser har en knapp dit. Admin startar ny turnering via Ny match när förra turneringen är avslutad (öppnar turneringsrutan direkt), samt som förut via Spelkväll.

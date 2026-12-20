@@ -52,6 +52,7 @@
 .ai-mega.muted .ai-wave{display:none}
 .ai-mega:not(.muted) .ai-x{display:none}
 .ai-gala-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin:12px 0}
+.ai-gala-card{margin:12px 0}.ai-gala-card .table{width:100%;margin-top:8px}
 .ai-gala-card{background:linear-gradient(#141a52,#0a0f2e);border:2px solid #ffd93d;border-radius:8px;padding:12px}
 .ai-gala-card h4{margin:0 0 6px;color:#ffd93d}
 .ai-gala-card p{margin:3px 0}

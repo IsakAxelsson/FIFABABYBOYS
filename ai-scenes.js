@@ -197,7 +197,14 @@ function install(){
   return r;
  };
  // Priser: Ballon d'Baby-arkiv.
- hook('renderAwards',function(){const body=document.getElementById('sideBody');if(body)body.appendChild(galaSection());});
+ hook('renderAwards',function(){const body=document.getElementById('sideBody');if(!body)return;const box=el('div','history-card',body);const h=el('h2','',box);h.textContent="🏆 Ballon d'Baby";const b=el('button','btn gold',box);b.textContent="Till Ballon d'Baby-galan ▶";b.onclick=()=>go('gala');});
+ // Egen sida för galan (ersätter menyknappen Turneringar, som för besökare bara visade Historik).
+ const origGo=window.go;
+ window.go=function(view){if(view!=='gala')return origGo.apply(this,arguments);origGo.call(this,'awards');const t=document.getElementById('sideTitle');if(t)t.textContent="🏆 BALLON D'BABY";const body=document.getElementById('sideBody');if(body){body.innerHTML='';body.appendChild(galaSection());}};
+ // Utan Turneringar-knappen: Ny match öppnar turneringsrutan när förra turneringen är avslutad.
+ const origNew=window.newMatch;
+ if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
+ swapNavButton();
  hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body)body.appendChild(testSection());});
  addMegaphone();
 }
@@ -228,6 +235,11 @@ function addMegaphone(tries=0){
 }
 
 // ---------- Priser: galan ----------
+function swapNavButton(tries=0){
+ const b=[...document.querySelectorAll('.arcade-nav button')].find(x=>x.textContent.trim()==='Turneringar');
+ if(!b){if(tries<40)setTimeout(()=>swapNavButton(tries+1),250);return;}
+ b.textContent="Ballon d'Baby";b.onclick=()=>go('gala');
+}
 function galaSection(){
  const box=el('div','history-card');const h=el('h2','',box);h.textContent="🏆 Ballon d'Baby – årets gala";
  const p=el('p','muted',box);p.textContent='Galan spelas upp när årets första spelkväll startar och gäller året innan. Delade priser vid lika.';
@@ -235,7 +247,9 @@ function galaSection(){
  for(const y of years){
   const a=window.bbAiYearAwards(y);if(!a)continue;
   const card=el('div','ai-gala-card',box);const t=el('h4','',card);t.textContent=y+(y>=now?' (pågår, galan i januari)':'');
-  for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
+  for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
+  const tb=el('table','table',card);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
+  [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
   if(y<now||isAdmin()){const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>{const g=makeGala(y);if(g)playScene(g);};}
  }
  if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
