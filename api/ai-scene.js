@@ -98,6 +98,7 @@ module.exports=async(req,res)=>{
    messages:[{role:'user',content:user_msg}]
   });
   if(response.stop_reason==='refusal')return send(res,200,{lines:null,reason:'refusal'});
+  if(response.stop_reason==='max_tokens')return send(res,200,{lines:null,reason:'max_tokens'});
   const text=response.content.filter(b=>b.type==='text').map(b=>b.text).join('');
   let out;try{out=JSON.parse(text).lines;}catch{return send(res,200,{lines:null,reason:'parse'});}
   if(!Array.isArray(out)||out.length!==slots.length||out.some(t=>typeof t!=='string'||!t.trim()))return send(res,200,{lines:null,reason:'shape'});
@@ -110,7 +111,9 @@ module.exports=async(req,res)=>{
   console.error('ai-scene',status||'',e?.message);
   // Slut på krediter/ogiltig nyckel: klienten faller tillbaka på mallen och kan visa en varning för admin.
   const reason=status===401?'key':(status===400&&/credit/i.test(e?.message||''))?'credits':status===429?'rate':'error';
-  return send(res,200,{lines:null,reason});
+  // Detalj för felsökning (bara admin når hit): statuskod + början av felmeddelandet, aldrig nyckeln.
+  const detail=((status?status+' ':'')+String(e?.name||'')+': '+String(e?.message||'')).replace(/sk-ant-[\w-]+/g,'[nyckel]').slice(0,220);
+  return send(res,200,{lines:null,reason,detail});
  }
 };
 module.exports.config={maxDuration:60};

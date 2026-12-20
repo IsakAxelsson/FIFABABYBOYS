@@ -159,8 +159,8 @@ async function liveLines(sc,facts){
   const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({scene:sc,facts})});
   let r=await post(tok);
   if(r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
-  if(!r.ok){lastLiveReason='HTTP '+r.status;return null;}
-  const d=await r.json();lastLiveReason=d.lines?'':(d.reason||'okänt');
+  if(!r.ok){let t='';try{t=(await r.text()).slice(0,160)}catch{}lastLiveReason='HTTP '+r.status+(t?' '+t:'');return null;}
+  const d=await r.json();lastLiveReason=d.lines?'':((d.reason||'okänt')+(d.detail?': '+d.detail:''));
   if(!d.lines&&(d.reason==='credits'||d.reason==='key')&&!liveWarned){liveWarned=true;console.warn('AI-scener: Claude svarar inte ('+d.reason+'), mallen används.');notify(d.reason==='credits'?'AI-repliker: krediterna är slut. Fyll på under Billing i Claude Console. Mallen används så länge.':'AI-repliker: API-nyckeln fungerar inte. Mallen används så länge.')}
   return Array.isArray(d.lines)&&d.lines.length===sc.lines.length?d.lines.map(addressee):null;
  }catch(e){lastLiveReason=e?.name==='AbortError'?'timeout':'nätverk';console.warn('AI-scener: live-repliker misslyckades, mallen används.',e?.name||e);return null;}
@@ -168,7 +168,7 @@ async function liveLines(sc,facts){
 }
 // Kukkasslans frågor ska alltid börja med namnet på den som får frågan.
 function addressee(l){if(!l||l.who!=='kukkasslan'||!Number.isInteger(l.to)||typeof l.text!=='string')return l;const n=N[l.to];if(l.text.trim().startsWith(n))return l;const t=l.text.trim();return{...l,text:n+', '+(/^(Isak|Jonatan|August|Olof|Bojan|Pixel)\b/.test(t)?t:t[0].toLowerCase()+t.slice(1))};}
-function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.textContent=text;setTimeout(()=>b.remove(),7000);}
+function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.textContent=text;b.style.userSelect='text';setTimeout(()=>b.remove(),20000);}
 async function previewScene(sc){
  // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
  const facts=sc.facts;delete sc.facts;
