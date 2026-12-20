@@ -173,7 +173,7 @@ function podcast(hosts,tour,callPlayer,bgIndex){
  lines.push({who:lead,text:`Vi ringer upp ${N[callPlayer]} direkt. Han vet inte om det.`});
  lines.push({type:'call',player:callPlayer});
  const loc=LOCATIONS[bgIndex%LOCATIONS.length];
- lines.push({who:'caller',text:pick([`Hallå? Jag är ${loc}, kan vi ta det snabbt?`,`Ja, hallå! Jag sitter ${loc}. Är det podden?`])});
+ lines.push({who:'caller',text:pick([`Hallå? Jag är ${loc}, kan vi ta det snabbt?`,`Vad fan, ringer ni nu? Jag är ${loc}.`,`Ja? Jag är ${loc}, och nej, jag har inte tid. Kör.`,`Hallå, hallå! Hör ni mig? Jag är ${loc}.`,`Om det här handlar om förra matchen så lägger jag på. Jag är ${loc}.`,`Ni har tur, jag är ${loc} och har inget bättre för mig.`])});
  const v=t.s[callPlayer];
  lines.push({who:others[0],text:`${N[callPlayer]}, ${line(v[0],v[1])} i turneringen. ${won?'Hur firar du?':'Hur mår du?'}`});
  lines.push({who:'caller',text:pick({0:won?['Med alkoholfri bubbel och kameran igång. Det här måste dokumenteras.']:['Vi tar det internt. Jag har fullt förtroende för kaptenen.'],1:won?['Jag väntar på ett samtal från ledningen om min befordran. Det här är inte det samtalet.']:['Ingen passade mig. Jag har redan bokat Isaks säng.'],2:won?['En kapten firar inte. En kapten planerar nästa turnering.']:['Inte godkänt. Vi kommer se över vissa befattningar.']}[callPlayer])});

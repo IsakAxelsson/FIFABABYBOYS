@@ -151,7 +151,7 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 // Steg 2: Claude skriver om mallens repliker live (server-funktionen /api/ai-scene).
 // Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
 const LIVE_TIMEOUT=35000;
-let liveWarned=false;
+let liveWarned=false,lastLiveReason='';
 async function liveLines(sc,facts){
  const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return null;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),LIVE_TIMEOUT);
@@ -159,11 +159,11 @@ async function liveLines(sc,facts){
   const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({scene:sc,facts})});
   let r=await post(tok);
   if(r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
-  if(!r.ok)return null;
-  const d=await r.json();
+  if(!r.ok){lastLiveReason='HTTP '+r.status;return null;}
+  const d=await r.json();lastLiveReason=d.lines?'':(d.reason||'okänt');
   if(!d.lines&&(d.reason==='credits'||d.reason==='key')&&!liveWarned){liveWarned=true;console.warn('AI-scener: Claude svarar inte ('+d.reason+'), mallen används.');notify(d.reason==='credits'?'AI-repliker: krediterna är slut. Fyll på under Billing i Claude Console. Mallen används så länge.':'AI-repliker: API-nyckeln fungerar inte. Mallen används så länge.')}
   return Array.isArray(d.lines)&&d.lines.length===sc.lines.length?d.lines.map(addressee):null;
- }catch(e){console.warn('AI-scener: live-repliker misslyckades, mallen används.',e?.name||e);return null;}
+ }catch(e){lastLiveReason=e?.name==='AbortError'?'timeout':'nätverk';console.warn('AI-scener: live-repliker misslyckades, mallen används.',e?.name||e);return null;}
  finally{clearTimeout(timer);}
 }
 // Kukkasslans frågor ska alltid börja med namnet på den som får frågan.
@@ -172,7 +172,7 @@ function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.t
 async function previewScene(sc){
  // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
  const facts=sc.facts;delete sc.facts;
- if(facts&&isAdmin()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;}finally{done();}}
+ if(facts&&isAdmin()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;else notify('Claude svarade inte ('+(lastLiveReason||'ingen inloggning')+'), så du ser mallreplikerna.');}finally{done();}}
  playScene(sc);
 }
 function loadingCard(sc){
