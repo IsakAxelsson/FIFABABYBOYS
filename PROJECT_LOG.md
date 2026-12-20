@@ -99,3 +99,6 @@ Test: tidningen med AI-märke i webbläsare (låtsat arkivsvar), 21 enhetstester
 
 ## 2026-12-20 – Menyknapp Ballon d'Baby
 Marlins önskan: menyknappen Turneringar (visade bara Historik för besökare) heter nu Ballon d'Baby och öppnar en egen gala-sida med varje års pristagare och hela årsstatistiken (mål, assist, poäng, rött). Priser har en knapp dit. Admin startar ny turnering via Ny match när förra turneringen är avslutad (öppnar turneringsrutan direkt), samt som förut via Spelkväll.
+
+## 2026-12-20 – Placering
+Intervjun: spelarnas byster flyttade nedåt så att kroppen går ut i bildkanten (bottom -9 %, Olof -4 %). Studion: alla tre mindre (17 % bredd) och placerade i stolarna bakom bordet.

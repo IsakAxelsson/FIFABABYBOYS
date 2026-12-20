@@ -17,7 +17,7 @@ const MUTE_KEY='bb-ai-muted';
 window.bbVoicesMuted=()=>localStorage.getItem(MUTE_KEY)==='1';
 
 // ---------- Rollista: bilder och placering (procent av scenens bredd; bottom i procent av höjden) ----------
-const STUDIO_SEATS=[{left:52.5,width:25,bottom:28.5},{left:68.5,width:25,bottom:28.5}];
+const STUDIO_SEATS=[{left:57.5,width:17,bottom:34},{left:73.1,width:17,bottom:34}];
 const STUDIO_FLIP={andersson:true,olsson:true};
 const POD_SEATS=[{left:10,width:27,bottom:20},{left:36,width:27,bottom:20},{left:63.3,width:27,bottom:20}];
 const PRESS_ORDER={A:[1,2,0],B:[2,0,1],C:[0,1,2]};
@@ -28,8 +28,8 @@ function buildCast(sc){
  const c={bg:null,fg:null,actors:{},frames:null,tag:['',''],names:{}};
  if(sc.type==='interview'){
   const p=sc.player;c.bg=IMG+'bg-intervju.webp';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
-  c.actors.olof={closed:IMG+'olof-mick-stangd.webp',open:IMG+'olof-mick-oppen.webp',listen:IMG+'olof-mickut-stangd.webp',left:9,width:39,bottom:-2,anchor:28};
-  c.actors.player=sprite(SLUG[p]+'-hoodie',{left:50,width:43,bottom:-2},p!==2);c.actors.player.anchor=71;
+  c.actors.olof={closed:IMG+'olof-mick-stangd.webp',open:IMG+'olof-mick-oppen.webp',listen:IMG+'olof-mickut-stangd.webp',left:9,width:39,bottom:-4,anchor:28};
+  c.actors.player=sprite(SLUG[p]+'-hoodie',{left:50,width:43,bottom:-9},p!==2);c.actors.player.anchor=71;
   c.names={olof:'OLOF PUND',player:N[p].toUpperCase()};
  }else if(sc.type==='press'){
   const order=PRESS_ORDER[sc.letter]||PRESS_ORDER.A;const base=IMG+'presskonf-'+sc.letter+'-';
@@ -38,7 +38,7 @@ function buildCast(sc){
   order.forEach((pl,seat)=>{c.frames[pl]=base+SLUG[pl]+'.webp';c.actors[pl]={frame:true,anchor:PRESS_X[seat]};c.names[pl]=N[pl].toUpperCase();});
  }else if(sc.type==='studio'){
   c.bg=IMG+'bg-studio.webp';c.fg=IMG+'fg-studio.webp';c.tag=['● Studion','Inför finalen'];
-  c.actors.wenstrom=sprite('wenstrom',{left:5,width:25,bottom:28.5});c.names.wenstrom='PIXEL-WENSTRÖM';
+  c.actors.wenstrom=sprite('wenstrom',{left:8.9,width:17,bottom:34});c.names.wenstrom='PIXEL-WENSTRÖM';
   sc.experts.forEach((x,i)=>{c.actors[x]=sprite(x,STUDIO_SEATS[i],STUDIO_FLIP[x]);c.names[x]=L.EXPERT_NAMES[x];});
  }else if(sc.type==='podcast'){
   c.bg=IMG+'bg-podcast.webp';c.fg=IMG+'fg-podcast.webp';c.tag=['● Curva Babyboys','Podden'];
