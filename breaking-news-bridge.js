@@ -15,6 +15,7 @@
 .bb-news-mast{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #b71915;padding-bottom:6px;font-family:Anton,Impact,sans-serif;font-size:clamp(18px,3vw,32px)}
 .bb-news-extra,.bb-news-banner{background:#b91412;color:white;font-family:Anton,Impact,sans-serif}.bb-news-extra{padding:3px 10px;margin-right:9px;display:inline-block;transform:skew(-12deg) rotate(-3deg)}
 .bb-news-banner{text-align:center;font-size:clamp(30px,6vw,70px);margin:9px 0 22px}
+.bb-news-ai{margin:-14px auto 16px;width:max-content;max-width:100%;background:#0b2c5e;color:#ffd93d;border:2px solid #ffd93d;padding:4px 12px;font:900 clamp(12px,1.6vw,17px) system-ui,sans-serif;letter-spacing:.08em;transform:rotate(-1deg)}
 .bb-news-body{display:grid;gap:15px}.bb-news-paper.landscape .bb-news-body{grid-template-columns:1.4fr 1fr}.bb-news-headline{font:clamp(26px,3.5vw,50px)/1.08 Anton,Impact,sans-serif;text-transform:uppercase;overflow-wrap:anywhere;border-bottom:5px solid #c41b16;padding-bottom:8px;margin:0 0 12px}
 .bb-news-story{font:clamp(12px,1.35vw,17px)/1.65 'Libre Baskerville',Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .bb-news-image{width:100%;height:min(48vh,500px);background:#e2d3b9;border:4px solid #1a1513;display:flex;align-items:center;justify-content:center}
@@ -29,7 +30,7 @@
  const queuedNews=[];
  const seenNewsIds=new Set();
  // Låt målfirandet och domaren visas klart innan tidningen kommer.
- const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee');
+ const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee,.ai-scene');
  let waitTimer=null;
  const showNext=()=>{if(queuedNews.length&&busyScene()){clearTimeout(waitTimer);waitTimer=setTimeout(showNext,300);return;}if(!document.querySelector('.bb-news-overlay')&&queuedNews.length)show(queuedNews.shift());};
  const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);queuedNews.push(news);showNext();}};
@@ -51,7 +52,7 @@
    picture.append(img);
    img.onclick=()=>{const zoom=node('div','bb-news-zoom');const big=node('img');big.src=img.src;big.alt=img.alt;zoom.append(big);document.body.append(zoom);zoom.onclick=()=>zoom.remove()};
   }
-  body.append(headline,picture,story);paper.append(mast,banner,body,node('div','bb-news-footer','EXTRA • FIFA BABYBOYS • REDAKTIONEN'));
+  const ai=news.source==='ai';body.append(headline,picture,story);paper.append(mast,banner);if(ai)paper.append(node('div','bb-news-ai','🤖 FRÅN REDAKTIONENS AI'));paper.append(body,node('div','bb-news-footer',ai?'EXTRA • FIFA BABYBOYS • REDAKTIONENS AI':'EXTRA • FIFA BABYBOYS • REDAKTIONEN'));
   const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey);showNext()};
   const onKey=e=>{if(e.key==='Escape')dismiss()};
   close.onclick=dismiss;overlay.append(close,paper);document.body.append(overlay);document.addEventListener('keydown',onKey);close.focus();

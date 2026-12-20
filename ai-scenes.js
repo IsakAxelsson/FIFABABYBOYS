@@ -1,0 +1,342 @@
+// AI-karaktärernas scener. Steg 1: bilder, bubblor, munrörelser. Steg 2: Claude skriver replikerna live via /api/ai-scene (mallen är reserv).
+// Olof Pund efter var 3:e match, presskonferens före slutspelsmatcher (ej final),
+// studio före finalen, Curva Babyboys efter turneringen, Ballon d'Baby vid årets första spelkväll,
+// ramsor som text vid ca 25 % av målen och megafonknapp som stänger av allt ljud (röster i steg 3).
+// Admin skapar scenen och skickar den via samma kanal som målfiranden (state.lastLiveEvent),
+// så att alla skärmar visar exakt samma repliker. Stäng av allt: ta bort ai-*-raderna i index.html.
+(function(){
+'use strict';
+const L=window.BB_AI_LINES;if(!L){console.warn('AI-scener: ai-lines.js saknas');return;}
+const IMG='/ai/';const N=L.N;const SLUG=['isak','jonatan','august'];const COLOR=['#2f93fa','#f9c532','#f04458'];
+const PLAYOFF=['Sextondelsfinal','Åttondelsfinal','Kvartsfinal','Semifinal'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const el=(tag,cls,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(parent)parent.appendChild(e);return e};
+const isAdmin=()=>{try{return !!(state.admin&&cloudReady)}catch{return false}};
+const MUTE_KEY='bb-ai-muted';
+window.bbVoicesMuted=()=>localStorage.getItem(MUTE_KEY)==='1';
+
+// ---------- Rollista: bilder och placering (procent av scenens bredd; bottom i procent av höjden) ----------
+const STUDIO_SEATS=[{left:57.5,width:17,bottom:34},{left:73.1,width:17,bottom:34}];
+const STUDIO_FLIP={andersson:true,olsson:true};
+const POD_SEATS=[{left:10,width:27,bottom:20},{left:36,width:27,bottom:20},{left:63.3,width:27,bottom:20}];
+const INT_POS=[{left:50,width:41,bottom:-6},{left:50,width:41,bottom:-6},{left:50,width:41,bottom:-6}];
+const PRESS_ORDER={A:[1,2,0],B:[2,0,1],C:[0,1,2]};
+const PRESS_X=[60,74,88.5];
+
+function sprite(name,pos,flip){return{closed:IMG+name+'-stangd.webp',open:IMG+name+'-oppen.webp',...pos,flip:!!flip,anchor:pos.left+pos.width/2};}
+function buildCast(sc){
+ const c={bg:null,fg:null,actors:{},frames:null,tag:['',''],names:{}};
+ if(sc.type==='interview'){
+  const p=sc.player;c.bg=IMG+'bg-intervju.webp';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
+  c.actors.olof={closed:IMG+'olof-mick-stangd.webp',open:IMG+'olof-mick-oppen.webp',listen:IMG+'olof-mickut-stangd.webp',left:9,width:39,bottom:-4,anchor:28};
+  // Egna intervjubilder (Marlin 2026-12-20): vända mot Olof, samma inzoomning som han.
+  c.actors.player=sprite(SLUG[p]+'-intervju',INT_POS[p]);c.actors.player.anchor=INT_POS[p].left+INT_POS[p].width/2;
+  c.names={olof:'OLOF PUND',player:N[p].toUpperCase()};
+ }else if(sc.type==='press'){
+  const order=PRESS_ORDER[sc.letter]||PRESS_ORDER.A;const base=IMG+'presskonf-'+sc.letter+'-';
+  c.frames={closed:base+'stangd.webp'};c.bg=c.frames.closed;c.tag=['● Presskonferens',sc.phase||'Slutspel'];
+  c.frames.kukkasslan=base+'kukkasslan.webp';c.actors.kukkasslan={frame:true,anchor:11};c.names.kukkasslan='PIXEL-KUKKASSLAN';
+  order.forEach((pl,seat)=>{c.frames[pl]=base+SLUG[pl]+'.webp';c.actors[pl]={frame:true,anchor:PRESS_X[seat]};c.names[pl]=N[pl].toUpperCase();});
+ }else if(sc.type==='studio'){
+  c.bg=IMG+'bg-studio.webp';c.fg=IMG+'fg-studio.webp';c.tag=['● Studion','Inför finalen'];
+  c.actors.wenstrom=sprite('wenstrom',{left:8.9,width:17,bottom:34});c.names.wenstrom='PIXEL-WENSTRÖM';
+  sc.experts.forEach((x,i)=>{c.actors[x]=sprite(x,STUDIO_SEATS[i],STUDIO_FLIP[x]);c.names[x]=L.EXPERT_NAMES[x];});
+ }else if(sc.type==='podcast'){
+  c.bg=IMG+'bg-podcast.webp';c.fg=IMG+'fg-podcast.webp';c.tag=['● Curva Babyboys','Podden'];
+  sc.hosts.forEach((h,i)=>{c.actors[h]=sprite(h,POD_SEATS[i]);c.names[h]=L.HOST_NAMES[h];});
+  const p=sc.call;c.call={bg:IMG+'fac-bg-'+String(sc.bg+1).padStart(2,'0')+'.webp',closed:IMG+SLUG[p]+'-facetime-stangd.webp',open:IMG+SLUG[p]+'-facetime-oppen.webp'};
+  c.actors.caller={call:true,anchor:81};c.names.caller=N[p].toUpperCase()+' (FACETIME)';
+ }else if(sc.type==='gala'){
+  c.bg=IMG+'bg-gala.webp';c.tag=["● Ballon d'Baby "+sc.year,'Galan'];
+  for(const p of [0,1,2]){c.actors[p]=sprite(SLUG[p]+'-gala',{left:28,width:44,bottom:-14});c.actors[p].hidden=true;c.names[p]=N[p].toUpperCase();}
+ }
+ return c;
+}
+function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);if(a.listen)s.add(a.listen);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call){s.add(c.call.bg);s.add(c.call.closed);s.add(c.call.open);s.add(IMG+'ram-facetime.webp');}s.delete(null);return[...s];}
+function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=u;}))),new Promise(r=>setTimeout(r,5000))]);}
+
+// ---------- Uppspelning ----------
+const queue=[];let current=null;
+function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;const n=queue.shift();if(n)playScene(...n);});}
+window.bbPlayAiScene=playScene;
+function closeCurrent(){current?.close?.();}
+function duration(t){return Math.min(9500,Math.max(2600,1300+String(t||'').length*60));}
+
+async function run(sc,opts){
+ const cast=buildCast(sc);
+ await preload(imagesOf(cast));
+ const root=el('div','ai-scene',document.body);root.setAttribute('role','dialog');root.setAttribute('aria-label',cast.tag.join(' – '));
+ const stage=el('div','ai-stage',root);
+ const bg=el('img','ai-bg',stage);bg.src=cast.bg;bg.alt='';
+ const dim=el('div','ai-dim',stage);const spot=el('div','ai-spot',stage);
+ const nodes={};
+ for(const [key,a] of Object.entries(cast.actors)){
+  if(a.frame||a.call)continue;
+  const img=el('img','ai-actor'+(a.flip?' flip':''),stage);img.src=a.closed;img.alt='';
+  Object.assign(img.style,{left:a.left+'%',width:a.width+'%',bottom:a.bottom+'%',zIndex:6});
+  if(a.hidden)img.style.display='none';
+  nodes[key]=img;
+ }
+ if(cast.fg){const fg=el('img','ai-fg',stage);fg.src=cast.fg;fg.alt='';fg.style.zIndex=8;}
+ let call=null;
+ if(cast.call){call=el('div','ai-call',stage);const v=el('div','ai-call-video',call);const b=el('img','ai-call-bg',v);b.src=cast.call.bg;const f=el('img','ai-call-face',v);f.src=cast.call.closed;const fr=el('img','ai-call-frame',call);fr.src=IMG+'ram-facetime.webp';nodes.caller=f;}
+ const tag=el('div','ai-tag',stage);tag.innerHTML='<b></b><span></span>';tag.children[0].textContent=cast.tag[0];tag.children[1].textContent=cast.tag[1];
+ const bubble=el('div','ai-bubble',stage);
+ const reveal=el('div','ai-reveal',stage);
+ const controls=el('div','ai-controls',root);
+ const prog=el('span','ai-progress',controls);
+ const next=el('button','',controls);next.type='button';next.textContent='Nästa ▶';
+ const skip=el('button','ai-skip',controls);skip.type='button';skip.textContent='Hoppa över ✕';
+ let closed=false,wake=null,mouth=null;
+ const sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);wake=()=>{clearTimeout(t);r();};});
+ const close=()=>{if(closed)return;closed=true;clearInterval(mouth);wake?.();root.remove();document.removeEventListener('keydown',onKey);};
+ current&&(current.close=close);
+ const onKey=e=>{if(e.key==='Escape')doSkip();else if(e.key==='ArrowRight'||e.key===' ')wake?.();};
+ document.addEventListener('keydown',onKey);
+ next.onclick=()=>wake?.();
+ const doSkip=()=>{close();if(opts.eventId&&isAdmin())broadcastSkip(opts.eventId);};
+ skip.onclick=doSkip;
+ const speakable=sc.lines.filter(l=>l.who!==undefined).length;let spoken=0;
+ const setFrame=src=>{bg.src=src;};
+ const startMouth=(who,a)=>{
+  clearInterval(mouth);let open=false;
+  const set=o=>{if(a.frame)setFrame(o?cast.frames[who]:cast.frames.closed);else if(nodes[who])nodes[who].src=o?(a.open||cast.call?.open):(a.closed||cast.call?.closed);};
+  if(a.call){const f=nodes.caller;mouth=setInterval(()=>{open=!open&&Math.random()>.15;f.src=open?cast.call.open:cast.call.closed;},140+Math.random()*40);return;}
+  mouth=setInterval(()=>{open=!open&&Math.random()>.15;set(open);},140+Math.random()*40);
+  return set;
+ };
+ const stopMouth=(who,a)=>{clearInterval(mouth);if(!a)return;if(a.frame)setFrame(cast.frames.closed);else if(a.call)nodes.caller.src=cast.call.closed;else if(nodes[who])nodes[who].src=a.closed;};
+ const placeBubble=(a,kind)=>{
+  const w=44;let left=Math.max(1.5,Math.min(54.5,a.anchor-w/2));
+  if(call&&call.classList.contains('show')&&kind!=='call')left=Math.min(left,20);
+  if(kind==='call')left=19.5;
+  bubble.style.left=left+'%';bubble.style.setProperty('--tail',Math.max(8,Math.min(92,(a.anchor-left)/w*100))+'%');
+ };
+ for(const ln of sc.lines){
+  if(closed)break;
+  if(ln.type==='call'){call?.classList.add('show');await sleep(1300);continue;}
+  if(ln.type==='hangup'){call?.classList.remove('show');await sleep(700);continue;}
+  if(ln.type==='clear'){reveal.classList.remove('show');dim.classList.remove('on');spot.classList.remove('on');for(const p of [0,1,2])if(nodes[p])nodes[p].style.display='none';await sleep(500);continue;}
+  if(ln.type==='reveal'){
+   bubble.classList.remove('show');dim.classList.add('on');
+   reveal.innerHTML='';const t=el('span','',reveal);t.textContent=ln.title;const d=el('span','ai-drum',reveal);d.textContent='🥁 ▪ ▪ ▪';
+   reveal.classList.add('show');await sleep(2800);if(closed)break;
+   d.remove();const w=el('span','ai-winner',reveal);w.textContent=ln.winners.map(i=>N[i]).join(' & ')+(ln.winners.length>1?' (delat pris)':'');
+   const sub=el('span','',reveal);sub.style.cssText='display:block;font-size:.55em;color:#cfe3ff;margin-top:.3em';sub.textContent=ln.value+' '+(ln.unit==='röda kort'&&ln.value===1?'rött kort':ln.unit);
+   dim.classList.remove('on');spot.classList.add('on');
+   const n=ln.winners.length,width=n===1?44:n===2?36:30,lefts=n===1?[28]:n===2?[12,52]:[3,35,67];
+   ln.winners.forEach((p,k)=>{const img=nodes[p];Object.assign(img.style,{display:'block',left:lefts[k]+'%',width:width+'%',bottom:(n===1?-14:-10)+'%'});cast.actors[p].anchor=lefts[k]+width/2;});
+   await sleep(2600);reveal.classList.remove('show');await sleep(300);continue;
+  }
+  const who=ln.who;const a=cast.actors[who];if(!a){continue;}
+  spoken++;prog.textContent=spoken+' / '+speakable;
+  if(sc.type==='interview'&&nodes.olof)nodes.olof.src=who==='olof'?cast.actors.olof.closed:cast.actors.olof.listen;
+  const pl=typeof who==='number'||who==='player'||who==='caller';
+  bubble.className='ai-bubble'+(who==='caller'?' call':pl?' player':'');
+  bubble.innerHTML='<small></small><span></span>';bubble.children[0].textContent=cast.names[who]||'';bubble.children[1].textContent=ln.text.charAt(0).toUpperCase()+ln.text.slice(1);
+  placeBubble(a,who==='caller'?'call':'');
+  void bubble.offsetWidth;bubble.classList.add('show');
+  startMouth(who,a);
+  await sleep(duration(ln.text));
+  stopMouth(who,a);bubble.classList.remove('show');
+  await sleep(260);
+ }
+ if(!closed){prog.textContent='Slut';await sleep(900);}
+ close();
+}
+
+// ---------- Delning till alla skärmar ----------
+function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.push({at:Date.now(),type:sc.type,player:sc.player??null,call:sc.call??null,live:!!sc.live,phase:sc.phase||null,lines:sc.lines.filter(l=>l.who!==undefined).map(l=>[String(l.who),l.text])});}catch{}}
+// Steg 2: Claude skriver om mallens repliker live (server-funktionen /api/ai-scene).
+// Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
+const LIVE_TIMEOUT=35000;
+let liveWarned=false,lastLiveReason='';
+async function liveLines(sc,facts){
+ const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return null;
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),LIVE_TIMEOUT);
+ try{
+  const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({scene:sc,facts})});
+  let r=await post(tok);
+  if(r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
+  if(!r.ok){let t='';try{t=(await r.text()).slice(0,160)}catch{}lastLiveReason='HTTP '+r.status+(t?' '+t:'');return null;}
+  const d=await r.json();lastLiveReason=d.lines?'':((d.reason||'okänt')+(d.detail?': '+d.detail:''));
+  if(!d.lines&&(d.reason==='credits'||d.reason==='key')&&!liveWarned){liveWarned=true;console.warn('AI-scener: Claude svarar inte ('+d.reason+'), mallen används.');notify(d.reason==='credits'?'AI-repliker: krediterna är slut. Fyll på under Billing i Claude Console. Mallen används så länge.':'AI-repliker: API-nyckeln fungerar inte. Mallen används så länge.')}
+  return Array.isArray(d.lines)&&d.lines.length===sc.lines.length?d.lines.map(addressee):null;
+ }catch(e){lastLiveReason=e?.name==='AbortError'?'timeout':'nätverk';console.warn('AI-scener: live-repliker misslyckades, mallen används.',e?.name||e);return null;}
+ finally{clearTimeout(timer);}
+}
+// Kukkasslans frågor ska alltid börja med namnet på den som får frågan.
+function addressee(l){if(!l||l.who!=='kukkasslan'||!Number.isInteger(l.to)||typeof l.text!=='string')return l;const n=N[l.to];if(l.text.trim().startsWith(n))return l;const t=l.text.trim();return{...l,text:n+', '+(/^(Isak|Jonatan|August|Olof|Bojan|Pixel)\b/.test(t)?t:t[0].toLowerCase()+t.slice(1))};}
+function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.textContent=text;b.style.userSelect='text';setTimeout(()=>b.remove(),20000);}
+async function previewScene(sc){
+ // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
+ const facts=sc.facts;delete sc.facts;
+ if(facts&&isAdmin()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;else notify('Claude svarade inte ('+(lastLiveReason||'ingen inloggning')+'), så du ser mallreplikerna.');}finally{done();}}
+ playScene(sc);
+}
+function loadingCard(sc){
+ const box=el('div','ai-loading',document.body);
+ const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…"}[sc.type]||'…';
+ box.textContent=t;return()=>box.remove();
+}
+async function broadcast(sc){
+ const facts=sc.facts;delete sc.facts;
+ if(!isAdmin()){playScene(sc);return;}
+ if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}}finally{done();}}
+ delete sc.noLive;
+ const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
+ logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{eventId:ev.id});
+}
+function broadcastSkip(sceneEventId){const ev={id:Date.now()+'-aiskip-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiSceneSkip',target:sceneEventId};state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();}
+
+// ---------- Scenbyggare ----------
+const allMatches=e=>(e?.tournaments||[]).flatMap(t=>t.matches||[]);
+// Faktaunderlag till Claude: bara riktig statistik från sidan.
+const fmtS=s=>s.map((v,i)=>`${N[i]} ${v[0]||0} mål, ${v[1]||0} assist${v[2]?', '+v[2]+' rött':''}`).join('; ');
+function fmtLinks(matches){const K=L.linkCounts(matches);const out=[];for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(K[a][b])out.push(`${N[a]}→${N[b]} ${K[a][b]}`);return out.length?'Assist (från→till): '+out.join(', '):'Inga registrerade assist mellan spelarna.';}
+function fmtMatch(m){const our=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0),opp=m.oppGoals??0;
+ const seq=(m.goalLog||[]).map((g,k)=>Number.isInteger(g)?N[g]+(Number.isInteger(m.assistLog?.[k])&&m.assistLog[k]!==g?' (assist '+N[m.assistLog[k]]+')':''):null).filter(Boolean);
+ return `${m.phase||'Match'}${m.opponent?' mot '+m.opponent:''}: ${our}–${opp}${m.finished?(our>opp?' vinst':our<opp?' förlust':' oavgjort'):' (pågår/ej spelad)'}. ${fmtS(m.s||[])}.${seq.length?' Målordning: '+seq.join(', ')+'.':''}`;}
+function fmtSum(label,matches){const x=L.sum(matches);return `${label}: ${x.played} spelade matcher, ${x.w} V / ${x.d} O / ${x.l} F, målskillnad ${x.our}–${x.opp}. ${fmtS(x.s)}. ${fmtLinks(matches)}`;}
+function careerTotals(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
+ try{for(const [hi,h] of HIST.entries()){n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
+ for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
+ return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
+function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
+function factsFor(kind,{m,t,e,extra}={}){
+ const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
+ if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
+ if(t)out.push(tourText(t));
+ if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
+ out.push(careerTotals());
+ if(extra)out.push(extra);
+ return out.join('\n\n');
+}
+function makeInterview(m,e){
+ const s=m.s.map(v=>(v[0]||0)+(v[1]||0));const best=Math.max(...s);const p=rnd([0,1,2].filter(i=>s[i]===best));
+ const ev=L.sum(allMatches(e)).s;
+ return{type:'interview',player:p,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:`Matchens lirare (flest poäng): ${N[p]}.`})};
+}
+function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`})};}
+function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än. Analysera vägen hit och vem som kan avgöra.'})};}
+function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
+function yearTotals(year){
+ const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
+ try{for(const [hi,h] of HIST.entries()){if(!h[0].startsWith(year))continue;n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
+ for(const e of state.evenings||[]){if(!String(e.date).startsWith(year))continue;n++;for(const t of e.tournaments||[])for(const m of t.matches||[])m.s.forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
+ return n?s:null;
+}
+function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:`Ballon d'Baby ${year}. Årets totala statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.\n'+careerTotals()};}
+window.bbAiYearAwards=year=>{const s=yearTotals(String(year));return s?{s,awards:L.galaAwards(s)}:null;};
+
+// ---------- Krokar i befintliga funktioner ----------
+function hook(name,after){const orig=window[name];if(typeof orig!=='function'){console.warn('AI-scener: saknar '+name);return;}window[name]=function(...args){const before=after.before?after.before.apply(this,args):undefined;const r=orig.apply(this,args);const done=v=>{try{after(before,v,args)}catch(e){console.error('AI-scener:',e)}return v;};return r&&typeof r.then==='function'?r.then(done):done(r);};}
+function install(){
+ // Presskonferens (sextondels- till semifinal) eller studio (final) när matchen skapas.
+ hook('createMatch',Object.assign(function(){if(!isAdmin())return;const m=activeM(),t=activeT(),e=activeE();if(!m)return;
+  if(PLAYOFF.includes(m.phase))broadcast(makePress(m,t,e));else if(m.phase==='Final')broadcast(makeStudio(t));},{}));
+ // Olof Pund efter var 3:e avslutade match under kvällen.
+ hook('saveMatch',Object.assign(function(before){if(!isAdmin()||!before)return;const e=activeE();const m=allMatches(e).find(x=>x.id===before.id);if(!m?.finished)return;
+  const n=allMatches(e).filter(x=>x.finished).length;if(n>0&&n%3===0)broadcast(makeInterview(m,e));},{before(){const m=activeM();return m&&!m.finished?{id:m.id}:null;}}));
+ // Podden när en turnering avslutas första gången.
+ hook('saveTournamentResult',Object.assign(function(before,_r,args){if(!isAdmin()||!before)return;const t=state.evenings.find(x=>x.id===args[0])?.tournaments.find(x=>x.id===args[1]);if(t?.closed)broadcast(makePodcast(t));},{before(eid,tid){const t=state.evenings.find(x=>x.id===eid)?.tournaments.find(x=>x.id===tid);return t&&!t.closed?true:null;}}));
+ // Galan vid årets första spelkväll (gäller föregående år).
+ hook('createEvening',Object.assign(function(before){if(!isAdmin())return;const e=activeE();if(!e||e.id===before?.prev)return;const y=String(e.date).slice(0,4);
+  if((state.evenings||[]).some(x=>x.id!==e.id&&String(x.date).startsWith(y)))return;const prev=String(Number(y)-1);
+  state.aiGalaShown=state.aiGalaShown||{};if(state.aiGalaShown[prev])return;const g=makeGala(prev);if(!g)return;state.aiGalaShown[prev]=Date.now();broadcast(g);},{before(){return{prev:state.activeEvening};}}));
+ // Mottagande skärmar: scener, hoppa-över och ramsor.
+ const show=window.showLiveEvent;
+ window.showLiveEvent=function(ev){
+  if(ev?.kind==='aiScene'&&ev.scene){if(current?.id!==ev.id)playScene(ev.scene,{eventId:ev.id});return;}
+  if(ev?.kind==='aiSceneSkip'){if(current?.id===ev.target)closeCurrent();else{const k=queue.findIndex(q=>q[1].eventId===ev.target);if(k>=0)queue.splice(k,1);}return;}
+  const r=show.apply(this,arguments);
+  if(ev?.kind==='goal')maybeChant(ev);
+  return r;
+ };
+ // Priser: Ballon d'Baby-arkiv.
+ hook('renderAwards',function(){const body=document.getElementById('sideBody');if(!body)return;const box=el('div','history-card',body);const h=el('h2','',box);h.textContent="🏆 Ballon d'Baby";const b=el('button','btn gold',box);b.textContent="Till Ballon d'Baby-galan ▶";b.onclick=()=>go('gala');});
+ // Egen sida för galan (ersätter menyknappen Turneringar, som för besökare bara visade Historik).
+ const origGo=window.go;
+ window.go=function(view){if(view!=='gala')return origGo.apply(this,arguments);origGo.call(this,'awards');const t=document.getElementById('sideTitle');if(t)t.textContent="🏆 BALLON D'BABY";const body=document.getElementById('sideBody');if(body){body.innerHTML='';body.appendChild(galaSection());}};
+ // Utan Turneringar-knappen: Ny match öppnar turneringsrutan när förra turneringen är avslutad.
+ const origNew=window.newMatch;
+ if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
+ swapNavButton();
+ hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body)body.appendChild(testSection());});
+ addMegaphone();
+}
+
+// ---------- Ramsor ----------
+function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function maybeChant(ev){
+ const h=hash(ev.id);if(h%100>=25)return; // samma utfall på alla skärmar
+ setTimeout(()=>showChant(ev.player,ev.assister,h>>>8),2600);
+}
+function showChant(p,assister,h){
+ document.querySelector('.ai-chant')?.remove();
+ const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[p]);
+ const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chant(p,assister,h)+' ♪';
+ setTimeout(()=>box.remove(),6800);
+}
+
+// ---------- Megafonen ----------
+const MEGA_SVG='<svg viewBox="0 0 36 28" aria-hidden="true"><g class="ai-mega-body"><rect x="16" y="5" width="2" height="1" fill="#10151f"/><rect x="25" y="5" width="1" height="1" fill="#10151f"/><rect x="8" y="9" width="2" height="1" fill="#10151f"/><rect x="25" y="9" width="1" height="1" fill="#10151f"/><rect x="9" y="24" width="1" height="1" fill="#10151f"/><rect x="13" y="24" width="1" height="1" fill="#10151f"/><rect x="20" y="24" width="2" height="1" fill="#10151f"/><rect x="25" y="24" width="1" height="1" fill="#10151f"/><rect x="10" y="25" width="3" height="1" fill="#10151f"/><rect x="22" y="25" width="1" height="1" fill="#10151f"/><rect x="25" y="25" width="1" height="1" fill="#10151f"/><rect x="14" y="6" width="2" height="1" fill="#10151f"/><rect x="25" y="6" width="1" height="1" fill="#10151f"/><rect x="3" y="17" width="5" height="1" fill="#10151f"/><rect x="25" y="17" width="1" height="1" fill="#10151f"/><rect x="10" y="8" width="2" height="1" fill="#10151f"/><rect x="25" y="8" width="1" height="1" fill="#10151f"/><rect x="12" y="7" width="2" height="1" fill="#10151f"/><rect x="25" y="7" width="1" height="1" fill="#10151f"/><rect x="9" y="23" width="1" height="1" fill="#10151f"/><rect x="13" y="23" width="1" height="1" fill="#10151f"/><rect x="18" y="23" width="2" height="1" fill="#10151f"/><rect x="25" y="23" width="1" height="1" fill="#10151f"/><rect x="3" y="10" width="5" height="1" fill="#10151f"/><rect x="25" y="10" width="1" height="1" fill="#10151f"/><rect x="9" y="21" width="1" height="1" fill="#10151f"/><rect x="13" y="21" width="3" height="1" fill="#10151f"/><rect x="25" y="21" width="1" height="1" fill="#10151f"/><rect x="8" y="18" width="2" height="1" fill="#10151f"/><rect x="25" y="18" width="1" height="1" fill="#10151f"/><rect x="22" y="26" width="1" height="1" fill="#10151f"/><rect x="25" y="26" width="1" height="1" fill="#10151f"/><rect x="23" y="27" width="2" height="1" fill="#10151f"/><rect x="2" y="14" width="1" height="1" fill="#10151f"/><rect x="25" y="14" width="1" height="1" fill="#10151f"/><rect x="22" y="1" width="1" height="1" fill="#10151f"/><rect x="25" y="1" width="1" height="1" fill="#10151f"/><rect x="23" y="0" width="2" height="1" fill="#10151f"/><rect x="2" y="16" width="1" height="1" fill="#10151f"/><rect x="25" y="16" width="1" height="1" fill="#10151f"/><rect x="18" y="4" width="2" height="1" fill="#10151f"/><rect x="25" y="4" width="1" height="1" fill="#10151f"/><rect x="2" y="11" width="1" height="1" fill="#10151f"/><rect x="25" y="11" width="1" height="1" fill="#10151f"/><rect x="9" y="19" width="1" height="1" fill="#10151f"/><rect x="25" y="19" width="1" height="1" fill="#10151f"/><rect x="2" y="13" width="1" height="1" fill="#10151f"/><rect x="25" y="13" width="1" height="1" fill="#10151f"/><rect x="2" y="15" width="1" height="1" fill="#10151f"/><rect x="25" y="15" width="1" height="1" fill="#10151f"/><rect x="22" y="2" width="1" height="1" fill="#10151f"/><rect x="25" y="2" width="1" height="1" fill="#10151f"/><rect x="9" y="22" width="1" height="1" fill="#10151f"/><rect x="13" y="22" width="1" height="1" fill="#10151f"/><rect x="16" y="22" width="2" height="1" fill="#10151f"/><rect x="25" y="22" width="1" height="1" fill="#10151f"/><rect x="2" y="12" width="1" height="1" fill="#10151f"/><rect x="25" y="12" width="1" height="1" fill="#10151f"/><rect x="9" y="20" width="1" height="1" fill="#10151f"/><rect x="13" y="20" width="1" height="1" fill="#10151f"/><rect x="25" y="20" width="1" height="1" fill="#10151f"/><rect x="20" y="3" width="2" height="1" fill="#10151f"/><rect x="25" y="3" width="1" height="1" fill="#10151f"/><rect x="3" y="11" width="4" height="1" fill="#8a93a3"/><rect x="7" y="11" width="3" height="1" fill="#ff8166"/><rect x="10" y="11" width="3" height="1" fill="#e8332b"/><rect x="13" y="11" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="11" width="8" height="1" fill="#e8332b"/><rect x="23" y="11" width="1" height="1" fill="#d9dde3"/><rect x="24" y="11" width="1" height="1" fill="#ffffff"/><rect x="3" y="12" width="4" height="1" fill="#4b5260"/><rect x="7" y="12" width="1" height="1" fill="#ff8166"/><rect x="8" y="12" width="5" height="1" fill="#e8332b"/><rect x="13" y="12" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="12" width="8" height="1" fill="#e8332b"/><rect x="23" y="12" width="1" height="1" fill="#d9dde3"/><rect x="24" y="12" width="1" height="1" fill="#ffffff"/><rect x="3" y="13" width="4" height="1" fill="#4b5260"/><rect x="7" y="13" width="6" height="1" fill="#e8332b"/><rect x="13" y="13" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="13" width="8" height="1" fill="#e8332b"/><rect x="23" y="13" width="1" height="1" fill="#d9dde3"/><rect x="24" y="13" width="1" height="1" fill="#ffffff"/><rect x="3" y="14" width="4" height="1" fill="#4b5260"/><rect x="7" y="14" width="6" height="1" fill="#e8332b"/><rect x="13" y="14" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="14" width="8" height="1" fill="#e8332b"/><rect x="23" y="14" width="1" height="1" fill="#d9dde3"/><rect x="24" y="14" width="1" height="1" fill="#c3c8d0"/><rect x="3" y="15" width="4" height="1" fill="#4b5260"/><rect x="7" y="15" width="1" height="1" fill="#a3161a"/><rect x="8" y="15" width="5" height="1" fill="#e8332b"/><rect x="13" y="15" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="15" width="8" height="1" fill="#e8332b"/><rect x="23" y="15" width="1" height="1" fill="#d9dde3"/><rect x="24" y="15" width="1" height="1" fill="#c3c8d0"/><rect x="3" y="16" width="4" height="1" fill="#4b5260"/><rect x="7" y="16" width="3" height="1" fill="#a3161a"/><rect x="10" y="16" width="3" height="1" fill="#e8332b"/><rect x="13" y="16" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="16" width="8" height="1" fill="#e8332b"/><rect x="23" y="16" width="1" height="1" fill="#d9dde3"/><rect x="24" y="16" width="1" height="1" fill="#c3c8d0"/><rect x="8" y="10" width="4" height="1" fill="#ff8166"/><rect x="12" y="10" width="1" height="1" fill="#e8332b"/><rect x="13" y="10" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="10" width="8" height="1" fill="#e8332b"/><rect x="23" y="10" width="1" height="1" fill="#d9dde3"/><rect x="24" y="10" width="1" height="1" fill="#ffffff"/><rect x="8" y="17" width="2" height="1" fill="#a3161a"/><rect x="10" y="17" width="1" height="1" fill="#4b5260"/><rect x="11" y="17" width="2" height="1" fill="#2b2f38"/><rect x="13" y="17" width="2" height="1" fill="#f6f6f6"/><rect x="15" y="17" width="8" height="1" fill="#e8332b"/><rect x="23" y="17" width="1" height="1" fill="#d9dde3"/><rect x="24" y="17" width="1" height="1" fill="#c3c8d0"/><rect x="10" y="9" width="3" height="1" fill="#ff8166"/><rect x="13" y="9" width="1" height="1" fill="#ffffff"/><rect x="14" y="9" width="1" height="1" fill="#f6f6f6"/><rect x="15" y="9" width="8" height="1" fill="#e8332b"/><rect x="23" y="9" width="1" height="1" fill="#d9dde3"/><rect x="24" y="9" width="1" height="1" fill="#ffffff"/><rect x="10" y="18" width="1" height="1" fill="#4b5260"/><rect x="11" y="18" width="2" height="1" fill="#2b2f38"/><rect x="13" y="18" width="1" height="1" fill="#ffd93d"/><rect x="14" y="18" width="1" height="1" fill="#f6f6f6"/><rect x="15" y="18" width="8" height="1" fill="#e8332b"/><rect x="23" y="18" width="1" height="1" fill="#d9dde3"/><rect x="24" y="18" width="1" height="1" fill="#c3c8d0"/><rect x="12" y="8" width="1" height="1" fill="#ff8166"/><rect x="13" y="8" width="2" height="1" fill="#ffffff"/><rect x="15" y="8" width="1" height="1" fill="#ff8166"/><rect x="16" y="8" width="7" height="1" fill="#e8332b"/><rect x="23" y="8" width="1" height="1" fill="#d9dde3"/><rect x="24" y="8" width="1" height="1" fill="#ffffff"/><rect x="10" y="19" width="1" height="1" fill="#4b5260"/><rect x="11" y="19" width="2" height="1" fill="#2b2f38"/><rect x="13" y="19" width="1" height="1" fill="#ffd93d"/><rect x="14" y="19" width="1" height="1" fill="#f6f6f6"/><rect x="15" y="19" width="1" height="1" fill="#a3161a"/><rect x="16" y="19" width="7" height="1" fill="#e8332b"/><rect x="23" y="19" width="1" height="1" fill="#d9dde3"/><rect x="24" y="19" width="1" height="1" fill="#c3c8d0"/><rect x="14" y="7" width="1" height="1" fill="#ffffff"/><rect x="15" y="7" width="3" height="1" fill="#ff8166"/><rect x="18" y="7" width="5" height="1" fill="#e8332b"/><rect x="23" y="7" width="1" height="1" fill="#d9dde3"/><rect x="24" y="7" width="1" height="1" fill="#ffffff"/><rect x="10" y="20" width="1" height="1" fill="#4b5260"/><rect x="11" y="20" width="2" height="1" fill="#2b2f38"/><rect x="14" y="20" width="1" height="1" fill="#f6f6f6"/><rect x="15" y="20" width="3" height="1" fill="#a3161a"/><rect x="18" y="20" width="5" height="1" fill="#e8332b"/><rect x="23" y="20" width="1" height="1" fill="#d9dde3"/><rect x="24" y="20" width="1" height="1" fill="#c3c8d0"/><rect x="16" y="6" width="4" height="1" fill="#ff8166"/><rect x="20" y="6" width="3" height="1" fill="#e8332b"/><rect x="23" y="6" width="1" height="1" fill="#d9dde3"/><rect x="24" y="6" width="1" height="1" fill="#ffffff"/><rect x="10" y="21" width="1" height="1" fill="#4b5260"/><rect x="11" y="21" width="2" height="1" fill="#2b2f38"/><rect x="16" y="21" width="4" height="1" fill="#a3161a"/><rect x="20" y="21" width="3" height="1" fill="#e8332b"/><rect x="23" y="21" width="1" height="1" fill="#d9dde3"/><rect x="24" y="21" width="1" height="1" fill="#c3c8d0"/><rect x="18" y="5" width="4" height="1" fill="#ff8166"/><rect x="22" y="5" width="1" height="1" fill="#e8332b"/><rect x="23" y="5" width="1" height="1" fill="#d9dde3"/><rect x="24" y="5" width="1" height="1" fill="#ffffff"/><rect x="10" y="22" width="1" height="1" fill="#4b5260"/><rect x="11" y="22" width="2" height="1" fill="#2b2f38"/><rect x="18" y="22" width="4" height="1" fill="#a3161a"/><rect x="22" y="22" width="1" height="1" fill="#e8332b"/><rect x="23" y="22" width="1" height="1" fill="#d9dde3"/><rect x="24" y="22" width="1" height="1" fill="#c3c8d0"/><rect x="20" y="4" width="3" height="1" fill="#ff8166"/><rect x="23" y="4" width="1" height="1" fill="#d9dde3"/><rect x="24" y="4" width="1" height="1" fill="#ffffff"/><rect x="10" y="23" width="1" height="1" fill="#4b5260"/><rect x="11" y="23" width="2" height="1" fill="#2b2f38"/><rect x="20" y="23" width="3" height="1" fill="#a3161a"/><rect x="23" y="23" width="1" height="1" fill="#d9dde3"/><rect x="24" y="23" width="1" height="1" fill="#c3c8d0"/><rect x="22" y="3" width="1" height="1" fill="#ff8166"/><rect x="23" y="3" width="1" height="1" fill="#d9dde3"/><rect x="24" y="3" width="1" height="1" fill="#ffffff"/><rect x="10" y="24" width="1" height="1" fill="#4b5260"/><rect x="11" y="24" width="2" height="1" fill="#2b2f38"/><rect x="22" y="24" width="1" height="1" fill="#a3161a"/><rect x="23" y="24" width="1" height="1" fill="#d9dde3"/><rect x="24" y="24" width="1" height="1" fill="#c3c8d0"/><rect x="23" y="1" width="1" height="1" fill="#d9dde3"/><rect x="24" y="1" width="1" height="1" fill="#ffffff"/><rect x="23" y="2" width="1" height="1" fill="#d9dde3"/><rect x="24" y="2" width="1" height="1" fill="#ffffff"/><rect x="23" y="25" width="1" height="1" fill="#d9dde3"/><rect x="24" y="25" width="1" height="1" fill="#c3c8d0"/><rect x="23" y="26" width="1" height="1" fill="#d9dde3"/><rect x="24" y="26" width="1" height="1" fill="#c3c8d0"/></g><g class="ai-wave"><rect x="27" y="12" width="2" height="1" fill="#ffd93d"/><rect x="31" y="12" width="1" height="1" fill="#ffd93d"/><rect x="34" y="12" width="1" height="1" fill="#ff8a1f"/><rect x="27" y="16" width="2" height="1" fill="#ffd93d"/><rect x="31" y="16" width="1" height="1" fill="#ffd93d"/><rect x="34" y="16" width="1" height="1" fill="#ff8a1f"/><rect x="28" y="15" width="1" height="1" fill="#ffd93d"/><rect x="31" y="15" width="1" height="1" fill="#ffd93d"/><rect x="34" y="15" width="1" height="1" fill="#ff8a1f"/><rect x="27" y="11" width="1" height="1" fill="#ffd93d"/><rect x="30" y="11" width="2" height="1" fill="#ffd93d"/><rect x="34" y="11" width="1" height="1" fill="#ff8a1f"/><rect x="28" y="14" width="1" height="1" fill="#ffd93d"/><rect x="31" y="14" width="1" height="1" fill="#ffd93d"/><rect x="34" y="14" width="1" height="1" fill="#ff8a1f"/><rect x="27" y="17" width="1" height="1" fill="#ffd93d"/><rect x="30" y="17" width="2" height="1" fill="#ffd93d"/><rect x="34" y="17" width="1" height="1" fill="#ff8a1f"/><rect x="28" y="13" width="1" height="1" fill="#ffd93d"/><rect x="31" y="13" width="1" height="1" fill="#ffd93d"/><rect x="34" y="13" width="1" height="1" fill="#ff8a1f"/><rect x="30" y="18" width="1" height="1" fill="#ffd93d"/><rect x="33" y="18" width="2" height="1" fill="#ff8a1f"/><rect x="28" y="8" width="2" height="1" fill="#ffd93d"/><rect x="32" y="8" width="2" height="1" fill="#ff8a1f"/><rect x="29" y="19" width="2" height="1" fill="#ffd93d"/><rect x="33" y="19" width="1" height="1" fill="#ff8a1f"/><rect x="28" y="20" width="2" height="1" fill="#ffd93d"/><rect x="32" y="20" width="2" height="1" fill="#ff8a1f"/><rect x="29" y="9" width="2" height="1" fill="#ffd93d"/><rect x="33" y="9" width="1" height="1" fill="#ff8a1f"/><rect x="30" y="10" width="1" height="1" fill="#ffd93d"/><rect x="33" y="10" width="2" height="1" fill="#ff8a1f"/><rect x="31" y="6" width="2" height="1" fill="#ff8a1f"/><rect x="32" y="21" width="1" height="1" fill="#ff8a1f"/><rect x="31" y="22" width="2" height="1" fill="#ff8a1f"/><rect x="30" y="5" width="2" height="1" fill="#ff8a1f"/><rect x="30" y="23" width="2" height="1" fill="#ff8a1f"/><rect x="32" y="7" width="1" height="1" fill="#ff8a1f"/></g><g class="ai-x"><rect x="26" y="9" width="2" height="2" fill="#ff3b3b"/><rect x="32" y="9" width="2" height="2" fill="#ff3b3b"/><rect x="27" y="10" width="2" height="2" fill="#ff3b3b"/><rect x="31" y="10" width="2" height="2" fill="#ff3b3b"/><rect x="28" y="11" width="2" height="2" fill="#ff3b3b"/><rect x="30" y="11" width="2" height="2" fill="#ff3b3b"/><rect x="29" y="12" width="2" height="2" fill="#ff3b3b"/><rect x="29" y="12" width="2" height="2" fill="#ff3b3b"/><rect x="30" y="13" width="2" height="2" fill="#ff3b3b"/><rect x="28" y="13" width="2" height="2" fill="#ff3b3b"/><rect x="31" y="14" width="2" height="2" fill="#ff3b3b"/><rect x="27" y="14" width="2" height="2" fill="#ff3b3b"/><rect x="32" y="15" width="2" height="2" fill="#ff3b3b"/><rect x="26" y="15" width="2" height="2" fill="#ff3b3b"/></g></svg>';
+function addMegaphone(tries=0){
+ const bar=document.querySelector('.v8-utility-bar');
+ if(!bar){if(tries<40)setTimeout(()=>addMegaphone(tries+1),250);return;}
+ if(bar.querySelector('.ai-mega'))return;
+ const b=el('button','ai-mega',bar);b.type='button';
+ const paint=()=>{const m=window.bbVoicesMuted();b.classList.toggle('muted',m);b.innerHTML='<span class="ai-mega-cap">'+(m?'RÖSTER<br>AV':'RÖSTER<br>PÅ')+'</span>'+MEGA_SVG;b.setAttribute('aria-label',m?'Röster och ramsor av':'Röster och ramsor på');b.title=m?'Röster och ramsor är avstängda. Klicka för att slå på.':'Klicka för att stänga av alla röster och ramsor.';b.setAttribute('aria-pressed',String(m));};
+ b.onclick=()=>{localStorage.setItem(MUTE_KEY,window.bbVoicesMuted()?'0':'1');paint();window.dispatchEvent(new CustomEvent('bb-mute-change',{detail:{muted:window.bbVoicesMuted()}}));};
+ paint();
+}
+
+// ---------- Priser: galan ----------
+function swapNavButton(tries=0){
+ const b=[...document.querySelectorAll('.arcade-nav button')].find(x=>x.textContent.trim()==='Turneringar');
+ if(!b){if(tries<40)setTimeout(()=>swapNavButton(tries+1),250);return;}
+ b.textContent="Ballon d'Baby";b.onclick=()=>go('gala');
+}
+function galaSection(){
+ const box=el('div','history-card');const h=el('h2','',box);h.textContent="🏆 Ballon d'Baby – årets gala";
+ const p=el('p','muted',box);p.textContent='Galan spelas upp när årets första spelkväll startar och gäller året innan. Delade priser vid lika.';
+ const now=new Date().getFullYear();const years=[];for(let y=now;y>=2025;y--)if(yearTotals(String(y)))years.push(y);
+ for(const y of years){
+  const a=window.bbAiYearAwards(y);if(!a)continue;
+  const card=el('div','ai-gala-card',box);const t=el('h4','',card);t.textContent=y+(y>=now?' (pågår, galan i januari)':'');
+  for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
+  const tb=el('table','table',card);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
+  [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
+  if(y<now||isAdmin()){const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>{const g=makeGala(y);if(g)playScene(g);};}
+ }
+ if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
+ return box;
+}
+
+// ---------- Inställningar: förhandsvisa (bara på den här skärmen) ----------
+function demoMatch(){
+ const e=(state.evenings||[]).find(x=>allMatches(x).some(m=>m.finished));
+ const m=e&&[...allMatches(e)].reverse().find(x=>x.finished);
+ if(m)return{e,m,t:e.tournaments.find(t=>t.matches.includes(m))};
+ const fm={id:'demo',phase:'Gruppspel',opponent:'Real Madrid',oppGoals:2,finished:true,s:[[2,1,0],[1,0,0],[1,2,0]],goalLog:[0,2,0,1],assistLog:[2,0,2,null]};
+ const t={type:'CL',team:'Napoli',outcome:'winner',won:true,matches:[fm,{...fm,id:'demo2',oppGoals:1,s:[[1,0,0],[2,1,0],[0,1,0]],goalLog:[1,0,1],assistLog:[2,1,null]}]};
+ return{e:{tournaments:[t]},m:fm,t};
+}
+function testSection(){
+ const box=el('div','history-card');const h=el('h2','',box);h.textContent='🎬 AI-karaktärerna (förhandsvisning)';
+ const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Röster kommer i steg 3.';
+ const lab=el('label','ai-live-toggle',box);const cb=el('input','',lab);cb.type='checkbox';cb.checked=localStorage.getItem('bb-ai-preview-live')!=='0';cb.onchange=()=>localStorage.setItem('bb-ai-preview-live',cb.checked?'1':'0');lab.appendChild(document.createTextNode(' Låt Claude skriva replikerna live'));
+ const g=el('div','ai-test-grid',box);
+ const btn=(label,f)=>{const b=el('button','btn',g);b.textContent=label;b.onclick=f;};
+ btn('🎤 Olof Pund-intervju',()=>{const d=demoMatch();previewScene(makeInterview(d.m,d.e));});
+ btn('🗞️ Presskonferens',()=>{const d=demoMatch();previewScene(makePress({phase:rnd(PLAYOFF)},d.t,d.e));});
+ btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
+ btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
+ btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)previewScene(s);});
+ btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
+ return box;
+}
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
+})();

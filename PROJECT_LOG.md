@@ -73,3 +73,39 @@ portraits.js: en grundbild och korta gester (2–5 s) var 10–90:e sekund, i eg
 - Återställa: ta bort raderna för `neon.css` och `ui-extras.js` i `index.html`.
 - Rättning samma dag: Historikens kort var för smala för tabellen på dator (Poäng/Rött hamnade utanför). Korten är nu minst 350 px. Kontrollerat i 21 skärmbredder, 320–1920 px, på fem undersidor.
 - Ny logga `logo-retro.webp` (pixelstil, spelarna framför en retrosol) på startsidan och i nyhetsarkivet. Gamla `logo.webp` ligger kvar.
+
+## 2026-12-20 – AI-karaktärerna, steg 1 (utan röst)
+Nya filer: `ai-scenes.js` (scenmotor + krokar), `ai-lines.js` (exempelrepliker med riktig statistik), `ai-scenes.css`, `ai/` (83 webp-bilder från Marlins ChatGPT-paket), `tests/ai-lines.test.js`.
+Ändrat: `index.html` (tre rader före breaking-news-bridge), `breaking-news-bridge.js` (tidningen väntar tills en scen är klar).
+- Olof Pund-intervju när var 3:e match under kvällen sparas (matchens lirare = flest poäng, lika = slump). 3 frågor + 3 svar.
+- Presskonferens när en match skapas med fas Sextondels-/Åttondels-/Kvarts-/Semifinal. Scen A/B/C slumpas, hela bilden byts när någon pratar.
+- Studion när en match skapas med fas Final: Pixel-Wenström + 2 slumpade experter.
+- Curva Babyboys när en turnering avslutas första gången: 3 av 5 värdar, FaceTime-samtal till slumpad spelare med en av 20 bakgrunder.
+- Ballon d'Baby-galan vid årets första spelkväll (gäller året innan, HIST + nya kvällar). Priser visar alla års vinnare och kan spela upp galan. Delat pris vid lika.
+- Ramsor som text vid 25 % av målen (samma utfall på alla skärmar, räknas fram ur händelsens id).
+- Megafonknappen i verktygsraden sparar `bb-ai-muted` i webbläsaren; `window.bbVoicesMuted()` och händelsen `bb-mute-change` används av rösterna i steg 3.
+- Scenerna skickas som `state.lastLiveEvent` (kind `aiScene`), så alla skärmar visar samma repliker. Hoppa över hos admin stänger scenen på alla skärmar (kind `aiSceneSkip`). De senaste 30 scenernas text sparas i `state.aiLog` (minne för steg 2).
+- Inställningar har förhandsvisningsknappar för varje scen (bara lokalt, sparas inte).
+- Utan röst: varje replik visas 2,6–9,5 s beroende på längd, munnen växlar stängd/öppen under tiden. Nästa-knapp och piltangent hoppar fram.
+Test: `node --test tests/*.test.js` (21 godkända). Hela kvällen simulerad i webbläsare med låtsasdatabas: gruppspel, sextondel (presskonf), kvartsfinal (presskonf + Olof efter match 3), final (studio), turneringsavslut (podd), ny kväll 2027 (gala 2026, bara en gång). Besökarskärm: scen + hoppa över via delad händelse. Mobil 390 px kontrollerad.
+Ej klart: AI-nyheterna "Från redaktionens AI" (behöver en ny kolumn i babyboys_news). Inte testat mot riktiga Supabase eller på Vercel.
+Stäng av: ta bort de tre ai-raderna i index.html.
+
+## 2026-12-20 – AI-nyheter "Från redaktionens AI"
+Databas (Marlins ok): ny kolumn `babyboys_news.source` ('redaktionen' som standard, eller 'ai'), se `sql/ai-news-source.sql`. 15 AI-nyheter inlagda, AVSTÄNGDA (is_active=false) tills koden är live.
+Bilderna ligger på sidan (`ai/news/*.webp`, gjorda av befintliga figurbilder, spelarnas utseende orört). `image_path` = `site:ai/news/<namn>.webp`; news-event, news-reveal och news-archive pekar då direkt på filen i stället för Storage.
+`source` skickas med till tidningen och arkivet, som visar märket 🤖 FRÅN REDAKTIONENS AI. Nyhetsredaktionen godtar `site:`-bilder och nollställer inte source vid redigering.
+Test: tidningen med AI-märke i webbläsare (låtsat arkivsvar), 21 enhetstester, syntaxkontroll av api/.
+
+## 2026-12-20 – Menyknapp Ballon d'Baby
+Marlins önskan: menyknappen Turneringar (visade bara Historik för besökare) heter nu Ballon d'Baby och öppnar en egen gala-sida med varje års pristagare och hela årsstatistiken (mål, assist, poäng, rött). Priser har en knapp dit. Admin startar ny turnering via Ny match när förra turneringen är avslutad (öppnar turneringsrutan direkt), samt som förut via Spelkväll.
+
+## 2026-12-20 – Placering
+Intervjun: spelarnas byster flyttade nedåt så att kroppen går ut i bildkanten (bottom -9 %, Olof -4 %). Studion: alla tre mindre (17 % bredd) och placerade i stolarna bakom bordet.
+
+## 2026-12-20 – AI-karaktärer steg 2: Claude skriver replikerna live
+- Ny server-funktion `api/ai-scene.js` (endast admin). Läser karaktärsprofiler från den privata tabellen `babyboys_ai_profiles` (RLS utan policies, bara service-nyckeln), minne från `state.aiLog` och senaste nyhetsrubrikerna, och låter `claude-opus-5-5` (effort low, strukturerad JSON, prompt caching, server-side fallbacks) skriva om mallens repliker i karaktär. Samma talare och ordning som mallen, så bilder/munrörelser fungerar som förut.
+- `ANTHROPIC_API_KEY` finns bara i Vercel. `package.json` lägger till `@anthropic-ai/sdk`, `vercel.json` ger funktionen 60 s.
+- Klienten (`ai-scenes.js`): admin hämtar live-repliker (max 35 s, laddningsruta) innan scenen sänds till alla skärmar; vid fel/timeout/slut på krediter används mallen. Förhandsvisningen i Inställningar har en ruta "Låt Claude skriva replikerna live" och sparar inget.
+
+- Förhandsversioner behöver egen `SUPABASE_SECRET_KEY` (Preview, alla grenar) i Vercel; den gamla var låst till en annan gren.

@@ -39,14 +39,16 @@ module.exports=async function handler(req,res){
   }));
   const news=claimed?.[0];
   if(!news)return respond(res,200,{news:null});
-  let imageUrl=null;
-  if(news.image_path){
+  const site=/^site:ai\/news\/[a-z0-9-]+\.webp$/.test(String(news.image_path||''))?'/'+news.image_path.slice(5):null;
+  let imageUrl=site,source='redaktionen';
+  try{source=(await read(await service('/rest/v1/babyboys_news?select=source&id=eq.'+news.news_id)))?.[0]?.source||source}catch(e){console.error('news-reveal source',e.message)}
+  if(news.image_path&&!site){
    const signed=await read(await service('/storage/v1/object/sign/babyboys-news/'+news.image_path,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})
    }));
    if(signed.signedURL)imageUrl=new URL('/storage/v1'+(signed.signedURL.startsWith('/')?'':'/')+signed.signedURL,BASE).toString();
   }
-  return respond(res,200,{news:{id:news.news_id,headline:news.headline,article:news.article,imageUrl}});
+  return respond(res,200,{news:{id:news.news_id,headline:news.headline,article:news.article,imageUrl,source}});
  }catch(error){
   console.error('news-reveal:',error.message);
   return respond(res,500,{error:'Nyheten kunde inte hämtas'});

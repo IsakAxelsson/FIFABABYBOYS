@@ -92,7 +92,7 @@ module.exports = async function handler(req, res) {
 
     const articles = await read(
       '/rest/v1/babyboys_news' +
-      '?select=id,headline,article,image_path' +
+      '?select=id,headline,article,image_path,source' +
       '&is_active=eq.true' + // avaktivera en artikel i Supabase för att dölja den utan att radera
       '&id=in.(' + ids.join(',') + ')'
     );
@@ -104,10 +104,12 @@ module.exports = async function handler(req, res) {
         const item = byId.get(row.news_id);
         if (!item) return null;
 
-        let imageUrl = null;
+        let imageUrl = /^site:ai\/news\/[a-z0-9-]+\.webp$/.test(String(item.image_path || ''))
+          ? '/' + item.image_path.slice(5)
+          : null;
 
         if (
-          item.image_path &&
+          item.image_path && !imageUrl &&
           /^news\/[0-9a-f-]{36}\.(png|jpg|webp)$/i.test(item.image_path)
         ) {
           const signed = await read(
@@ -137,6 +139,7 @@ module.exports = async function handler(req, res) {
           headline: item.headline,
           article: item.article,
           imageUrl,
+          source: item.source || 'redaktionen',
           publishedAt: row.shown_at
         };
       })
