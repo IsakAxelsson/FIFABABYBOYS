@@ -87,3 +87,7 @@
 /* Nästa-knappen pulserar när bubblan väntar på att någon ska läsa klart */
 .ai-next-wait{animation:aiNextPulse 1s ease-in-out infinite}
 @keyframes aiNextPulse{0%,100%{box-shadow:0 0 0 0 #ffd93d00}50%{box-shadow:0 0 0 5px #ffd93daa}}
+
+/* Väntar på slutlig kommentar (AI eller bank) + röst */
+#quote.bb-quote-wait{animation:bbQuoteWait 1s ease-in-out infinite}
+@keyframes bbQuoteWait{50%{opacity:.45}}

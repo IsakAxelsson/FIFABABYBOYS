@@ -473,23 +473,45 @@ async function liveComment(ev,lines){
  const out=await liveLines(sc,commentFacts(ev),COMMENT_AI_TIMEOUT);
  return out&&out.every(l=>typeof l?.text==='string'&&l.text.trim())?out.map(l=>l.text.trim()):null;
 }
+// Marlin 2026-12-21: visa inte bankens replik först. Rutan visar "…" tills den slutliga repliken
+// (AI eller bank) är klar och rösten börjar, så att text och röst kommer samtidigt.
+const HOLD_MAX=14000;let held=null;
+function expectsVoice(ev){
+ if(!state.live||!ev?.quote||!COMMENT_KINDS.includes(ev.kind))return false;
+ const aiText=AI_COMMENT_KINDS.includes(ev.kind)&&!state.aiCommentaryOff;
+ return aiText||!window.bbVoicesMuted();
+}
+function holdQuote(ev){
+ if(!expectsVoice(ev))return;
+ const q=document.getElementById('quote');if(!q)return;
+ if(held?.id!==ev.id){if(held)clearTimeout(held.timer);held={id:ev.id,fallback:ev.quote,timer:setTimeout(()=>releaseQuote(ev.id,null),HOLD_MAX)};}
+ q.textContent='HOLMGREN: …';q.classList.add('bb-quote-wait');
+}
+function releaseQuote(id,text){
+ if(!held||held.id!==id)return;
+ clearTimeout(held.timer);const t=text||held.fallback;held=null;
+ document.getElementById('quote')?.classList.remove('bb-quote-wait');
+ if(t)say(t,true);
+}
 const quoteOf=lines=>lines.map(l=>(l.who==='glenn'?'GLENN: ':'HOLMGREN: ')+l.text).join('\n');
 async function voiceComment(ev){
  if(!ev?.id||voiced.has(ev.id)||!COMMENT_KINDS.includes(ev.kind)||!ev.quote)return;voiced.add(ev.id);
+ holdQuote(ev);
  let lines=commentLines(ev.quote);if(!lines.length)return;
  const latest=()=>state.lastLiveEvent?.id===ev.id&&cloudReady;
  let ref=ev;
  // Marlin 2026-12-21: bara mål och röda kort skrivs av AI. Hälsningar, avspark och slutsignal kommer från banken.
  const ai=AI_COMMENT_KINDS.includes(ev.kind)&&!state.aiCommentaryOff?await liveComment(ev,lines).catch(()=>null):null;
- if(ai&&latest()){lines=lines.map((l,i)=>({...l,text:ai[i]}));ref={...ev,quote:quoteOf(lines)};say(ref.quote,true);}
+ if(ai&&latest()){lines=lines.map((l,i)=>({...l,text:ai[i]}));ref={...ev,quote:quoteOf(lines)};}
  let parts=[];
  if(!window.bbVoicesMuted()&&latest()){
   const d=await apiVoice({action:'tts',lines});
   if(d.error)console.warn('Kommentatorsröst:',d.detail||d.reason);
   else parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);
  }
- if(!parts.length&&ref===ev)return;
+ // Skicka alltid vidare (även utan röst) så att andra skärmar slutar vänta och visar repliken.
  // Skicka bara vidare om inget nyare har hänt under tiden.
+ releaseQuote(ev.id,ref.quote);
  if(latest()){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
  if(parts.length)playComment(parts);
 }
@@ -502,12 +524,15 @@ function installCommentatorVoices(){
  window.showLiveEvent=function(ev){
   if(ev?.kind==='commentAudio'){
    if(ev.ref?.id&&!shownLive.has(ev.ref.id)){shownLive.add(ev.ref.id);show.call(this,ev.ref);}
-   else if(typeof ev.ref?.quote==='string'&&ev.ref.quote)say(ev.ref.quote,true); // AI-repliken ersätter bankens
+   const fin=typeof ev.ref?.quote==='string'&&ev.ref.quote?ev.ref.quote:null;
+   if(held?.id===ev.ref?.id)releaseQuote(ev.ref.id,fin);else if(fin)say(fin,true); // slutliga repliken (AI eller bank)
    playComment(Array.isArray(ev.parts)?ev.parts.filter(p=>typeof p?.url==='string'&&p.url.startsWith('https://')):[]);
    return;
   }
   if(ev?.id)shownLive.add(ev.id);
-  return show.apply(this,arguments);
+  const r=show.apply(this,arguments);
+  try{if(ev?.id&&!(held===null&&voiced.has(ev.id)))holdQuote(ev);}catch{}
+  return r;
  };
 }
 function commentatorVoiceSection(){
