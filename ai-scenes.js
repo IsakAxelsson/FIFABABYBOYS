@@ -246,10 +246,33 @@ function careerTotals(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
 function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
+// Slutspel som i riktiga Champions League (Marlin 2026-12-21): två matcher i rad mot samma lag i samma fas
+// är ett dubbelmöte, och det sammanlagda resultatet avgör vem som går vidare. Finalen är en match.
+const goalsOf=m=>(m.s||[]).reduce((a,x)=>a+(x[0]||0),0);
+function ties(t){
+ const ms=(t?.matches||[]).filter(m=>m.finished&&m.phase&&m.phase!=='Gruppspel');const out=[];
+ for(let k=0;k<ms.length;k++){const a=ms[k],b=ms[k+1];
+  const legs=b&&b.phase===a.phase&&String(b.opponent||'').trim().toLowerCase()===String(a.opponent||'').trim().toLowerCase()?[a,b]:[a];k+=legs.length-1;
+  const our=legs.reduce((x,m)=>x+goalsOf(m),0),opp=legs.reduce((x,m)=>x+(m.oppGoals??0),0);
+  const later=ms.slice(k+1).length>0,last=!later;
+  let res;if(our>opp)res='VIDARE';else if(our<opp)res='UTSLAGNA';else res=later?'VIDARE (lika sammanlagt, avgjort på annat sätt)':last&&t.closed&&!(t.outcome==='winner'||t.won)?'UTSLAGNA (lika sammanlagt, avgjort på annat sätt)':'lika sammanlagt';
+  if(a.phase==='Final'&&legs.length===1)res=our>opp?'VANN FINALEN':our<opp?'FÖRLORADE FINALEN':(t.outcome==='winner'||t.won?'VANN FINALEN (avgjort efter oavgjort)':'FÖRLORADE FINALEN (avgjort efter oavgjort)');
+  out.push({phase:a.phase,opponent:a.opponent||'okänt lag',legs:legs.map(m=>goalsOf(m)+'–'+(m.oppGoals??0)),our,opp,res,ids:legs.map(m=>m.id)});}
+ return out;
+}
+function tieText(t,m){
+ const list=ties(t);if(!list.length)return '';
+ let s='SLUTSPELET (dubbelmöten som i Champions League, sammanlagt resultat avgör; finalen är en match):\n'+list.map(x=>`- ${x.phase} mot ${x.opponent}: ${x.legs.length>1?'match 1 '+x.legs[0]+', match 2 '+x.legs[1]+', sammanlagt '+x.our+'–'+x.opp:x.legs[0]} → ${x.res}`).join('\n');
+ const cur=m&&list.find(x=>x.ids.includes(m.id));
+ if(cur&&cur.legs.length>1&&cur.ids[1]===m.id)s+=`\nDen här matchen var RETURMÖTET i ${cur.phase} mot ${cur.opponent}. Prata om dubbelmötet och det sammanlagda resultatet (${cur.our}–${cur.opp}, ${cur.res}), inte om att "förlora/vinna igen". Åkte laget ut, säg det rakt: "ni åkte ut mot ${cur.opponent}".`;
+ else if(cur&&cur.legs.length===1&&cur.phase!=='Final'&&m&&(t.matches||[]).indexOf(m)===(t.matches||[]).length-1)s+=`\nDen här matchen var första mötet i ${cur.phase} mot ${cur.opponent}; returen återstår.`;
+ return s;
+}
 function factsFor(kind,{m,t,e,extra}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
  if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
+ if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
  if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
  out.push(careerTotals());
  if(extra)out.push(extra);
@@ -260,7 +283,8 @@ function makeInterview(m,e){
  const ev=L.sum(allMatches(e)).s;
  return{type:'interview',player:p,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:`Matchens lirare (flest poäng): ${N[p]}.`})};
 }
-function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`})};}
+function returnNote(m,t){const prev=(t?.matches||[]).filter(x=>x.finished&&x!==m).at(-1);if(!prev||prev.phase!==m.phase||String(prev.opponent||'').trim().toLowerCase()!==String(m.opponent||'').trim().toLowerCase())return '';return ` Det är RETURMÖTET i dubbelmötet: första matchen slutade ${goalsOf(prev)}–${prev.oppGoals??0}, så laget ${goalsOf(prev)>(prev.oppGoals??0)?'leder':goalsOf(prev)<(prev.oppGoals??0)?'ligger under':'står lika'} inför returen.`;}
+function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`+returnNote(m,t)})};}
 function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än. Analysera vägen hit och vem som kan avgöra.'})};}
 function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
 function yearTotals(year){
