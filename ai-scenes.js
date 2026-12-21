@@ -498,6 +498,11 @@ function commentatorVoiceSection(){
   sel.onchange=async()=>{sel.disabled=true;const r=await apiVoice({action:'model',model:sel.value});sel.disabled=false;if(r.error)status.textContent='Fel: '+(r.detail||r.reason);};
   area.innerHTML='';d.voices.forEach(v=>area.appendChild(voicePicker(v,refresh)));
  };
+ if(isAdmin()){const sv=el('div','ai-test-grid',box);box.insertBefore(sv,area);const sb=el('button','btn gold',sv);sb.textContent='🔎 Hämta mina sparade röster (Glenn / Niklas Holmgren)';
+  sb.onclick=async()=>{sb.disabled=true;status.textContent='Letar bland dina röster i ElevenLabs…';const r=await apiVoice({action:'assign_saved'});sb.disabled=false;
+   if(r.error){status.textContent='Fel: '+(r.detail||r.reason||r.error);return;}
+   const names={glenn:'Glenn',holmgren:'Holmgren'};const parts=Object.entries(r.result).map(([k,x])=>names[k]+': '+(!x.found?'hittade ingen röst med det namnet':x.blocked?'"'+x.name+'" är en egen klon och får inte användas':'✅ "'+x.name+'"'));
+   await refresh();status.textContent=parts.join(' · ')+'. Tryck ▶ Testa vald röst.';};}
  refresh();return box;
 }
 function chantSetup(){
