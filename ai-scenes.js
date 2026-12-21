@@ -187,9 +187,9 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 // Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
 const LIVE_TIMEOUT=35000;
 let liveWarned=false,lastLiveReason='';
-async function liveLines(sc,facts){
+async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
  const auth=authHeadersAI();if(!auth)return null;const tok=auth.Authorization?sessionToken():null;
- const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),LIVE_TIMEOUT);
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeout);
  try{
   const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:auth)},body:JSON.stringify({scene:sc,facts})});
   let r=await post(tok);
@@ -233,7 +233,10 @@ function loadingCard(sc){
  const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…",meeting:'📋 Ledningsgruppen samlas i soffan…'}[sc.type]||'…';
  box.textContent=t;return()=>box.remove();
 }
+// Marlin 2026-12-21: scenerna kan stängas av i Inställningar (state.aiScenesOff). Alla är på som standard.
+const SCENE_SWITCHES=[['interview','🎤 Olof Pund-intervjun'],['press','🗞️ Presskonferensen'],['studio','📺 Studion inför finalen'],['podcast','🎧 Podden Curva Babyboys']];
 async function broadcast(sc){
+ if(sc&&state.aiScenesOff?.[sc.type])return;
  const facts=sc.facts;delete sc.facts;
  if(!isAdmin()){playScene(sc);return;}
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
@@ -281,7 +284,7 @@ function tieText(t,m){
 }
 function factsFor(kind,{m,t,e,extra}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
- if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
+ if((kind==='interview'||kind==='commentary')&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
  out.push(titleFacts());
@@ -344,6 +347,7 @@ function install(){
  hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());body.appendChild(testSection());}});
  installCommentatorVoices();
  installPromo();
+ installFreshBank();
  if(window.__bbOpenTest)setTimeout(()=>{try{go('settings');}catch{}},800);
  addMegaphone();
 }
@@ -453,16 +457,41 @@ async function playComment(parts){
   await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
  finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
 }
+// Marlin 2026-12-21: Claude skriver Glenns och Holmgrens repliker live. Bankens replik är utkast och reserv.
+const COMMENT_AI_TIMEOUT=9000;
+const AI_COMMENT_KINDS=['goal','red'];
+function commentFacts(ev){
+ const m=typeof activeM==='function'?activeM():null,e=typeof activeE==='function'?activeE():null;
+ const t=(e?.tournaments||[]).find(x=>(x.matches||[]).includes(m));
+ const what=ev.kind==='goal'?`HÄNDELSE: MÅL av ${N[ev.player]}${Number.isInteger(ev.assister)?' efter assist från '+N[ev.assister]:' (ingen assist)'}. Siffrorna nedan är redan uppdaterade med målet.`
+  :ev.kind==='red'?`HÄNDELSE: RÖTT KORT till ${N[ev.player]}.`
+  :'HÄNDELSE: en kommentar i båset (t.ex. avspark, slutsignal eller hälsning). Utkastet visar vad den gäller.';
+ return what+'\n\n'+factsFor('commentary',{m,t,e,extra:m?.phase?'Matchtyp: '+m.phase+(m.opponent?' mot '+m.opponent:'')+'.':''});
+}
+async function liveComment(ev,lines){
+ const sc={type:'commentary',lines:lines.map(l=>({who:l.who,text:l.text}))};
+ const out=await liveLines(sc,commentFacts(ev),COMMENT_AI_TIMEOUT);
+ return out&&out.every(l=>typeof l?.text==='string'&&l.text.trim())?out.map(l=>l.text.trim()):null;
+}
+const quoteOf=lines=>lines.map(l=>(l.who==='glenn'?'GLENN: ':'HOLMGREN: ')+l.text).join('\n');
 async function voiceComment(ev){
  if(!ev?.id||voiced.has(ev.id)||!COMMENT_KINDS.includes(ev.kind)||!ev.quote)return;voiced.add(ev.id);
- if(window.bbVoicesMuted())return;
- const lines=commentLines(ev.quote);if(!lines.length)return;
- const d=await apiVoice({action:'tts',lines});
- if(d.error){console.warn('Kommentatorsröst:',d.detail||d.reason);return;}
- const parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);if(!parts.length)return;
+ let lines=commentLines(ev.quote);if(!lines.length)return;
+ const latest=()=>state.lastLiveEvent?.id===ev.id&&cloudReady;
+ let ref=ev;
+ // Marlin 2026-12-21: bara mål och röda kort skrivs av AI. Hälsningar, avspark och slutsignal kommer från banken.
+ const ai=AI_COMMENT_KINDS.includes(ev.kind)&&!state.aiCommentaryOff?await liveComment(ev,lines).catch(()=>null):null;
+ if(ai&&latest()){lines=lines.map((l,i)=>({...l,text:ai[i]}));ref={...ev,quote:quoteOf(lines)};say(ref.quote,true);}
+ let parts=[];
+ if(!window.bbVoicesMuted()&&latest()){
+  const d=await apiVoice({action:'tts',lines});
+  if(d.error)console.warn('Kommentatorsröst:',d.detail||d.reason);
+  else parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);
+ }
+ if(!parts.length&&ref===ev)return;
  // Skicka bara vidare om inget nyare har hänt under tiden.
- if(state.lastLiveEvent?.id===ev.id&&cloudReady){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref:ev,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
- playComment(parts);
+ if(latest()){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
+ if(parts.length)playComment(parts);
 }
 let origSave=null;
 function installCommentatorVoices(){
@@ -473,6 +502,7 @@ function installCommentatorVoices(){
  window.showLiveEvent=function(ev){
   if(ev?.kind==='commentAudio'){
    if(ev.ref?.id&&!shownLive.has(ev.ref.id)){shownLive.add(ev.ref.id);show.call(this,ev.ref);}
+   else if(typeof ev.ref?.quote==='string'&&ev.ref.quote)say(ev.ref.quote,true); // AI-repliken ersätter bankens
    playComment(Array.isArray(ev.parts)?ev.parts.filter(p=>typeof p?.url==='string'&&p.url.startsWith('https://')):[]);
    return;
   }
@@ -488,6 +518,8 @@ function commentatorVoiceSection(){
  const status=el('p','',box);status.textContent='Kollar…';
  const modelRow=el('p','',box);if(!isAdmin())modelRow.style.display='none';
  const area=el('div','',box);
+ box.appendChild(sceneToggles());
+ box.appendChild(commentaryToggles());
  box.appendChild(chantSetup());
  const refresh=async()=>{
   const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
@@ -654,6 +686,61 @@ function installPromo(){
  paintTitles();
  // Öppet möte när sidan laddas om på admin-skärmen.
  setTimeout(()=>{try{if(isAdmin()&&!current&&!queue.length&&state.promo?.status==='pending'&&!document.querySelector('.ai-promo'))showPromo(state.promo);}catch{}},4000);
+}
+
+// ---------- Nya bankrepliker inför varje turnering + AV/PÅ för AI-kommentarer (Marlin 2026-12-21) ----------
+// state.aiCommentaryOff: AI skriver inte repliker live vid mål/kort (bara banken).
+// state.aiBankOff: inga nya bankrepliker inför turneringarna.
+// state.freshLines={at,tour,sets:{typ:{H:[],G:[]}}}: senaste omgången, används före de gamla raderna.
+const BANK_GROUPS=[['goal','assist','firstOfEvening','hattrick'],['takesLead','red','newEvening','newTournament'],['newMatch','finishMatch','winTournament','loseTournament']];
+let bankOrig=null,freshSet=new Set(),freshAt=null,bankBusy=false;
+function applyFresh(){
+ const B=window.BB_BANK,f=state.freshLines;if(!B||(f?.at||null)===freshAt)return;
+ if(!bankOrig){bankOrig={};BANK_GROUPS.flat().forEach(k=>{if(B[k])bankOrig[k]={H:[...B[k].H],G:[...B[k].G]};});}
+ freshAt=f?.at||null;freshSet=new Set();
+ Object.keys(bankOrig).forEach(k=>{B[k].H=[...bankOrig[k].H];B[k].G=[...bankOrig[k].G];});
+ if(f?.sets)Object.entries(f.sets).forEach(([k,v])=>{if(!bankOrig[k])return;['H','G'].forEach(w=>{const add=(v?.[w]||[]).filter(x=>typeof x==='string'&&x.trim());add.forEach(x=>freshSet.add(x));B[k][w]=[...add,...bankOrig[k][w]];});});
+}
+async function refreshBank(t,manual){
+ if(bankBusy||!isAdmin())return {error:'upptagen'};bankBusy=true;
+ try{
+  const e=activeE();const facts=factsFor('bank',{t,e,extra:t?`Turneringen som börjar: ${t.type||''}${t.team?' med laget '+t.team:''}${t.stars?' ('+t.stars+' stjärnor)':''}.`:''});
+  const auth=authHeadersAI();if(!auth?.Authorization)return {error:'Logga in som admin'};
+  const call=async kinds=>{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),60000);
+   try{const r=await fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionToken()},body:JSON.stringify({bank:{kinds,n:12},facts})});return r.ok?(await r.json()).sets||null:null;}
+   catch{return null;}finally{clearTimeout(tm);}};
+  const parts=await Promise.all(BANK_GROUPS.map(call));
+  const sets=Object.assign({},...parts.filter(Boolean));const count=Object.values(sets).reduce((a,v)=>a+(v.H?.length||0)+(v.G?.length||0),0);
+  if(!count)return {error:'Claude svarade inte'};
+  state.freshLines={at:Date.now(),tour:t?.id||null,sets};applyFresh();save();
+  return {ok:true,count};
+ }finally{bankBusy=false;}
+}
+function installFreshBank(){
+ window.BB_PICK_LINE=(ctx,pool)=>{const f=pool.filter(l=>freshSet.has(l));return f.length?f[Math.floor(Math.random()*f.length)]:null;};
+ hook('render',function(){applyFresh();});
+ hook('createTournament',function(){try{if(isAdmin()&&!state.aiBankOff&&cloudReady){const t=activeT();if(t&&state.freshLines?.tour!==t.id)refreshBank(t);}}catch(e){console.warn('Bankrepliker:',e);}});
+ applyFresh();
+}
+function sceneToggles(){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='🎬 Scener (av/på)';
+ if(!isAdmin()){card.style.display='none';return card;}
+ SCENE_SWITCHES.forEach(([k,label])=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state.aiScenesOff?.[k];l.append(' '+label);
+  c.onchange=()=>{state.aiScenesOff={...(state.aiScenesOff||{}),[k]:!c.checked};save();};});
+ const p=el('p','muted',card);p.textContent='Bocka ur en scen för att stänga av den. Testknapparna längre ner fungerar ändå.';
+ return card;
+}
+function commentaryToggles(){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='💬 AI-repliker för Glenn & Holmgren';
+ if(!isAdmin()){card.style.display='none';return card;}
+ const row=(label,key)=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state[key];l.append(' '+label);c.onchange=()=>{state[key]=!c.checked;save();};};
+ row('AI skriver repliker live vid mål och röda kort (ca 25 öre per kommentar)','aiCommentaryOff');
+ row('Nya bankrepliker skrivs inför varje turnering (ca 2–3 kr per turnering)','aiBankOff');
+ const info=el('p','muted',card);const f=state.freshLines;
+ info.textContent='Hälsningar, avspark och slutsignal tas alltid från banken. '+(f?.at?'Senaste nya repliker: '+new Date(f.at).toLocaleString('sv-SE')+'.':'Inga nya repliker skrivna än.');
+ const b=el('button','btn',card);b.textContent='✍️ Skriv nya bankrepliker nu';
+ b.onclick=async()=>{b.disabled=true;info.textContent='Skriver nya repliker (ca 30–60 sekunder)…';const r=await refreshBank(activeT(),true);b.disabled=false;info.textContent=r.ok?'✅ '+r.count+' nya repliker sparade.':'Fel: '+r.error;};
+ return card;
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
