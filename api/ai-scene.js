@@ -35,6 +35,20 @@ function speaker(who,sc){
  if(/^[0-2]$/.test(String(who)))return N[who]+' (spelarens AI-jag)';
  return NAMES[who]||null;
 }
+const BANK_KINDS={
+ goal:'ett vanligt mål av {n}.',
+ assist:'kort kommentar om framspelningen från {n} (kommer efter målrepliken).',
+ firstOfEvening:'{n} gör sitt första mål för kvällen.',
+ hattrick:'{n} gör hattrick i matchen.',
+ takesLead:'{n} går upp i ledningen i kvällens poängliga.',
+ red:'{n} får rött kort.',
+ newEvening:'hälsning när spelkvällen startar.',
+ newTournament:'en ny turnering börjar.',
+ newMatch:'avspark i en ny match.',
+ finishMatch:'slutsignal när en match är slut (resultatet är okänt för repliken, så håll den neutral).',
+ winTournament:'laget har vunnit turneringen.',
+ loseTournament:'laget har åkt ur turneringen.'
+};
 const PROFILE_ORDER=['rules','isak','jonatan','august','olof','kukkasslan','studio','podcast','gala'];
 let profileCache=null;
 // Kommenteringen sker vid varje mål: skicka bara de profiler den behöver (billigare och snabbare).
@@ -63,7 +77,8 @@ async function guestOk(req){const c=await guestCodeValue(),g=String(req.headers[
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
-  if(!await guestOk(req)){
+  const guest=await guestOk(req);
+  if(!guest){
   const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
   const who=await fetch(BASE+'/auth/v1/user',{headers:{apikey:PUB,Authorization:'Bearer '+token}});
@@ -74,6 +89,37 @@ module.exports=async(req,res)=>{
   }
   if(!process.env.ANTHROPIC_API_KEY)return send(res,503,{error:'ANTHROPIC_API_KEY saknas'});
 
+  // Marlin 2026-12-21: nya bankrepliker inför varje turnering (en omgång per turnering, bara admin).
+  if(req.body?.bank){
+   if(guest)return send(res,403,{error:'Endast admin'});
+   const kinds=(Array.isArray(req.body.bank.kinds)?req.body.bank.kinds:[]).filter(k=>Object.hasOwn(BANK_KINDS,k)).slice(0,6);
+   const n=Math.max(4,Math.min(20,Number(req.body.bank.n)||12));
+   if(!kinds.length)return send(res,400,{error:'Inga typer'});
+   const system=await systemPrompt('commentary');
+   const user_msg=[
+    'UPPDRAG: Skriv NYA repliker till kommentatorernas replikbank inför kvällens nästa turnering. De visas och läses upp vid händelsen, utan att någon AI körs då.',
+    `RIKTIG STATISTIK OCH FAKTA (använd bara detta som fotbollsfakta):\n${clip(String(req.body.facts||''),4000)}`,
+    'TYPER:\n'+kinds.map(k=>`- ${k}: ${BANK_KINDS[k]}`).join('\n'),
+    `För varje typ: exakt ${n} repliker för H (Pixel-Holmgren) och ${n} för G (Pixel-Glenn). 1–2 korta meningar var (max ca 22 ord), i karaktär, roliga, varierade, inga upprepningar mellan replikerna. Där typen säger {n} skriver du {n} där spelarens namn ska stå (gäller vem som helst av Isak, Jonatan och August, så skriv inget som bara stämmer på en av dem). Hitta inte på skott, räddningar eller minuter. Nämn bara statistik som säkert stämmer även senare under turneringen (t.ex. lag och turneringstyp), inga exakta ställningar.`,
+    'Svara med JSON: {"sets": {"<typ>": {"H": [...], "G": [...]}}}.'
+   ].join('\n\n');
+   const apiKey=String(process.env.ANTHROPIC_API_KEY).trim().replace(/^["']|["']$/g,'').trim();
+   const client=new Anthropic({apiKey,authToken:null,timeout:55000,maxRetries:0});
+   const arr={type:'array',items:{type:'string'}};
+   const props=Object.fromEntries(kinds.map(k=>[k,{type:'object',properties:{H:arr,G:arr},required:['H','G'],additionalProperties:false}]));
+   const response=await client.beta.messages.create({
+    model:MODEL,max_tokens:12000,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+    output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{sets:{type:'object',properties:props,required:kinds,additionalProperties:false}},required:['sets'],additionalProperties:false}}},
+    system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],
+    messages:[{role:'user',content:user_msg}]
+   });
+   if(response.stop_reason!=='end_turn')return send(res,200,{sets:null,reason:response.stop_reason});
+   let sets;try{sets=JSON.parse(response.content.filter(b=>b.type==='text').map(b=>b.text).join('')).sets;}catch{return send(res,200,{sets:null,reason:'parse'});}
+   const out={};
+   for(const k of kinds){const v=sets?.[k];if(!v)continue;out[k]={};for(const w of ['H','G'])out[k][w]=(Array.isArray(v[w])?v[w]:[]).filter(t=>typeof t==='string'&&t.trim()).map(t=>clip(t.trim(),220)).filter(t=>BANK_KINDS[k].includes('{n}')||!t.includes('{n}')).slice(0,20);}
+   console.log('ai-bank',kinds.join(','),JSON.stringify(response.usage||{}));
+   return send(res,200,{sets:out});
+  }
   const {scene,facts}=req.body||{};
   if(!scene||!Object.hasOwn(TYPES,scene.type)||!Array.isArray(scene.lines)||scene.lines.length>40)return send(res,400,{error:'Ogiltig scen'});
   const slots=[];
