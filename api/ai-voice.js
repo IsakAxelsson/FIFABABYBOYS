@@ -138,12 +138,17 @@ module.exports=async(req,res)=>{
   if(action==='chant_make'){
    const key=String(body.key||''),text=String(body.text||'').trim();
    if(!/^(p\d-\d{1,2}|a\d-\d)$/.test(key)||!text||text.length>160)return send(res,400,{error:'Ogiltig ramsa'});
-   const r=await fetch(EL+'/v1/music?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':elKey(),'Content-Type':'application/json'},body:JSON.stringify({model_id:'music_v2',composition_plan:{chunks:[{text:'[Chant]\n'+text+'\n'+text,duration_ms:9000,
-    positive_styles:['football stadium crowd chant','thousands of Swedish fans singing together in unison','terrace chant','loud male crowd vocals','stadium reverb','rhythmic clapping','drum','euphoric'],
-    negative_styles:['solo singer','studio pop','instrumental','autotune','soft'],context_adherence:'high'}]}})});
+   // Marlin 2026-12-21: första försöket sjöng inte orden. Nu: music_v1 med texten rad för rad,
+   // en tydlig försångare som klacken svarar, lugnare tempo och samma rader två gånger.
+   const lines=text.split(/(?<=[,!?.])\s+/).map(x=>x.trim()).filter(Boolean).slice(0,6);
+   const r=await fetch(EL+'/v1/music?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':elKey(),'Content-Type':'application/json'},body:JSON.stringify({model_id:'music_v1',composition_plan:{
+    positive_global_styles:['football terrace chant','Swedish language lyrics sung clearly word for word','one loud male lead singer with clear diction','large male crowd repeating the same words in unison','simple chant melody','95 BPM','stadium reverb','handclaps','bass drum'],
+    negative_global_styles:['mumbled vocals','vocalise without words','humming','English lyrics','pop production','instrumental','female vocals','autotune'],
+    sections:[{section_name:'Chant',positive_local_styles:['lead singer sings every word clearly','crowd joins in'],negative_local_styles:['improvised lyrics'],duration_ms:7000,lines},
+     {section_name:'Chant repeat',positive_local_styles:['whole crowd sings the same words louder'],negative_local_styles:['new lyrics'],duration_ms:7000,lines}]},respect_sections_durations:true})});
    if(!r.ok){const t=await r.text().catch(()=>'');throw Object.assign(Error('ElevenLabs music '+r.status+' '+t.slice(0,200)),{status:r.status});}
    const mp3=Buffer.from(await r.arrayBuffer());
-   const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/ai-ramsor/'+key+'.mp3',{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true'},body:mp3});
+   const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/ai-ramsor/'+key+'.mp3',{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true','cache-control':'max-age=300'},body:mp3});
    if(!up.ok)throw Error('Storage '+up.status);
    return send(res,200,{ok:true,url:BASE+'/storage/v1/object/public/'+BUCKET+'/ai-ramsor/'+key+'.mp3'});
   }

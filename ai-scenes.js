@@ -456,14 +456,17 @@ function commentatorVoiceSection(){
 function chantSetup(){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📣 Sjungna ramsor (publikkör)';
  const msg=el('p','muted',card);msg.textContent='Kollar…';const row=el('div','ai-test-grid',card);
- const make=el('button','btn gold',row);make.textContent='📣 Skapa sjungna ramsor';
+ const tryOne=el('button','btn gold',row);tryOne.textContent='🎯 Prova en ramsa först';
+ const make=el('button','btn',row);make.textContent='📣 Spela in alla ramsor';
  const play=el('button','btn',row);play.textContent='▶ Lyssna på en ramsa';
  let have=[];const all=L.chantKeys();
+ const listen=k=>{msg.textContent='♪ '+L.chantText(k)+' ♪';chantAudio?.pause();chantAudio=new Audio(CHANT_URL+k+'.mp3?v='+Date.now());chantAudio.play().catch(()=>askForSound());};
+ const record=async k=>{const d=await apiVoice({action:'chant_make',key:k,text:L.chantText(k)},70000);if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return false;}return true;};
  const refresh=async()=>{const d=await apiVoice({action:'chant_status'});if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>all.includes(k));
-  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Kören tar ingen röstplats. Varje ramsa tar ungefär 20–40 sekunder att skapa.`;make.style.display=have.length<all.length?'':'none';play.disabled=!have.length;};
- make.onclick=async()=>{make.disabled=true;try{for(const k of all){if(have.includes(k))continue;msg.textContent=`Spelar in "${L.chantText(k)}"… (låt sidan vara öppen)`;
-   const d=await apiVoice({action:'chant_make',key:k,text:L.chantText(k)},70000);if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have.push(k);}}finally{make.disabled=false;await refresh();}};
- play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(!k)return;msg.textContent='♪ '+L.chantText(k)+' ♪';chantAudio?.pause();chantAudio=new Audio(CHANT_URL+k+'.mp3');chantAudio.play().catch(()=>askForSound());};
+  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Prova först en ramsa. Låter den rätt, tryck på "Spela in alla ramsor" (ungefär en halv minut per ramsa, låt sidan vara öppen).`;play.disabled=!have.length;};
+ tryOne.onclick=async()=>{tryOne.disabled=true;const k=all[Math.floor(Math.random()*all.length)];msg.textContent=`Spelar in "${L.chantText(k)}"…`;try{if(await record(k)){if(!have.includes(k))have.push(k);listen(k);}}finally{tryOne.disabled=false;play.disabled=!have.length;}};
+ make.onclick=async()=>{make.disabled=true;let n=0;try{for(const k of all){n++;msg.textContent=`Spelar in ${n} av ${all.length}: "${L.chantText(k)}"… (låt sidan vara öppen)`;if(!await record(k))return;}msg.textContent='✅ Alla ramsor är inspelade.';}finally{make.disabled=false;}};
+ play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(k)listen(k);};
  refresh();return card;
 }
 function voicePicker(v,refresh){
