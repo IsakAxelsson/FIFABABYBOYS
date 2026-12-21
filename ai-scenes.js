@@ -723,7 +723,7 @@ function commentaryToggles(){
  if(!isAdmin()){card.style.display='none';return card;}
  const row=(label,key)=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state[key];l.append(' '+label);c.onchange=()=>{state[key]=!c.checked;save();};};
  row('AI skriver repliker live vid mål och röda kort (ca 25 öre per kommentar)','aiCommentaryOff');
- row('Nya bankrepliker skrivs inför varje turnering (ca 1–2 kr per turnering)','aiBankOff');
+ row('Nya bankrepliker skrivs inför varje turnering (ca 2–3 kr per turnering)','aiBankOff');
  const info=el('p','muted',card);const f=state.freshLines;
  info.textContent='Hälsningar, avspark och slutsignal tas alltid från banken. '+(f?.at?'Senaste nya repliker: '+new Date(f.at).toLocaleString('sv-SE')+'.':'Inga nya repliker skrivna än.');
  const b=el('button','btn',card);b.textContent='✍️ Skriv nya bankrepliker nu';
