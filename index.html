@@ -384,7 +384,27 @@ async function fetchCloud(){
  if(!r.ok)throw Error('Databasfel '+r.status+': '+(await r.text()).slice(0,160));
  const a=await r.json();return a[0]?.data||EMPTY();
 }
+// Testläge (Marlin 2026-12-21): spela en testmatch utan att något sparas i Supabase.
+// Gäller bara den här fliken; "Avsluta testläge" laddar om riktig statistik.
+const TEST_KEY='bb-test-mode';
+function testMode(){try{return sessionStorage.getItem(TEST_KEY)==='1'}catch{return false}}
+window.bbTestMode=testMode;
+function testBanner(){
+ let b=$('bbTestBanner');
+ if(!testMode()){b?.remove();return;}
+ if(!b){b=document.createElement('div');b.id='bbTestBanner';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#ffdb42;color:#111;font:bold 14px/1.3 system-ui,sans-serif;text-align:center;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,.4)';
+  b.innerHTML='🧪 TESTLÄGE – inget sparas i statistiken <button style="margin-left:10px;font:inherit;padding:2px 10px;cursor:pointer" onclick="stopTestMode()">Avsluta testläge</button>';document.body.appendChild(b);}
+}
+function testReset(){state.activeEvening=null;state.activeTournament=null;state.activeMatch=null;state.lastLiveEvent=null;state.pendingLiveAssist=null;}
+function startTestMode(){
+ if(!state.admin)return notify('Logga in som admin först.');
+ if(state.activeMatch)return notify('Avsluta den pågående matchen först.');
+ sessionStorage.setItem(TEST_KEY,'1');testReset();testBanner();render();go('play');
+ notify('🧪 Testläge på: starta en kväll och en match som vanligt. Inget sparas.');
+}
+function stopTestMode(){sessionStorage.removeItem(TEST_KEY);location.reload();}
 function save(){
+ if(testMode())return;
  if(!cloudReady||!state.admin||!sessionToken())return;
  const snapshot=JSON.parse(JSON.stringify({...state,admin:false}));
  pendingWrites++;
@@ -396,7 +416,8 @@ function save(){
  }).catch(e=>{console.error(e);notify('⚠️ Sparning misslyckades! Kontrollera anslutningen.');}).finally(()=>{pendingWrites--;if(!pendingWrites)scheduleRealtimeReload();});
 }
 async function loadCloud(){
- try{const cloud=await fetchCloud();const wasReady=cloudReady;const incomingEvent=cloud.lastLiveEvent;const unseen=wasReady&&incomingEvent?.id&&incomingEvent.id!==lastSeenLiveEventId;state={...EMPTY(),...cloud,admin:!!sessionToken()};cloudReady=true;if(incomingEvent?.id)lastSeenLiveEventId=incomingEvent.id;render();if(!wasReady&&(!incomingEvent||Date.now()-incomingEvent.at>=15000)&&state.live){$('quote').textContent=v8SeparateSpeakers(V8_WELCOMES[Math.floor(Math.random()*V8_WELCOMES.length)]);}if((unseen||!wasReady&&incomingEvent?.kind==='quote')&&Date.now()-incomingEvent.at<15000)showLiveEvent(incomingEvent);if(document.getElementById('side').classList.contains('open')){let v=document.getElementById('sideTitle')?.textContent||'';if(v.includes('Historik'))renderHistory();else if(v.includes('Statistik'))renderStats();}
+ if(testMode()&&cloudReady)return;
+ try{const cloud=await fetchCloud();if(testMode()){Object.assign(cloud,{activeEvening:null,activeTournament:null,activeMatch:null,lastLiveEvent:null,pendingLiveAssist:null});setTimeout(testBanner,0);}const wasReady=cloudReady;const incomingEvent=cloud.lastLiveEvent;const unseen=wasReady&&incomingEvent?.id&&incomingEvent.id!==lastSeenLiveEventId;state={...EMPTY(),...cloud,admin:!!sessionToken()};cloudReady=true;if(incomingEvent?.id)lastSeenLiveEventId=incomingEvent.id;render();if(!wasReady&&(!incomingEvent||Date.now()-incomingEvent.at>=15000)&&state.live){$('quote').textContent=v8SeparateSpeakers(V8_WELCOMES[Math.floor(Math.random()*V8_WELCOMES.length)]);}if((unseen||!wasReady&&incomingEvent?.kind==='quote')&&Date.now()-incomingEvent.at<15000)showLiveEvent(incomingEvent);if(document.getElementById('side').classList.contains('open')){let v=document.getElementById('sideTitle')?.textContent||'';if(v.includes('Historik'))renderHistory();else if(v.includes('Statistik'))renderStats();}
  }catch(e){console.error(e);cloudReady=false;state.admin=false;render();notify('⚠️ Kunde inte ansluta till databasen.');}
 }
 async function adminLogin(){
@@ -712,6 +733,7 @@ function finishTournament(eid,tid){
 }
 function toggleTourOutcome(){const w=$('tourWinner');if(w)w.style.display=$('tourOutcome').value==='winner'?'':'none';}
 async function uploadVictoryVideo(file,eid,tid){
+ if(testMode()){notify('🧪 Testläge: filmen laddas inte upp.');return '';}
  if(!sessionToken())throw Error('Logga in igen innan du laddar upp filmen.');
  const allowed=['video/mp4','video/webm','video/quicktime'];
  const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -895,7 +917,7 @@ function deleteDerby(id){
  state.derbyMatches=(state.derbyMatches||[]).filter(m=>m.id!==id);
  save();renderDerby();notify('Derbyresultatet togs bort.');
 }
-function renderSettings(){$('sideBody').innerHTML=`<div class="history-card"><h2>🎙️ Kommentator</h2><button class="btn" onclick="toggleHolm();go('settings')">${state.live?'Stäng av':'Slå på'} livekommentarer</button><p>Priser och sammanfattningar visas även när livekommentarerna är av.</p><h2>Statistik</h2><button class="btn" onclick="state.hidden=!state.hidden;save();render();go('settings')">${state.hidden?'Visa':'Dölj'} kvällens totalsiffror på matchvyn</button><p class="muted">Den pågående matchens mål, assist och poäng syns alltid.</p><h2>Data</h2><button class="btn green" onclick="exportData()">Exportera säkerhetskopia</button><label>Importera säkerhetskopia</label><input type="file" accept="application/json" onchange="importData(this)"><p class="muted">Statistiken synkroniseras till Supabase. Endast admin kan ändra.</p><h2>Rött kort</h2><p>För att undvika feltryck registreras röda kort via en separat 2-sekundersknapp.</p></div>`}
+function renderSettings(){$('sideBody').innerHTML=`<div class="history-card"><h2>🎙️ Kommentator</h2><button class="btn" onclick="toggleHolm();go('settings')">${state.live?'Stäng av':'Slå på'} livekommentarer</button><p>Priser och sammanfattningar visas även när livekommentarerna är av.</p><h2>Statistik</h2><button class="btn" onclick="state.hidden=!state.hidden;save();render();go('settings')">${state.hidden?'Visa':'Dölj'} kvällens totalsiffror på matchvyn</button><p class="muted">Den pågående matchens mål, assist och poäng syns alltid.</p><h2>🧪 Testläge</h2><p class="muted">Spela en testmatch utan att den gamla statistiken påverkas. Inget sparas, inga riktiga nyheter förbrukas och andra skärmar ser inget. Testa på en enhet.</p><button class="btn" onclick="${testMode()?'stopTestMode()':'startTestMode()'}">${testMode()?'Avsluta testläge':'Starta testläge'}</button><h2>Data</h2><button class="btn green" onclick="exportData()">Exportera säkerhetskopia</button><label>Importera säkerhetskopia</label><input type="file" accept="application/json" onchange="importData(this)"><p class="muted">Statistiken synkroniseras till Supabase. Endast admin kan ändra.</p><h2>Rött kort</h2><p>För att undvika feltryck registreras röda kort via en separat 2-sekundersknapp.</p></div>`}
 let redTimer=null,redEl=null,redStart=0,redInterval=null;function startRed(i,b,e){if(e)e.preventDefault();if(!state.admin||!activeM()||activeM().finished)return;stopRed();redEl=b;redStart=Date.now();let fill=b.querySelector('.red-fill');try{if(e)b.setPointerCapture(e.pointerId)}catch(_){}redInterval=setInterval(()=>{let v=Math.min(100,(Date.now()-redStart)/20);if(fill)fill.style.width=v+'%';if(v>=100){stopRed();activeM().s[i][2]++;
  const now=Date.now();
  const ev={id:now+'-red-'+Math.random().toString(36).slice(2),at:now,kind:'red',player:i,quote:redCardQuote(i),matchId:activeM().id};

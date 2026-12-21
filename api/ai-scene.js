@@ -74,6 +74,32 @@ let guestCache=null;
 async function guestCodeValue(){if(process.env.BB_GUEST_CODE)return String(process.env.BB_GUEST_CODE).trim();
  if(!guestCache||Date.now()-guestCache.at>300000){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.guest_code').catch(()=>[]);guestCache={at:Date.now(),v:String(r?.[0]?.content||'').trim()};}return guestCache.v;}
 async function guestOk(req){const c=await guestCodeValue(),g=String(req.headers['x-bb-guest']||'').trim();if(c.length<6||g.length!==c.length)return false;return require('crypto').timingSafeEqual(Buffer.from(g),Buffer.from(c));}
+// Kostnadsvakt (Marlin 2026-12-21): varje Claude-anrop loggas per månad i babyboys_ai_usage.
+// Priser för claude-opus-5-5 per miljon tokens (platform.claude.com/docs/en/about-claude/pricing).
+const PRICE={in:4,out:20,cacheRead:0.2,cacheWrite:5};
+const USD_SEK=10; // ungefärlig kurs, bara för visning och budgetvakt
+const monthKey=()=>new Date().toISOString().slice(0,7);
+async function logUsage(u){
+ try{
+  if(!u)return;
+  const i=u.input_tokens||0,o=u.output_tokens||0,cr=u.cache_read_input_tokens||0,cw=u.cache_creation_input_tokens||0;
+  const usd=(i*PRICE.in+o*PRICE.out+cr*PRICE.cacheRead+cw*PRICE.cacheWrite)/1e6;
+  await db('/rest/v1/rpc/bb_add_ai_usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_month:monthKey(),p_in:i,p_out:o,p_cr:cr,p_cw:cw,p_usd:Number(usd.toFixed(6))})});
+ }catch(e){console.warn('usage log',e?.message);}
+}
+// Budgetvakt: om Marlin valt "stoppa vid budget" och månadens kostnad nått taket skrivs inga nya AI-repliker
+// (sajten använder då färdiga repliker från banken/mallen).
+async function overBudget(){
+ try{
+  const [b,u]=await Promise.all([
+   db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.budget'),
+   db('/rest/v1/babyboys_ai_usage?select=cost_usd&month=eq.'+monthKey())
+  ]);
+  const cfg=JSON.parse(b?.[0]?.content||'{}');
+  if(!cfg.autostop||!(Number(cfg.kr)>0))return false;
+  return Number(u?.[0]?.cost_usd||0)*USD_SEK>=Number(cfg.kr);
+ }catch{return false;}
+}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
@@ -88,6 +114,7 @@ module.exports=async(req,res)=>{
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
   }
   if(!process.env.ANTHROPIC_API_KEY)return send(res,503,{error:'ANTHROPIC_API_KEY saknas'});
+  if(await overBudget())return send(res,200,{lines:null,sets:null,reason:'budget'});
 
   // Marlin 2026-12-21: nya bankrepliker inför varje turnering (en omgång per turnering, bara admin).
   if(req.body?.bank){
@@ -113,6 +140,7 @@ module.exports=async(req,res)=>{
     system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],
     messages:[{role:'user',content:user_msg}]
    });
+   await logUsage(response.usage);
    if(response.stop_reason!=='end_turn')return send(res,200,{sets:null,reason:response.stop_reason});
    let sets;try{sets=JSON.parse(response.content.filter(b=>b.type==='text').map(b=>b.text).join('')).sets;}catch{return send(res,200,{sets:null,reason:'parse'});}
    const out={};
@@ -158,6 +186,7 @@ module.exports=async(req,res)=>{
    system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],
    messages:[{role:'user',content:user_msg}]
   });
+  await logUsage(response.usage);
   if(response.stop_reason==='refusal')return send(res,200,{lines:null,reason:'refusal'});
   if(response.stop_reason==='max_tokens')return send(res,200,{lines:null,reason:'max_tokens'});
   const text=response.content.filter(b=>b.type==='text').map(b=>b.text).join('');

@@ -520,6 +520,7 @@ function commentatorVoiceSection(){
  const area=el('div','',box);
  box.appendChild(sceneToggles());
  box.appendChild(commentaryToggles());
+ box.appendChild(costGuard());
  box.appendChild(chantSetup());
  const refresh=async()=>{
   const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
@@ -719,7 +720,7 @@ async function refreshBank(t,manual){
 function installFreshBank(){
  window.BB_PICK_LINE=(ctx,pool)=>{const f=pool.filter(l=>freshSet.has(l));return f.length?f[Math.floor(Math.random()*f.length)]:null;};
  hook('render',function(){applyFresh();});
- hook('createTournament',function(){try{if(isAdmin()&&!state.aiBankOff&&cloudReady){const t=activeT();if(t&&state.freshLines?.tour!==t.id)refreshBank(t);}}catch(e){console.warn('Bankrepliker:',e);}});
+ hook('createTournament',function(){try{if(isAdmin()&&!state.aiBankOff&&cloudReady&&!window.bbTestMode?.()){const t=activeT();if(t&&state.freshLines?.tour!==t.id)refreshBank(t);}}catch(e){console.warn('Bankrepliker:',e);}});
  applyFresh();
 }
 function sceneToggles(){
@@ -740,6 +741,38 @@ function commentaryToggles(){
  info.textContent='Hälsningar, avspark och slutsignal tas alltid från banken. '+(f?.at?'Senaste nya repliker: '+new Date(f.at).toLocaleString('sv-SE')+'.':'Inga nya repliker skrivna än.');
  const b=el('button','btn',card);b.textContent='✍️ Skriv nya bankrepliker nu';
  b.onclick=async()=>{b.disabled=true;info.textContent='Skriver nya repliker (ca 30–60 sekunder)…';const r=await refreshBank(activeT(),true);b.disabled=false;info.textContent=r.ok?'✅ '+r.count+' nya repliker sparade.':'Fel: '+r.error;};
+ return card;
+}
+// Kostnadsvakt (Marlin 2026-12-21): vad Claude kostat den här månaden + ElevenLabs-krediter, och en budget
+// som kan stoppa nya AI-repliker (sajten använder då färdiga repliker).
+function costGuard(){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='💰 Kostnadsvakt';
+ if(!isAdmin()){card.style.display='none';return card;}
+ const out=el('div','',card);out.textContent='Hämtar…';
+ const form=el('div','',card);form.style.marginTop='8px';
+ const kl=el('label','',form);kl.style.cssText='display:block;margin:6px 0';kl.append('Budget för Claude per månad (kr): ');const kr=el('input','',kl);kr.type='number';kr.min='0';kr.step='10';kr.style.width='90px';
+ const al=el('label','',form);al.style.cssText='display:block;margin:6px 0';const auto=el('input','',al);auto.type='checkbox';al.append(' Stoppa AI-repliker när budgeten är nådd (sajten använder då färdiga repliker från banken)');
+ const sb=el('button','btn',form);sb.textContent='💾 Spara budget';const msg=el('p','muted',card);
+ const fmt=n=>(Math.round(n*100)/100).toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const load=async()=>{
+  const d=await apiVoice({action:'costs'});if(d.error){out.textContent='Fel: '+(d.detail||d.reason||'okänt');return;}
+  const rate=d.usdSek||10,c=d.claude||{},krNow=Number(c.cost_usd||0)*rate,bud=Number(d.budget?.kr||0);
+  kr.value=bud;auto.checked=!!d.budget?.autostop;
+  const pct=bud>0?Math.round(krNow/bud*100):null;
+  const lines=[];
+  lines.push(`🤖 Claude i ${d.month}: ca ${fmt(krNow)} kr (${c.calls||0} anrop)`+(pct!==null?` – ${pct} % av budgeten ${bud} kr`:''));
+  if(pct!==null&&pct>=100)lines.push(d.budget?.autostop?'⛔ Budgeten är nådd: AI-replikerna är pausade till nästa månad (eller höj budgeten).':'⚠️ Budgeten är nådd, men stoppet är avstängt så AI fortsätter.');
+  else if(pct!==null&&pct>=80)lines.push('⚠️ Över 80 % av budgeten.');
+  const e=d.eleven;
+  if(e&&!e.error)lines.push(`🔊 ElevenLabs (${e.tier||'abonnemang'}): ${Number(e.used||0).toLocaleString('sv-SE')} av ${Number(e.limit||0).toLocaleString('sv-SE')} krediter använda`+(e.reset?`, fylls på ${new Date(e.reset*1000).toLocaleDateString('sv-SE')}`:'')+'. Fast månadspris, kostar inget extra.');
+  else lines.push('🔊 ElevenLabs: kunde inte hämtas'+(e?.error?' ('+e.error+')':''));
+  const older=(d.history||[]).filter(h=>h.month!==d.month).slice(0,3);
+  if(older.length)lines.push('Tidigare månader: '+older.map(h=>`${h.month} ca ${fmt(Number(h.cost_usd||0)*rate)} kr`).join(', '));
+  out.innerHTML='';lines.forEach(x=>{const p=el('p','',out);p.style.margin='4px 0';p.textContent=x;});
+  const n=el('p','muted',out);n.textContent='Claude-kostnaden räknas från varje anrop (Opus 5.5: 4 $ per miljon tokens in, 20 $ ut) med 1 $ ≈ 10 kr, så den är ungefärlig. Exakt belopp finns på platform.claude.com under Billing.';
+ };
+ sb.onclick=async()=>{sb.disabled=true;const d=await apiVoice({action:'budget_set',kr:Number(kr.value)||0,autostop:auto.checked});sb.disabled=false;msg.textContent=d.error?'Fel: '+(d.detail||d.reason):'✅ Budget sparad.';load();};
+ load();
  return card;
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
