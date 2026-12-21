@@ -80,7 +80,8 @@ module.exports=async(req,res)=>{
   scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s+(l.who==='kukkasslan'&&/^[0-2]$/.test(String(l.to))?' (frågar '+N[l.to]+')':''),draft:clip(l.text,400)});}});
   if(!slots.length)return send(res,400,{error:'Inga repliker'});
 
-  const [system,state,news]=await Promise.all([
+  const short=scene.type==='commentary';
+  const [system,state,news]=short?[await systemPrompt(scene.type),{},[]]:await Promise.all([
    systemPrompt(scene.type),
    db('/rest/v1/babyboys_state?id=eq.1&select=data').then(r=>r?.[0]?.data||{}),
    db('/rest/v1/babyboys_news?select=headline,created_at&is_active=eq.true&order=created_at.desc&limit=12').catch(()=>[])
@@ -89,10 +90,11 @@ module.exports=async(req,res)=>{
   const user_msg=[
    `SCEN: ${TYPES[scene.type]}${scene.phase?' Rond: '+clip(scene.phase,30)+'.':''}`,
    `MEDVERKANDE: ${cast}`,
-   `RIKTIG STATISTIK OCH FAKTA (använd bara detta som fotbollsfakta):\n${clip(typeof facts==='string'?facts:JSON.stringify(facts||{}),6000)}`,
-   `SENASTE NYHETERNA PÅ SIDAN (rubriker, får refereras):\n${(news||[]).map(n=>'- '+clip(n.headline,160)).join('\n')||'(inga)'}`,
-   `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`,
-   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny och MYCKET roligare replik för varje plats, i karaktär (komedi först: varje fråga har en pik eller absurd vinkel, varje svar en punchline eller ett oväntat utspel), så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}${scene.type==='commentary'?' KOMMENTERING: replikerna läses upp direkt efter händelsen, så håll dem KORTA: 1–2 meningar per replik (Holmgren max ca 20 ord, Glenn max ca 25 ord), ingen inledning. Behåll utkastets intensitet (vanligt mål ≠ hattrick ≠ final). Hitta inte på skott, räddningar, minuter eller detaljer i spelet; använd bara registrerade händelser och siffrorna ovan. Variera utrop och upprepa inte formuleringar från minnet.':''}`,
+   `RIKTIG STATISTIK OCH FAKTA (använd bara detta som fotbollsfakta):\n${clip(typeof facts==='string'?facts:JSON.stringify(facts||{}),short?3000:6000)}`,
+   // Marlin 2026-12-21: kommenteringen körs med kortare underlag (utan nyheter och minne) för att hålla nere kostnaden.
+   ...(short?[]:[`SENASTE NYHETERNA PÅ SIDAN (rubriker, får refereras):\n${(news||[]).map(n=>'- '+clip(n.headline,160)).join('\n')||'(inga)'}`,
+   `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`]),
+   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny och MYCKET roligare replik för varje plats, i karaktär (komedi först: varje fråga har en pik eller absurd vinkel, varje svar en punchline eller ett oväntat utspel), så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}${scene.type==='commentary'?' KOMMENTERING: replikerna läses upp direkt efter händelsen, så håll dem KORTA: 1–2 meningar per replik (Holmgren max ca 20 ord, Glenn max ca 25 ord), ingen inledning. Behåll utkastets intensitet (vanligt mål ≠ hattrick ≠ final). Hitta inte på skott, räddningar, minuter eller detaljer i spelet; använd bara registrerade händelser och siffrorna ovan. Variera utropen.':''}`,
    slots.map((s,k)=>`${k+1}. ${s.who}: ${s.draft}`).join('\n'),
    `Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
   ].join('\n\n');
@@ -103,7 +105,7 @@ module.exports=async(req,res)=>{
   const client=new Anthropic({apiKey,authToken:null,timeout:50000,maxRetries:1});
   const response=await client.beta.messages.create({
    model:MODEL,
-   max_tokens:6000,
+   max_tokens:short?2000:6000,
    betas:['server-side-fallback-2026-07-01'],
    fallbacks:'default',
    output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{lines:{type:'array',items:{type:'string'}}},required:['lines'],additionalProperties:false}}},
