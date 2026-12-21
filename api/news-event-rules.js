@@ -55,12 +55,15 @@ function qualifiesOther(n,ctx,phase){
  const type=n.trigger_type;
  switch(phase){
  case 'evening_end':return ctx.e.closed===true&&(type==='evening_end'||(type==='evening_babyboy'&&babyboys(ctx.e).includes(n.trigger_player)));
- case 'match_start':return type==='final_start'&&ctx.match.phase==='Final';
+ case 'match_start':return (type==='final_start'&&ctx.match.phase==='Final')||(type==='friday_start'&&isFriday(ctx.e?.date));
  case 'tournament_end':return ctx.t.closed===true&&((type==='tournament_win'&&ctx.t.outcome==='winner')||(type==='tournament_loss'&&ctx.t.outcome==='loser'));
  case 'derby':return (type==='derby_ifk'&&ctx.derby.ifk>ctx.derby.hacken)||(type==='derby_hacken'&&ctx.derby.hacken>ctx.derby.ifk);
  default:return false;
  }
 }
+// Marlin 2026-12-21: fredagsmys. Datumet är spelkvällens datum (ÅÅÅÅ-MM-DD).
+const isFriday=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))&&new Date(d+'T12:00:00Z').getUTCDay()===5;
+const teamGoals=arr=>arr.reduce((sum,p)=>sum+(Number(p?.[0])||0),0);
 const OTHER_PHASES=['evening_end','match_start','tournament_end','derby'];
 function qualifies(n,ctx,phase){
  const type=n.trigger_type,idx=PLAYERS.indexOf(n.trigger_player),other=PLAYERS.indexOf(n.trigger_other_player),threshold=Number(n.trigger_threshold);
@@ -79,6 +82,7 @@ function qualifies(n,ctx,phase){
  case 'all_score':return PLAYERS.every((_,i)=>count(current.s,i,0)>0);
  case 'team_goals_match':return reached(ourGoals(current));
  case 'team_goals_evening':return reached(after.reduce((sum,p)=>sum+p[0],0));
+ case 'team_goals_career':return reached(teamGoals(careerAfter));
  case 'match_win':return margin(current)!==null&&reached(margin(current));
  case 'match_loss':return margin(current)!==null&&reached(-margin(current));
  case 'win_streak':return reached(tailRun(played,m=>margin(m)>0));
@@ -115,6 +119,8 @@ function eventKey(n,ctx,phase,matchId){
  if(type==='evening_end')return 'evening_end:'+evening;
  if(type==='evening_babyboy')return 'babyboy:'+evening+':'+n.trigger_player;
  if(type==='final_start')return 'final:'+matchId;
+ if(type==='friday_start')return 'friday:'+evening;
+ if(type==='team_goals_career')return 'career:'+n.id;
  if(type==='tournament_win'||type==='tournament_loss')return 'tournament:'+ctx.t.id;
  if(type==='derby_ifk'||type==='derby_hacken')return 'derby:'+ctx.derby.id;
  if(type==='random')return 'random:'+matchId;
@@ -134,7 +140,7 @@ function plan(items,ctx,phase,matchId,usedKeys=new Set(),rnd=Math.random){
   if(keys.has(key))continue;
   keys.add(key);
   const stat=n.trigger_type==='career_goals'?0:n.trigger_type==='career_assists'?1:-1;
-  const old=stat>=0&&ctx.careerBefore[PLAYERS.indexOf(n.trigger_player)][stat]>=Number(n.trigger_threshold);
+  const old=(stat>=0&&ctx.careerBefore[PLAYERS.indexOf(n.trigger_player)][stat]>=Number(n.trigger_threshold))||(n.trigger_type==='team_goals_career'&&teamGoals(ctx.careerBefore)>=Number(n.trigger_threshold));
   (n.trigger_type==='random'?random:old?overdue:specific).push({id:n.id,key});
  }
  if(OTHER_PHASES.includes(phase))return specific.slice(0,3);
