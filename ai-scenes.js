@@ -422,7 +422,7 @@ function testSection(){
  btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
  btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
  btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)previewScene(s);});
- btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);const d=demoMatch();const sc=makeMeeting(pr,d.e);sc.preview=true;previewScene(sc);});
+ if(isAdmin())btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);const d=demoMatch();const sc=makeMeeting(pr,d.e);sc.preview=true;previewScene(sc);});
  btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
  return box;
 }
@@ -581,7 +581,7 @@ function titleFacts(){
  const t=titles();let s=`TITLAR JUST NU (registrerade av ledningen, använd dem): ${N.map((n,i)=>n+' – '+t[i]).join(', ')}.`;
  const h=(state.titleHistory||[]).slice(-3);
  if(h.length)s+='\nSenaste befordringsmöten: '+h.map(x=>`${x.date}: förslag "${x.text}" → ${x.approved?'GODKÄNT av August':'AVSLAGET av August'}`).join('; ')+'.';
- s+='\nBefordringsfrågan: Jonatan vill befordras. Ledningen kan kalla till möte 1–5 gånger per år efter kvällar där han varit bäst. Låt det kännas som att det nästan kan hända, särskilt när Jonatan presterat.';
+ s+='\nBefordringsfrågan: Jonatan vill befordras. Låt det kännas som att det nästan kan hända, särskilt när Jonatan presterat.';
  return s;
 }
 async function pinHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bb-captain:'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
