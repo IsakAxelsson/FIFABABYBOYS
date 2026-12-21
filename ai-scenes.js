@@ -120,7 +120,7 @@ async function run(sc,opts){
  });
  const close=()=>{if(closed)return;closed=true;clearInterval(mouth);wake?.();Object.values(audios).forEach(a=>{try{a.pause()}catch{}});window.removeEventListener('bb-mute-change',onMute);root.remove();document.removeEventListener('keydown',onKey);};
  current&&(current.close=close);
- const onKey=e=>{if(e.key==='Escape')doSkip();else if(e.key==='ArrowRight'||e.key===' ')wake?.();};
+ const onKey=e=>{if(e.key==='Escape')doSkip();else if(e.key==='ArrowRight'||e.key===' ')next.onclick?.();};
  document.addEventListener('keydown',onKey);
  next.onclick=()=>wake?.();
  const doSkip=()=>{close();if(opts.eventId&&isAdmin())broadcastSkip(opts.eventId);};
@@ -166,7 +166,14 @@ async function run(sc,opts){
   placeBubble(a,who==='caller'?'call':'');
   void bubble.offsetWidth;bubble.classList.add('show');
   startMouth(who,a);
-  if(ln.audio&&!window.bbVoicesMuted())await speak(ln);else await sleep(duration(ln.text));
+  if(ln.audio&&!window.bbVoicesMuted())await speak(ln);
+  else{
+   // Utan röst (Marlin 2026-12-21): pratbubblan står kvar tills någon trycker Nästa, så att alla hinner läsa.
+   let pressed=false;const w0=next.onclick;next.onclick=()=>{pressed=true;wake?.();};
+   await sleep(duration(ln.text));stopMouth(who,a);
+   if(!pressed&&!closed){next.classList.add('ai-next-wait');await new Promise(r=>{wake=r;});next.classList.remove('ai-next-wait');}
+   next.onclick=w0;
+  }
   stopMouth(who,a);bubble.classList.remove('show');
   await sleep(260);
  }

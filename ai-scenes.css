@@ -84,3 +84,6 @@
 .ai-promo-row{display:flex;gap:10px;justify-content:center;margin:8px 0}
 .ai-promo-msg{min-height:1.2em;color:#ffd93d}
 @media(max-width:700px){.pcard .pc-title{font-size:8px;letter-spacing:.2px;min-height:2.2em;display:flex;align-items:flex-start;justify-content:center}}
+/* Nästa-knappen pulserar när bubblan väntar på att någon ska läsa klart */
+.ai-next-wait{animation:aiNextPulse 1s ease-in-out infinite}
+@keyframes aiNextPulse{0%,100%{box-shadow:0 0 0 0 #ffd93d00}50%{box-shadow:0 0 0 5px #ffd93daa}}
