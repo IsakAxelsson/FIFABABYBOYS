@@ -233,7 +233,10 @@ function loadingCard(sc){
  const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…",meeting:'📋 Ledningsgruppen samlas i soffan…'}[sc.type]||'…';
  box.textContent=t;return()=>box.remove();
 }
+// Marlin 2026-12-21: scenerna kan stängas av i Inställningar (state.aiScenesOff). Alla är på som standard.
+const SCENE_SWITCHES=[['interview','🎤 Olof Pund-intervjun'],['press','🗞️ Presskonferensen'],['studio','📺 Studion inför finalen'],['podcast','🎧 Podden Curva Babyboys']];
 async function broadcast(sc){
+ if(sc&&state.aiScenesOff?.[sc.type])return;
  const facts=sc.facts;delete sc.facts;
  if(!isAdmin()){playScene(sc);return;}
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
@@ -515,6 +518,7 @@ function commentatorVoiceSection(){
  const status=el('p','',box);status.textContent='Kollar…';
  const modelRow=el('p','',box);if(!isAdmin())modelRow.style.display='none';
  const area=el('div','',box);
+ box.appendChild(sceneToggles());
  box.appendChild(commentaryToggles());
  box.appendChild(chantSetup());
  const refresh=async()=>{
@@ -717,6 +721,14 @@ function installFreshBank(){
  hook('render',function(){applyFresh();});
  hook('createTournament',function(){try{if(isAdmin()&&!state.aiBankOff&&cloudReady){const t=activeT();if(t&&state.freshLines?.tour!==t.id)refreshBank(t);}}catch(e){console.warn('Bankrepliker:',e);}});
  applyFresh();
+}
+function sceneToggles(){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='🎬 Scener (av/på)';
+ if(!isAdmin()){card.style.display='none';return card;}
+ SCENE_SWITCHES.forEach(([k,label])=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state.aiScenesOff?.[k];l.append(' '+label);
+  c.onchange=()=>{state.aiScenesOff={...(state.aiScenesOff||{}),[k]:!c.checked};save();};});
+ const p=el('p','muted',card);p.textContent='Bocka ur en scen för att stänga av den. Testknapparna längre ner fungerar ändå.';
+ return card;
 }
 function commentaryToggles(){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='💬 AI-repliker för Glenn & Holmgren';
