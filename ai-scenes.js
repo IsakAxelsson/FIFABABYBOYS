@@ -388,17 +388,31 @@ function swapNavButton(tries=0){
  if(!b){if(tries<40)setTimeout(()=>swapNavButton(tries+1),250);return;}
  b.textContent="Ballon d'Baby";b.onclick=()=>go('gala');
 }
+function galaRevealed(y){
+ if(state.aiGalaShown?.[String(y)])return true;
+ return (state.evenings||[]).some(e=>Number(String(e.date).slice(0,4))>y);
+}
+// Testknappen visar påhittade siffror så att inga riktiga vinnare avslöjas i förväg.
+function makeGalaDemo(){
+ const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ const s=[0,1,2].map(()=>[r(60,160),r(60,160),r(0,3)]);
+ const awards=L.galaAwards(s);
+ return{type:'gala',year:'TEST',lines:L.galaLines('TEST',awards),facts:`Ballon d'Baby TEST (påhittade siffror, bara för att prova galan). Statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.'};
+}
 function galaSection(){
  const box=el('div','history-card');const h=el('h2','',box);h.textContent="🏆 Ballon d'Baby – årets gala";
  const p=el('p','muted',box);p.textContent='Galan spelas upp när årets första spelkväll startar och gäller året innan. Delade priser vid lika.';
  const now=new Date().getFullYear();const years=[];for(let y=now;y>=2025;y--)if(yearTotals(String(y)))years.push(y);
  for(const y of years){
-  const a=window.bbAiYearAwards(y);if(!a)continue;
-  const card=el('div','ai-gala-card',box);const t=el('h4','',card);t.textContent=y+(y>=now?' (pågår, galan i januari)':'');
+  const card=el('div','ai-gala-card',box);const t=el('h4','',card);
+  // Marlin 2026-12-21: vinnarna är hemliga tills galan körts (första spelkvällen året efter).
+  if(!galaRevealed(y)){t.textContent=y;el('p','muted',card).textContent=`🤫 Vinnarna avslöjas på galan när första spelkvällen ${y+1} startar.`;continue;}
+  const a=window.bbAiYearAwards(y);if(!a){card.remove();continue;}
+  t.textContent=String(y);
   for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
   const tb=el('table','table',card);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
   [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
-  if(y<now||isAdmin()){const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>{const g=makeGala(y);if(g)playScene(g);};}
+  {const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>{const g=makeGala(y);if(g)playScene(g);};}
  }
  if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
  return box;
@@ -425,7 +439,7 @@ function testSection(){
  btn('🗞️ Presskonferens',()=>{const d=demoMatch();previewScene(makePress({phase:rnd(PLAYOFF)},d.t,d.e));});
  btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
  btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
- btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)previewScene(s);});
+ btn("🏆 Ballon d'Baby-galan (påhittade siffror)",()=>{const s=makeGalaDemo();if(s)previewScene(s);});
  if(isAdmin())btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);const d=demoMatch();const sc=makeMeeting(pr,d.e);sc.preview=true;previewScene(sc);});
  btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
  return box;
