@@ -53,9 +53,15 @@ function memoryText(log){
 }
 const clip=(s,n)=>String(s??'').slice(0,n);
 
+// Testkod för kompisar (Marlin 2026-12-21): BB_GUEST_CODE i Vercel. Ger bara förhandsvisning, inget sparas.
+let guestCache=null;
+async function guestCodeValue(){if(process.env.BB_GUEST_CODE)return String(process.env.BB_GUEST_CODE).trim();
+ if(!guestCache||Date.now()-guestCache.at>300000){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.guest_code').catch(()=>[]);guestCache={at:Date.now(),v:String(r?.[0]?.content||'').trim()};}return guestCache.v;}
+async function guestOk(req){const c=await guestCodeValue(),g=String(req.headers['x-bb-guest']||'').trim();if(c.length<6||g.length!==c.length)return false;return require('crypto').timingSafeEqual(Buffer.from(g),Buffer.from(c));}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
+  if(!await guestOk(req)){
   const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
   const who=await fetch(BASE+'/auth/v1/user',{headers:{apikey:PUB,Authorization:'Bearer '+token}});
@@ -63,6 +69,7 @@ module.exports=async(req,res)=>{
   const user=await who.json();
   const admins=await db('/rest/v1/babyboys_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id));
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
+  }
   if(!process.env.ANTHROPIC_API_KEY)return send(res,503,{error:'ANTHROPIC_API_KEY saknas'});
 
   const {scene,facts}=req.body||{};

@@ -76,9 +76,19 @@ async function cleanup(){
 async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]).catch(e=>({error:e}));}}));return out;}
 const okKey=k=>ACTIVE.includes(k);
 
+// Testkod för kompisar (Marlin 2026-12-21): BB_GUEST_CODE i Vercel eller nyckeln guest_code i babyboys_ai_profiles. Ger bara förhandsvisning, inget sparas.
+let guestCache=null;
+async function guestCodeValue(){if(process.env.BB_GUEST_CODE)return String(process.env.BB_GUEST_CODE).trim();
+ if(!guestCache||Date.now()-guestCache.at>300000){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.guest_code').catch(()=>[]);guestCache={at:Date.now(),v:String(r?.[0]?.content||'').trim()};}return guestCache.v;}
+async function guestOk(req){const c=await guestCodeValue(),g=String(req.headers['x-bb-guest']||'').trim();if(c.length<6||g.length!==c.length)return false;return require('crypto').timingSafeEqual(Buffer.from(g),Buffer.from(c));}
+const GUEST_ACTIONS=['status','tts','chant_status'];
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
+  const guest=await guestOk(req);
+  if(guest){if(!GUEST_ACTIONS.includes(req.body?.action))return send(res,403,{error:'Testkoden räcker inte för det här'});
+   if(req.body.action==='tts'&&(req.body.lines||[]).length>2)return send(res,400,{error:'För många repliker'});}
+  else{
   const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
   const who=await fetch(BASE+'/auth/v1/user',{headers:{apikey:PUB,Authorization:'Bearer '+token}});
@@ -86,6 +96,7 @@ module.exports=async(req,res)=>{
   const user=await who.json();
   const admins=await db('/rest/v1/babyboys_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id));
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
+  }
   const body=req.body||{};const {action}=body;
   const voices=await loadVoices();
   const model=MODELS.includes(voices._model)?voices._model:(process.env.ELEVENLABS_TTS_MODEL||MODELS[0]);
