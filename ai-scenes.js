@@ -534,7 +534,13 @@ function voicePicker(v,refresh){
  if(v.ready){b1.style.display=b2.style.display='none';}
  const b3=el('button','btn',row);b3.textContent='▶ Testa vald röst';b3.disabled=!v.ready;
  const extraIn=el('input','',card);extraIn.placeholder='Frivilligt till förslagen: t.ex. "mer hes", "äldre", "gladare"';extraIn.maxLength=200;extraIn.style.cssText='width:100%;margin:6px 0';if(!isAdmin()||v.ready)extraIn.style.display='none';
- unlock.onclick=()=>{if(!confirm('Vill du byta röst för '+v.name+'? Den nuvarande rösten tas bort när du väljer en ny.'))return;unlock.style.display='none';b1.style.display=b2.style.display='';extraIn.style.display='';};
+ const own=el('div','ai-voice-own',card);own.style.display='none';
+ const ownIn=el('input','',own);ownIn.placeholder='Klistra in röst-ID från ElevenLabs (My Voices → ⋯ → Copy voice ID)';ownIn.style.cssText='width:100%;margin:6px 0';
+ const ownB=el('button','btn gold',own);ownB.textContent='✅ Använd den här rösten';
+ ownB.onclick=async()=>{ownB.disabled=true;msg.textContent='Kollar rösten…';const r=await apiVoice({action:'use_voice',key:v.key,voice:ownIn.value});ownB.disabled=false;
+  if(r.error){msg.textContent='Fel: '+(r.detail||r.reason||r.error);return;}msg.textContent='✅ '+v.name+' använder nu "'+r.name+'". Tryck på ▶ Testa vald röst.';b3.disabled=false;refresh();};
+ unlock.onclick=()=>{if(!confirm('Vill du byta röst för '+v.name+'? Den nuvarande rösten tas bort när du väljer en ny.'))return;unlock.style.display='none';b1.style.display=b2.style.display='';extraIn.style.display='';own.style.display='';};
+ if(isAdmin()&&!v.ready)own.style.display='';
  const pick=async body=>{msg.textContent='Sparar rösten…';const r=await apiVoice(body,60000);if(r.error){msg.textContent='Fel: '+(r.detail||r.reason);return;}msg.textContent='✅ Sparad!';out.innerHTML='';refresh();};
  const player=(url,label,onPick)=>{const r=el('div','ai-voice-option',out);const a=el('audio','',r);a.controls=true;a.preload='none';a.src=url;const l=el('span','',r);l.textContent=' '+label+' ';const b=el('button','btn gold',r);b.textContent='Välj';b.onclick=()=>{b.disabled=true;onPick();};};
  b1.onclick=async()=>{b1.disabled=true;out.innerHTML='';msg.textContent='Skapar tre förslag (ca 20 sekunder)…';

@@ -122,6 +122,16 @@ module.exports=async(req,res)=>{
    await setVoice(voices,body.key,v.voice_id,String(body.label||'Eget förslag').slice(0,60),'design');
    return send(res,200,{ok:true});
   }
+  // Marlin 2026-12-21: klistra in röst-ID för en röst han själv lagt till under "My Voices" på elevenlabs.io.
+  if(action==='use_voice'){
+   const m=String(body.voice||'').match(/[A-Za-z0-9]{20}/);
+   if(!okKey(body.key)||!m)return send(res,400,{error:'Hittade inget röst-ID. Det ska vara 20 tecken, t.ex. 21m00Tcm4TlvDq8ikWAM.'});
+   const r=await fetch(EL+'/v1/voices/'+m[0],{headers:{'xi-api-key':elKey()}});
+   if(!r.ok)return send(res,200,{error:true,reason:'error',detail:r.status===404||r.status===400?'Rösten finns inte bland dina röster. Lägg först till den under My Voices på elevenlabs.io.':'ElevenLabs '+r.status});
+   const v=await r.json();
+   const old=vid(voices[body.key]);voices[body.key]={id:m[0],label:'Egen: '+String(v.name||'').slice(0,50),source:'manual'};await saveVoices(voices);
+   return send(res,200,{ok:true,name:v.name||''});
+  }
   // Röstbiblioteket: färdiga röster som riktiga svenskar lagt upp.
   if(action==='library'){
    const q=new URLSearchParams({page_size:'24',language:'sv',gender:'male'});
