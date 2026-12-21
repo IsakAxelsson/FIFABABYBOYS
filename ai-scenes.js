@@ -241,6 +241,7 @@ async function broadcast(sc){
  if(!isAdmin()){playScene(sc);return;}
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
+ if(sc.type==='gala'&&sc.year&&sc.year!=='TEST')saveGala(sc);
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
  logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{eventId:ev.id});
 }
@@ -388,6 +389,21 @@ function swapNavButton(tries=0){
  if(!b){if(tries<40)setTimeout(()=>swapNavButton(tries+1),250);return;}
  b.textContent="Ballon d'Baby";b.onclick=()=>go('gala');
 }
+// Marlin 2026-12-21: tacktalen skrivs av AI en gång när galan körs och sparas, så att galan
+// ser likadan ut varje gång den spelas upp igen (ljudfiler sparas inte, de raderas efter 2 h).
+function saveGala(sc){
+ state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:!!sc.live,lines:sc.lines.map(({audio,...l})=>l)}};
+}
+async function replayGala(y){
+ const saved=state.aiGalaScenes?.[String(y)];
+ if(saved?.lines?.length){playScene({type:'gala',year:String(y),lines:JSON.parse(JSON.stringify(saved.lines))});return;}
+ const g=makeGala(y);if(!g)return;
+ // Ingen sparad gala (t.ex. år innan galan fanns): admin låter AI skriva talen en gång och sparar dem.
+ if(isAdmin()&&!window.bbTestMode?.()){const facts=g.facts;delete g.facts;const done=loadingCard(g);
+  try{const lines=await liveLines(g,facts);if(lines){g.lines=lines;g.live=true;saveGala(g);save();}}finally{done();}}
+ else delete g.facts;
+ playScene(g);
+}
 function galaRevealed(y){
  if(state.aiGalaShown?.[String(y)])return true;
  return (state.evenings||[]).some(e=>Number(String(e.date).slice(0,4))>y);
@@ -412,7 +428,7 @@ function galaSection(){
   for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
   const tb=el('table','table',card);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
   [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
-  {const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>{const g=makeGala(y);if(g)playScene(g);};}
+  {const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>replayGala(y);}
  }
  if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
  return box;
