@@ -104,6 +104,29 @@ module.exports=async(req,res)=>{
   if(action==='status'){
    return send(res,200,{model,models:MODELS,voices:ACTIVE.map(k=>({key:k,name:VOICES[k][0],label:voices[k]?.label||(vid(voices[k])?'vald':null),ready:!!vid(voices[k])})),old:Object.keys(voices).filter(k=>!k.startsWith('_')&&!okKey(k)).length});
   }
+  // Kostnadsvakt (Marlin 2026-12-21): månadens Claude-kostnad (loggas av api/ai-scene) + ElevenLabs-krediter.
+  if(action==='costs'){
+   if(guest)return send(res,403,{error:'Endast admin'});
+   const month=new Date().toISOString().slice(0,7);
+   const [u,b,hist]=await Promise.all([
+    db('/rest/v1/babyboys_ai_usage?select=*&month=eq.'+month).catch(()=>[]),
+    db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.budget').catch(()=>[]),
+    db('/rest/v1/babyboys_ai_usage?select=month,calls,cost_usd&order=month.desc&limit=6').catch(()=>[])
+   ]);
+   let budget={kr:100,autostop:false};try{budget={...budget,...JSON.parse(b?.[0]?.content||'{}')}}catch{}
+   let eleven=null;
+   try{const r=await fetch(EL+'/v1/user/subscription',{headers:{'xi-api-key':elKey()}});
+    if(r.ok){const d=await r.json();eleven={used:d.character_count,limit:d.character_limit,reset:d.next_character_count_reset_unix,tier:d.tier};}
+    else eleven={error:'ElevenLabs '+r.status};}catch(e){eleven={error:String(e?.message||e).slice(0,80)};}
+   return send(res,200,{month,claude:u?.[0]||{calls:0,cost_usd:0},history:hist||[],budget,eleven,usdSek:10});
+  }
+  if(action==='budget_set'){
+   if(guest)return send(res,403,{error:'Endast admin'});
+   const kr=Math.max(0,Math.min(5000,Math.round(Number(body.kr)||0)));
+   const v={kr,autostop:!!body.autostop};
+   await db('/rest/v1/babyboys_ai_profiles?on_conflict=key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'budget',content:JSON.stringify(v),updated_at:new Date().toISOString()}])});
+   return send(res,200,{budget:v});
+  }
   if(action==='model'){if(!MODELS.includes(body.model))return send(res,400,{error:'Okänd modell'});voices._model=body.model;await saveVoices(voices);return send(res,200,{model:body.model});}
 
   // Tre förslag från beskrivningen. Inget sparas förrän Marlin väljer ett.

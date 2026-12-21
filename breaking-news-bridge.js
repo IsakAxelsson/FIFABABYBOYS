@@ -132,6 +132,7 @@
  const getToken=()=>typeof sessionToken==='function'?sessionToken():null;
  const persisted=()=>Promise.resolve(typeof writeQueue!=='undefined'?writeQueue:null);
  const claim=async(endpoint,body)=>{
+  if(window.bbTestMode?.())return null; // testläge: förbruka inga riktiga nyheter
   if(!getToken())return;
   await persisted();
   // Läs token EFTER sparningen: save() kan ha förnyat en utgången inloggning.
