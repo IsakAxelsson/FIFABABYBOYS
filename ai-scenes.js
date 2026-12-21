@@ -535,7 +535,7 @@ function voicePicker(v,refresh){
  const b3=el('button','btn',row);b3.textContent='▶ Testa vald röst';b3.disabled=!v.ready;
  const extraIn=el('input','',card);extraIn.placeholder='Frivilligt till förslagen: t.ex. "mer hes", "äldre", "gladare"';extraIn.maxLength=200;extraIn.style.cssText='width:100%;margin:6px 0';if(!isAdmin()||v.ready)extraIn.style.display='none';
  const own=el('div','ai-voice-own',card);own.style.display='none';
- const ownIn=el('input','',own);ownIn.placeholder='Klistra in röst-ID från ElevenLabs (My Voices → ⋯ → Copy voice ID)';ownIn.style.cssText='width:100%;margin:6px 0';
+ const ownIn=el('input','',own);ownIn.placeholder='Klistra in länk eller röst-ID från ElevenLabs';ownIn.style.cssText='width:100%;margin:6px 0';
  const ownB=el('button','btn gold',own);ownB.textContent='✅ Använd den här rösten';
  ownB.onclick=async()=>{ownB.disabled=true;msg.textContent='Kollar rösten…';const r=await apiVoice({action:'use_voice',key:v.key,voice:ownIn.value});ownB.disabled=false;
   if(r.error){msg.textContent='Fel: '+(r.detail||r.reason||r.error);return;}msg.textContent='✅ '+v.name+' använder nu "'+r.name+'". Tryck på ▶ Testa vald röst.';b3.disabled=false;refresh();};

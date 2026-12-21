@@ -124,13 +124,30 @@ module.exports=async(req,res)=>{
   }
   // Marlin 2026-12-21: klistra in röst-ID för en röst han själv lagt till under "My Voices" på elevenlabs.io.
   if(action==='use_voice'){
-   const m=String(body.voice||'').match(/[A-Za-z0-9]{20}/);
-   if(!okKey(body.key)||!m)return send(res,400,{error:'Hittade inget röst-ID. Det ska vara 20 tecken, t.ex. 21m00Tcm4TlvDq8ikWAM.'});
-   const r=await fetch(EL+'/v1/voices/'+m[0],{headers:{'xi-api-key':elKey()}});
-   if(!r.ok)return send(res,200,{error:true,reason:'error',detail:r.status===404||r.status===400?'Rösten finns inte bland dina röster. Lägg först till den under My Voices på elevenlabs.io.':'ElevenLabs '+r.status});
-   const v=await r.json();
-   const old=vid(voices[body.key]);voices[body.key]={id:m[0],label:'Egen: '+String(v.name||'').slice(0,50),source:'manual'};await saveVoices(voices);
-   return send(res,200,{ok:true,name:v.name||''});
+   // Tar ett röst-ID eller en länk (t.ex. elevenlabs.io/voices/<id>). Finns rösten inte bland dina röster
+   // letas den upp i röstbiblioteket och läggs till automatiskt.
+   const ids=String(body.voice||'').match(/[A-Za-z0-9]{20}/g);
+   const id=ids&&ids[ids.length-1];
+   if(!okKey(body.key)||!id)return send(res,400,{error:'Hittade inget röst-ID. Det ska vara 20 tecken, t.ex. 21m00Tcm4TlvDq8ikWAM.'});
+   const H={headers:{'xi-api-key':elKey()}};
+   let useId=id,name='',src='manual';
+   const r=await fetch(EL+'/v1/voices/'+id,H);
+   if(r.ok){name=(await r.json()).name||'';}
+   else{
+    let hit=null;
+    for(const q of ['voice_ids='+id,'search='+id]){
+     const s2=await fetch(EL+'/v1/shared-voices?page_size=30&'+q,H);
+     if(!s2.ok)continue;
+     hit=((await s2.json()).voices||[]).find(v=>v.voice_id===id);
+     if(hit)break;
+    }
+    if(!hit)return send(res,200,{error:true,reason:'error',detail:'Hittade inte rösten. Öppna den på elevenlabs.io, klicka "Add to my voices" och försök igen.'});
+    const v=await el('/v1/voices/add/'+encodeURIComponent(hit.public_owner_id)+'/'+encodeURIComponent(id),{new_name:'FIFA Babyboys – '+VOICES[body.key][0]});
+    if(!v?.voice_id)throw Error('ElevenLabs gav inget voice_id');
+    useId=v.voice_id;name=hit.name||'';src='library';
+   }
+   const old=vid(voices[body.key]);voices[body.key]={id:useId,label:(src==='library'?'Bibliotek: ':'Egen: ')+String(name).slice(0,50),source:src};await saveVoices(voices);
+   return send(res,200,{ok:true,name});
   }
   // Röstbiblioteket: färdiga röster som riktiga svenskar lagt upp.
   if(action==='library'){
