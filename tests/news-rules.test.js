@@ -69,3 +69,16 @@ test('nya typer: marginal, sviter, assist till spelare, babyboy och derby',()=>{
  assert.ok(qualifies(N('x','evening_babyboy','Isak'),e,'evening_end'));assert.ok(!qualifies(N('x','evening_babyboy','August'),e,'evening_end'));
  const d={derby:{id:'d',ifk:1,hacken:1}};for(const t of ['derby_ifk','derby_hacken'])assert.ok(!qualifies(N('x',t),d,'derby'));
 });
+test('laget når X mål genom tiderna (Marlin 2026-12-21)',()=>{
+ const c=ctx([M('m1',[[3,0,0],[2,0,0],[1,0,0]],true)],'m1');
+ const before=c.careerBefore.reduce((a,p)=>a+p[0],0);
+ assert.deepEqual(plan([N('t','team_goals_career',null,before+6)],c,'match_end','m1').map(x=>x.id),['t']);
+ assert.equal(plan([N('t','team_goals_career',null,before+7)],c,'match_end','m1').length,0);
+ assert.equal(plan([N('t','team_goals_career',null,before+6)],c,'live','m1').length,0); // matchen är slut, live gäller inte
+});
+test('fredagsmys vid matchstart en fredag',()=>{
+ const fri={e:{id:'E1',date:'2026-12-25'},match:{id:'m1',phase:'Gruppspel'}},mon={e:{id:'E1',date:'2026-12-21'},match:{id:'m1',phase:'Gruppspel'}};
+ assert.equal(plan([N('f','friday_start')],fri,'match_start','m1').length,1);
+ assert.equal(plan([N('f','friday_start')],mon,'match_start','m1').length,0);
+ assert.equal(plan([N('f','friday_start')],fri,'match_start','m2',new Set(['friday:E1'])).length,0);
+});

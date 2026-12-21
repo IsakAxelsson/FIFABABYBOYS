@@ -1,10 +1,10 @@
 // FIFA Babyboys newsroom API. Server-only: never import into browser code.
 const URL_BASE = process.env.SUPABASE_URL || 'https://xcdbglfngfcmjsgkwntd.supabase.co';
-const TYPES = new Set(['evening_goals','evening_assists','evening_points','match_goals','match_assists','red_card','leader','last','random','evening_end','overtake','points_gap','consecutive_goals','evening_reds','career_goals','career_assists','match_start','first_goal','assist_to','all_score','team_goals_match','team_goals_evening','final_start','match_win','match_loss','win_streak','loss_streak','match_blank','goal_drought','tournament_win','tournament_loss','evening_babyboy','derby_ifk','derby_hacken']);
+const TYPES = new Set(['team_goals_career','friday_start','evening_goals','evening_assists','evening_points','match_goals','match_assists','red_card','leader','last','random','evening_end','overtake','points_gap','consecutive_goals','evening_reds','career_goals','career_assists','match_start','first_goal','assist_to','all_score','team_goals_match','team_goals_evening','final_start','match_win','match_loss','win_streak','loss_streak','match_blank','goal_drought','tournament_win','tournament_loss','evening_babyboy','derby_ifk','derby_hacken']);
 const PLAYERS = new Set(['Jonatan','August','Isak']);
 const NEED_PLAYER = new Set(['evening_goals','evening_assists','evening_points','match_goals','match_assists','red_card','leader','last','overtake','points_gap','consecutive_goals','evening_reds','career_goals','career_assists','first_goal','assist_to','match_blank','goal_drought','evening_babyboy']);
 const NEED_OTHER = new Set(['overtake','points_gap','assist_to']);
-const NEED_COUNT = new Set(['evening_goals','evening_assists','evening_points','match_goals','match_assists','points_gap','consecutive_goals','evening_reds','career_goals','career_assists','team_goals_match','team_goals_evening','match_win','match_loss','win_streak','loss_streak','goal_drought']);
+const NEED_COUNT = new Set(['team_goals_career','evening_goals','evening_assists','evening_points','match_goals','match_assists','points_gap','consecutive_goals','evening_reds','career_goals','career_assists','team_goals_match','team_goals_evening','match_win','match_loss','win_streak','loss_streak','goal_drought']);
 const crypto = require('node:crypto');
 
 function constantTimeEqual(a,b) {

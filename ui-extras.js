@@ -36,9 +36,8 @@
  function decorate(){
   const live=state.live&&activeM()&&!activeM().finished;
   document.getElementById('holmToggle')?.classList.toggle('is-live',!!live);
-  const points=totals().map(p=>p[0]+p[1]),top=Math.max(...points);
-  const alone=top>0&&points.filter(p=>p===top).length===1&&!state.hidden;
-  points.forEach((p,i)=>card(i)?.classList.toggle('is-leader',alone&&p===top));
+  // Kronan till kvällens ledare är borttagen (Marlin 2026-12-21: den flyttade hela tiden och distraherade).
+  [0,1,2].forEach(i=>card(i)?.classList.remove('is-leader'));
  }
  const draw=window.render;
  window.render=function(...a){const r=draw.apply(this,a);try{decorate();}catch(e){console.error(e);}return r;};

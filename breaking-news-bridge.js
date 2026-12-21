@@ -159,7 +159,9 @@
   const e=typeof activeE==='function'?activeE():null,m=typeof activeM==='function'?activeM():null;
   if(e?.id&&m?.id){
    claim('/api/news-reveal',{eveningId:e.id,matchId:m.id}).catch(err=>console.error('Breaking News:',err));
-   if(m.phase==='Final')claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'match_start'}).catch(err=>console.error('Breaking News:',err));
+   const first=(e.tournaments||[]).flatMap(t=>t.matches||[]).length===1;
+   const friday=/^\d{4}-\d{2}-\d{2}$/.test(String(e.date||''))&&new Date(e.date+'T12:00:00Z').getUTCDay()===5;
+   if(m.phase==='Final'||(first&&friday))claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'match_start'}).catch(err=>console.error('Breaking News:',err));
   }
   return result;
  };
