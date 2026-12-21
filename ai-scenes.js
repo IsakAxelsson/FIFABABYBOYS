@@ -13,6 +13,11 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const el=(tag,cls,parent)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(parent)parent.appendChild(e);return e};
 const isAdmin=()=>{try{return !!(state.admin&&cloudReady)}catch{return false}};
+// Testkod (Marlin 2026-12-21): kompisar kan förhandsvisa scener, röster och ramsor utan admin-lösenordet. Inget sparas.
+const guestCode=()=>{try{return localStorage.getItem('bb-guest-code')||''}catch{return''}};
+const canPreview=()=>isAdmin()||!!guestCode();
+try{const q=new URLSearchParams(location.search).get('testkod');if(q){localStorage.setItem('bb-guest-code',q.trim());history.replaceState(null,'',location.pathname);window.__bbOpenTest=true;}}catch{}
+function authHeadersAI(){const tok=isAdmin()&&typeof sessionToken==='function'?sessionToken():null;return tok?{Authorization:'Bearer '+tok}:guestCode()?{'x-bb-guest':guestCode()}:null;}
 const MUTE_KEY='bb-ai-muted';
 window.bbVoicesMuted=()=>localStorage.getItem(MUTE_KEY)==='1';
 
@@ -60,6 +65,13 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 const queue=[];let current=null;
 function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
+// Webbläsare spelar inte ljud förrän någon klickat på sidan. Då visas en knapp en gång.
+function askForSound(){
+ if(document.querySelector('.ai-sound-unlock'))return;
+ const b=el('button','ai-sound-unlock',document.body);b.type='button';b.textContent='🔊 Klicka för att slå på rösterna';
+ b.onclick=()=>{try{const a=new Audio();a.play().catch(()=>{});}catch{}b.remove();};
+ setTimeout(()=>b.remove(),20000);
+}
 function closeCurrent(){current?.close?.();}
 function duration(t){return Math.min(9500,Math.max(2600,1300+String(t||'').length*60));}
 
@@ -90,7 +102,19 @@ async function run(sc,opts){
  const skip=el('button','ai-skip',controls);skip.type='button';skip.textContent='Hoppa över ✕';
  let closed=false,wake=null,mouth=null;
  const sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);wake=()=>{clearTimeout(t);r();};});
- const close=()=>{if(closed)return;closed=true;clearInterval(mouth);wake?.();root.remove();document.removeEventListener('keydown',onKey);};
+ // Uppläsning: bubblan ligger kvar tills repliken är slut. Går ljudet inte att spela (autoplay) används texttiden.
+ const audios={};sc.lines.forEach((l,i)=>{if(l.audio&&!window.bbVoicesMuted()){const au=new Audio(l.audio);au.preload='auto';audios[i]=au;}});
+ let playing=null;
+ const onMute=()=>{if(playing&&window.bbVoicesMuted()){playing.pause();wake?.();}};window.addEventListener('bb-mute-change',onMute);
+ const speak=ln=>new Promise(r=>{
+  const au=audios[sc.lines.indexOf(ln)]||new Audio(ln.audio);playing=au;let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(t);au.onended=au.onerror=null;playing=null;r();};
+  const t=setTimeout(()=>{au.pause();fin();},Math.max(15000,duration(ln.text)*3));
+  au.onended=()=>setTimeout(fin,150);au.onerror=()=>{clearTimeout(t);sleep(duration(ln.text)).then(fin);};
+  wake=()=>{au.pause();fin();};
+  au.play().catch(()=>{askForSound();clearTimeout(t);sleep(duration(ln.text)).then(fin);});
+ });
+ const close=()=>{if(closed)return;closed=true;clearInterval(mouth);wake?.();Object.values(audios).forEach(a=>{try{a.pause()}catch{}});window.removeEventListener('bb-mute-change',onMute);root.remove();document.removeEventListener('keydown',onKey);};
  current&&(current.close=close);
  const onKey=e=>{if(e.key==='Escape')doSkip();else if(e.key==='ArrowRight'||e.key===' ')wake?.();};
  document.addEventListener('keydown',onKey);
@@ -138,7 +162,7 @@ async function run(sc,opts){
   placeBubble(a,who==='caller'?'call':'');
   void bubble.offsetWidth;bubble.classList.add('show');
   startMouth(who,a);
-  await sleep(duration(ln.text));
+  if(ln.audio&&!window.bbVoicesMuted())await speak(ln);else await sleep(duration(ln.text));
   stopMouth(who,a);bubble.classList.remove('show');
   await sleep(260);
  }
@@ -153,12 +177,12 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 const LIVE_TIMEOUT=35000;
 let liveWarned=false,lastLiveReason='';
 async function liveLines(sc,facts){
- const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return null;
+ const auth=authHeadersAI();if(!auth)return null;const tok=auth.Authorization?sessionToken():null;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),LIVE_TIMEOUT);
  try{
-  const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({scene:sc,facts})});
+  const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:auth)},body:JSON.stringify({scene:sc,facts})});
   let r=await post(tok);
-  if(r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
+  if(tok&&r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
   if(!r.ok){let t='';try{t=(await r.text()).slice(0,160)}catch{}lastLiveReason='HTTP '+r.status+(t?' '+t:'');return null;}
   const d=await r.json();lastLiveReason=d.lines?'':((d.reason||'okänt')+(d.detail?': '+d.detail:''));
   if(!d.lines&&(d.reason==='credits'||d.reason==='key')&&!liveWarned){liveWarned=true;console.warn('AI-scener: Claude svarar inte ('+d.reason+'), mallen används.');notify(d.reason==='credits'?'AI-repliker: krediterna är slut. Fyll på under Billing i Claude Console. Mallen används så länge.':'AI-repliker: API-nyckeln fungerar inte. Mallen används så länge.')}
@@ -169,10 +193,28 @@ async function liveLines(sc,facts){
 // Kukkasslans frågor ska alltid börja med namnet på den som får frågan.
 function addressee(l){if(!l||l.who!=='kukkasslan'||!Number.isInteger(l.to)||typeof l.text!=='string')return l;const n=N[l.to];if(l.text.trim().startsWith(n))return l;const t=l.text.trim();return{...l,text:n+', '+(/^(Isak|Jonatan|August|Olof|Bojan|Pixel)\b/.test(t)?t:t[0].toLowerCase()+t.slice(1))};}
 function notify(text){const b=el('div','ai-loading ai-notice',document.body);b.textContent=text;b.style.userSelect='text';setTimeout(()=>b.remove(),20000);}
+// Steg 3: röster. Admin beställer uppläsningen en gång (/api/ai-voice) och skickar länkarna med scenen.
+const VOICE_TIMEOUT=45000;let lastVoiceReason='';
+// Marlin 2026-12-20: scenkaraktärerna är text igen, bara Glenn och Holmgren har röst (se kommentatorsröster nedan).
+const SCENE_VOICES=false;
+async function voiceLines(sc){
+ if(!SCENE_VOICES){lastVoiceReason='';return false;}
+ const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return false;
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),VOICE_TIMEOUT);
+ try{
+  const r=await fetch('/api/ai-voice',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({action:'tts',scene:sc})});
+  if(!r.ok){lastVoiceReason='HTTP '+r.status;return false;}
+  const d=await r.json();lastVoiceReason=d.error?(d.reason+(d.detail?': '+d.detail:'')):(d.reason||'');
+  let n=0;for(const [i,url] of Object.entries(d.audio||{})){if(sc.lines[i]&&typeof url==='string'){sc.lines[i].audio=url;n++;}}
+  return n>0;
+ }catch(e){lastVoiceReason=e?.name==='AbortError'?'timeout':'nätverk';return false;}
+ finally{clearTimeout(timer);}
+}
 async function previewScene(sc){
  // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
  const facts=sc.facts;delete sc.facts;
- if(facts&&isAdmin()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;else notify('Claude svarade inte ('+(lastLiveReason||'ingen inloggning')+'), så du ser mallreplikerna.');}finally{done();}}
+ if(facts&&canPreview()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;else notify('Claude svarade inte ('+(lastLiveReason||'ingen inloggning')+'), så du ser mallreplikerna.');
+  if(!window.bbVoicesMuted()&&!await voiceLines(sc)&&lastVoiceReason&&lastVoiceReason!=='no_voices')notify('Rösterna kom inte ('+lastVoiceReason+'), så scenen visas utan ljud.');}finally{done();}}
  playScene(sc);
 }
 function loadingCard(sc){
@@ -183,7 +225,7 @@ function loadingCard(sc){
 async function broadcast(sc){
  const facts=sc.facts;delete sc.facts;
  if(!isAdmin()){playScene(sc);return;}
- if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}}finally{done();}}
+ if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
  logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{eventId:ev.id});
@@ -204,10 +246,33 @@ function careerTotals(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
 function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
+// Slutspel som i riktiga Champions League (Marlin 2026-12-21): två matcher i rad mot samma lag i samma fas
+// är ett dubbelmöte, och det sammanlagda resultatet avgör vem som går vidare. Finalen är en match.
+const goalsOf=m=>(m.s||[]).reduce((a,x)=>a+(x[0]||0),0);
+function ties(t){
+ const ms=(t?.matches||[]).filter(m=>m.finished&&m.phase&&m.phase!=='Gruppspel');const out=[];
+ for(let k=0;k<ms.length;k++){const a=ms[k],b=ms[k+1];
+  const legs=b&&b.phase===a.phase&&String(b.opponent||'').trim().toLowerCase()===String(a.opponent||'').trim().toLowerCase()?[a,b]:[a];k+=legs.length-1;
+  const our=legs.reduce((x,m)=>x+goalsOf(m),0),opp=legs.reduce((x,m)=>x+(m.oppGoals??0),0);
+  const later=ms.slice(k+1).length>0,last=!later;
+  let res;if(our>opp)res='VIDARE';else if(our<opp)res='UTSLAGNA';else res=later?'VIDARE (lika sammanlagt, avgjort på annat sätt)':last&&t.closed&&!(t.outcome==='winner'||t.won)?'UTSLAGNA (lika sammanlagt, avgjort på annat sätt)':'lika sammanlagt';
+  if(a.phase==='Final'&&legs.length===1)res=our>opp?'VANN FINALEN':our<opp?'FÖRLORADE FINALEN':(t.outcome==='winner'||t.won?'VANN FINALEN (avgjort efter oavgjort)':'FÖRLORADE FINALEN (avgjort efter oavgjort)');
+  out.push({phase:a.phase,opponent:a.opponent||'okänt lag',legs:legs.map(m=>goalsOf(m)+'–'+(m.oppGoals??0)),our,opp,res,ids:legs.map(m=>m.id)});}
+ return out;
+}
+function tieText(t,m){
+ const list=ties(t);if(!list.length)return '';
+ let s='SLUTSPELET (dubbelmöten som i Champions League, sammanlagt resultat avgör; finalen är en match):\n'+list.map(x=>`- ${x.phase} mot ${x.opponent}: ${x.legs.length>1?'match 1 '+x.legs[0]+', match 2 '+x.legs[1]+', sammanlagt '+x.our+'–'+x.opp:x.legs[0]} → ${x.res}`).join('\n');
+ const cur=m&&list.find(x=>x.ids.includes(m.id));
+ if(cur&&cur.legs.length>1&&cur.ids[1]===m.id)s+=`\nDen här matchen var RETURMÖTET i ${cur.phase} mot ${cur.opponent}. Prata om dubbelmötet och det sammanlagda resultatet (${cur.our}–${cur.opp}, ${cur.res}), inte om att "förlora/vinna igen". Åkte laget ut, säg det rakt: "ni åkte ut mot ${cur.opponent}".`;
+ else if(cur&&cur.legs.length===1&&cur.phase!=='Final'&&m&&(t.matches||[]).indexOf(m)===(t.matches||[]).length-1)s+=`\nDen här matchen var första mötet i ${cur.phase} mot ${cur.opponent}; returen återstår.`;
+ return s;
+}
 function factsFor(kind,{m,t,e,extra}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
  if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
+ if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
  if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
  out.push(careerTotals());
  if(extra)out.push(extra);
@@ -218,7 +283,8 @@ function makeInterview(m,e){
  const ev=L.sum(allMatches(e)).s;
  return{type:'interview',player:p,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:`Matchens lirare (flest poäng): ${N[p]}.`})};
 }
-function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`})};}
+function returnNote(m,t){const prev=(t?.matches||[]).filter(x=>x.finished&&x!==m).at(-1);if(!prev||prev.phase!==m.phase||String(prev.opponent||'').trim().toLowerCase()!==String(m.opponent||'').trim().toLowerCase())return '';return ` Det är RETURMÖTET i dubbelmötet: första matchen slutade ${goalsOf(prev)}–${prev.oppGoals??0}, så laget ${goalsOf(prev)>(prev.oppGoals??0)?'leder':goalsOf(prev)<(prev.oppGoals??0)?'ligger under':'står lika'} inför returen.`;}
+function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`+returnNote(m,t)})};}
 function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än. Analysera vägen hit och vem som kan avgöra.'})};}
 function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
 function yearTotals(year){
@@ -263,7 +329,9 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body)body.appendChild(testSection());});
+ hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());body.appendChild(testSection());}});
+ installCommentatorVoices();
+ if(window.__bbOpenTest)setTimeout(()=>{try{go('settings');}catch{}},800);
  addMegaphone();
 }
 
@@ -273,8 +341,13 @@ function maybeChant(ev){
  const h=hash(ev.id);if(h%100>=25)return; // samma utfall på alla skärmar
  setTimeout(()=>showChant(ev.player,ev.assister,h>>>8),2600);
 }
+window.addEventListener('bb-mute-change',()=>{if(window.bbVoicesMuted())chantAudio?.pause();});
+const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/';
+let chantAudio=null;
 function showChant(p,assister,h){
  document.querySelector('.ai-chant')?.remove();
+ // Den sjungna versionen spelas om den finns (skapas i Inställningar). Annars bara texten.
+ if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+L.chantKey(p,assister,h)+'.mp3');chantAudio.volume=commentPlaying?.35:.9;chantAudio.play().catch(()=>{});}
  const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[p]);
  const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chant(p,assister,h)+' ♪';
  setTimeout(()=>box.remove(),6800);
@@ -325,8 +398,10 @@ function demoMatch(){
 }
 function testSection(){
  const box=el('div','history-card');const h=el('h2','',box);h.textContent='🎬 AI-karaktärerna (förhandsvisning)';
- const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Röster kommer i steg 3.';
+ const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Scenerna visas med text. Röster finns bara för Glenn och Holmgren.';
  const lab=el('label','ai-live-toggle',box);const cb=el('input','',lab);cb.type='checkbox';cb.checked=localStorage.getItem('bb-ai-preview-live')!=='0';cb.onchange=()=>localStorage.setItem('bb-ai-preview-live',cb.checked?'1':'0');lab.appendChild(document.createTextNode(' Låt Claude skriva replikerna live'));
+ if(!isAdmin()){const gw=el('p','',box);gw.append('Testkod: ');const gi=el('input','',gw);gi.type='password';gi.value=guestCode();gi.placeholder='koden du fått av Marlin';gi.style.maxWidth='200px';
+  const gb=el('button','btn',gw);gb.textContent='Spara';gb.onclick=()=>{try{localStorage.setItem('bb-guest-code',gi.value.trim());}catch{}go('settings');};}
  const g=el('div','ai-test-grid',box);
  const btn=(label,f)=>{const b=el('button','btn',g);b.textContent=label;b.onclick=f;};
  btn('🎤 Olof Pund-intervju',()=>{const d=demoMatch();previewScene(makeInterview(d.m,d.e));});
@@ -338,5 +413,134 @@ function testSection(){
  return box;
 }
 
+// ---------- Röster för Glenn och Holmgren ----------
+// Admin (den som registrerar målen) beställer uppläsningen av varje kommentar och skickar länkarna
+// som en egen händelse. Händelsen bär med sig målet, så en skärm som missat målet visar det först.
+const COMMENT_KINDS=['goal','red','quote'];
+const voiced=new Set(),shownLive=new Set();
+let commentPlaying=null;
+function commentLines(text){
+ return String(text||'').split('\n').map(r=>r.trim()).map(r=>{const m=r.match(/^(HOLMGREN|GLENN):\s*(.+)$/);return m?{who:m[1]==='GLENN'?'glenn':'holmgren',text:m[2]}:null;}).filter(Boolean).slice(0,4);
+}
+async function apiVoice(body,timeout=45000){
+ const auth=authHeadersAI();if(!auth)return{error:true,detail:'Logga in som admin eller skriv in testkoden först'};
+ const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeout);
+ try{const r=await fetch('/api/ai-voice',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)});return r.ok?await r.json():{error:true,detail:'HTTP '+r.status};}
+ catch(e){return{error:true,detail:e?.name==='AbortError'?'tog för lång tid':'nätverk'};}
+ finally{clearTimeout(t);}
+}
+async function playComment(parts){
+ if(window.bbVoicesMuted()||current||!parts?.length)return;
+ commentPlaying?.stop();
+ let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
+ const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
+ if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35; // kören fortsätter tyst under kommentaren
+ try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);
+  await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
+ finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
+}
+async function voiceComment(ev){
+ if(!ev?.id||voiced.has(ev.id)||!COMMENT_KINDS.includes(ev.kind)||!ev.quote)return;voiced.add(ev.id);
+ if(window.bbVoicesMuted())return;
+ const lines=commentLines(ev.quote);if(!lines.length)return;
+ const d=await apiVoice({action:'tts',lines});
+ if(d.error){console.warn('Kommentatorsröst:',d.detail||d.reason);return;}
+ const parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);if(!parts.length)return;
+ // Skicka bara vidare om inget nyare har hänt under tiden.
+ if(state.lastLiveEvent?.id===ev.id&&cloudReady){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref:ev,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
+ playComment(parts);
+}
+let origSave=null;
+function installCommentatorVoices(){
+ if(typeof window.save!=='function')return;
+ origSave=window.save;
+ window.save=function(){const r=origSave.apply(this,arguments);try{const ev=state.lastLiveEvent;if(isAdmin()&&ev&&COMMENT_KINDS.includes(ev.kind)&&Date.now()-ev.at<5000)voiceComment(ev);}catch(e){console.error('Kommentatorsröst:',e);}return r;};
+ const show=window.showLiveEvent;
+ window.showLiveEvent=function(ev){
+  if(ev?.kind==='commentAudio'){
+   if(ev.ref?.id&&!shownLive.has(ev.ref.id)){shownLive.add(ev.ref.id);show.call(this,ev.ref);}
+   playComment(Array.isArray(ev.parts)?ev.parts.filter(p=>typeof p?.url==='string'&&p.url.startsWith('https://')):[]);
+   return;
+  }
+  if(ev?.id)shownLive.add(ev.id);
+  return show.apply(this,arguments);
+ };
+}
+function commentatorVoiceSection(){
+ const box=el('div','history-card ai-voice-setup');const h=el('h2','',box);h.textContent='🎙️ Kommentatorsröster (Glenn & Holmgren)';
+ const p=el('p','muted',box);p.textContent='Välj röst genom att lyssna. Antingen tre förslag skapade från beskrivningen, eller färdiga svenska röster från ElevenLabs röstbibliotek (låter oftast mest naturligt).';
+ if(!canPreview()){p.textContent='Logga in som admin, eller skriv in testkoden längre ner, för att lyssna.';return box;}
+ if(!isAdmin())p.textContent='Du testar med testkoden: du kan lyssna men inte byta röster.';
+ const status=el('p','',box);status.textContent='Kollar…';
+ const modelRow=el('p','',box);if(!isAdmin())modelRow.style.display='none';
+ const area=el('div','',box);
+ box.appendChild(chantSetup());
+ const refresh=async()=>{
+  const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
+  status.textContent=d.voices.map(v=>v.name+': '+(v.ready?'✅ '+(v.label||'vald'):'ingen röst än')).join(' · ');
+  modelRow.innerHTML='';modelRow.append('Röstmodell: ');const sel=el('select','',modelRow);
+  const names={eleven_multilingual_v2:'Multilingual v2 (stabil)',eleven_v4:'Eleven v4 (nyast)',eleven_flash_v2_5:'Flash v2.5 (snabb, halva kostnaden)'};
+  d.models.forEach(m=>{const o=el('option','',sel);o.value=m;o.textContent=names[m]||m;o.selected=m===d.model;});
+  sel.onchange=async()=>{sel.disabled=true;const r=await apiVoice({action:'model',model:sel.value});sel.disabled=false;if(r.error)status.textContent='Fel: '+(r.detail||r.reason);};
+  area.innerHTML='';d.voices.forEach(v=>area.appendChild(voicePicker(v,refresh)));
+ };
+ refresh();return box;
+}
+function chantSetup(){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📣 Sjungna ramsor (publikkör)';
+ const msg=el('p','muted',card);msg.textContent='Kollar…';const row=el('div','ai-test-grid',card);
+ const tryOne=el('button','btn gold',row);tryOne.textContent='🎯 Prova en ramsa först';
+ const make=el('button','btn',row);make.textContent='📣 Spela in alla ramsor';
+ if(!isAdmin()){tryOne.style.display=make.style.display='none';}
+ const play=el('button','btn',row);play.textContent='▶ Lyssna på en ramsa';
+ let have=[];const all=L.chantKeys();
+ const listen=k=>{msg.textContent='♪ '+L.chantText(k)+' ♪';chantAudio?.pause();chantAudio=new Audio(CHANT_URL+k+'.mp3?v='+Date.now());chantAudio.play().catch(()=>askForSound());};
+ // ElevenLabs svarar ibland 429 "system_busy" vid hög belastning: vänta och försök igen (max 4 gånger).
+ const record=async k=>{for(let n=0;n<4;n++){const d=await apiVoice({action:'chant_make',key:k,text:L.chantText(k)},70000);if(!d.error)return true;
+   const busy=/429|busy|rate/i.test(String(d.detail||d.reason));if(!busy||n===3){msg.textContent='Fel: '+(d.detail||d.reason)+(busy?' Tryck på knappen igen om en stund, den fortsätter där den slutade.':'');return false;}
+   const w=15*(n+1);msg.textContent=`ElevenLabs är överbelastat just nu. Försöker igen om ${w} sekunder…`;await new Promise(r=>setTimeout(r,w*1000));}return false;};
+ const refresh=async()=>{const d=await apiVoice({action:'chant_status'});if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>all.includes(k));
+  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Prova först en ramsa. Låter den rätt, tryck på "Spela in alla ramsor" (ungefär en halv minut per ramsa, låt sidan vara öppen).`;play.disabled=!have.length;};
+ tryOne.onclick=async()=>{tryOne.disabled=true;const k=all[Math.floor(Math.random()*all.length)];msg.textContent=`Spelar in "${L.chantText(k)}"…`;try{if(await record(k)){if(!have.includes(k))have.push(k);listen(k);}}finally{tryOne.disabled=false;play.disabled=!have.length;}};
+ // Fortsätter där förra omgången stannade (sparas på den här datorn).
+ make.onclick=async()=>{make.disabled=true;let start=Number(localStorage.getItem('bb-chant-resume')||0);if(!(start>0&&start<all.length))start=0;
+  try{for(let n=start;n<all.length;n++){const k=all[n];localStorage.setItem('bb-chant-resume',String(n));msg.textContent=`Spelar in ${n+1} av ${all.length}: "${L.chantText(k)}"… (låt sidan vara öppen)`;if(!await record(k))return;}
+   localStorage.removeItem('bb-chant-resume');msg.textContent='✅ Alla ramsor är inspelade.';}finally{make.disabled=false;}};
+ play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(k)listen(k);};
+ refresh();return card;
+}
+function voicePicker(v,refresh){
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent=v.name;
+ const row=el('div','ai-test-grid',card);const out=el('div','',card);const msg=el('p','muted',card);
+ const b1=el('button','btn',row);b1.textContent='🎲 3 förslag från beskrivningen';
+ const b2=el('button','btn',row);b2.textContent='📚 Sök färdiga svenska röster';
+ if(!isAdmin()){b1.style.display=b2.style.display='none';}
+ // Vald röst är låst (Marlin 2026-12-21). Bytet ligger bakom en egen knapp.
+ const unlock=el('button','btn',row);unlock.textContent='🔓 Byt röst';unlock.style.display=isAdmin()&&v.ready?'':'none';
+ if(v.ready){b1.style.display=b2.style.display='none';}
+ const b3=el('button','btn',row);b3.textContent='▶ Testa vald röst';b3.disabled=!v.ready;
+ const extraIn=el('input','',card);extraIn.placeholder='Frivilligt till förslagen: t.ex. "mer hes", "äldre", "gladare"';extraIn.maxLength=200;extraIn.style.cssText='width:100%;margin:6px 0';if(!isAdmin()||v.ready)extraIn.style.display='none';
+ unlock.onclick=()=>{if(!confirm('Vill du byta röst för '+v.name+'? Den nuvarande rösten tas bort när du väljer en ny.'))return;unlock.style.display='none';b1.style.display=b2.style.display='';extraIn.style.display='';};
+ const pick=async body=>{msg.textContent='Sparar rösten…';const r=await apiVoice(body,60000);if(r.error){msg.textContent='Fel: '+(r.detail||r.reason);return;}msg.textContent='✅ Sparad!';out.innerHTML='';refresh();};
+ const player=(url,label,onPick)=>{const r=el('div','ai-voice-option',out);const a=el('audio','',r);a.controls=true;a.preload='none';a.src=url;const l=el('span','',r);l.textContent=' '+label+' ';const b=el('button','btn gold',r);b.textContent='Välj';b.onclick=()=>{b.disabled=true;onPick();};};
+ b1.onclick=async()=>{b1.disabled=true;out.innerHTML='';msg.textContent='Skapar tre förslag (ca 20 sekunder)…';
+  const extra=extraIn.value.trim();
+  const d=await apiVoice({action:'design_previews',key:v.key,extra},60000);b1.disabled=false;
+  if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}msg.textContent='Lyssna och välj den bästa. Gillar du ingen, tryck igen för nya förslag.';
+  d.previews.forEach((x,i)=>player(x.audio,'Förslag '+(i+1),()=>pick({action:'design_pick',key:v.key,gid:x.gid,label:'Förslag från beskrivning'})));};
+ b2.onclick=async()=>{b2.disabled=true;out.innerHTML='';msg.textContent='Hämtar svenska röster…';
+  const search=v.key==='glenn'?'göteborg':'';
+  const d=await apiVoice({action:'library',search});b2.disabled=false;
+  let list=d.voices||[];if(!d.error&&search&&list.length<3){const all=await apiVoice({action:'library'});if(!all.error)list=[...list,...all.voices];}
+  if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}
+  if(!list.length){msg.textContent='Hittade inga röster.';return;}
+  msg.textContent='Färdiga röster som svenskar lagt upp. Lyssna och välj.';
+  list.slice(0,24).forEach(x=>player(x.preview,x.name+(x.accent?' ('+x.accent+')':'')+(x.desc?' – '+x.desc:''),()=>pick({action:'library_pick',key:v.key,owner:x.owner,id:x.id,name:x.name})));};
+ b3.onclick=async()=>{b3.disabled=true;msg.textContent='Läser upp…';
+  const text=v.key==='glenn'?'Ja du, Holmgren. Det där var ju faktiskt en riktigt fin passning. Grabbarna börjar lära sig.':'MÅÅÅL! Vilket mål! Det här är ju helt fantastiskt, FIFA Babyboys gör det igen!';
+  const d=await apiVoice({action:'tts',lines:[{who:v.key,text}]});b3.disabled=false;
+  if(d.error||!d.audio?.[0]){msg.textContent='Fel: '+(d.detail||d.reason||'inget ljud');return;}msg.textContent='';const a=new Audio(d.audio[0]);a.play().catch(()=>askForSound());};
+ return card;
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();

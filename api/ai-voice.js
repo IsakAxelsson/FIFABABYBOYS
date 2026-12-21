@@ -1,0 +1,194 @@
+'use strict';
+// Steg 3: röster via ElevenLabs. Bara admin. Nyckeln (ELEVENLABS_API_KEY) finns bara i Vercel.
+// Röster bara för kommentatorerna Glenn och Holmgren. Marlin väljer själv röst: tre förslag från beskrivningen
+// (Voice Design, ingen kloning) eller en färdig svensk röst ur ElevenLabs röstbibliotek.
+// action 'tts': läser upp repliker, lägger mp3-filerna i Storage (rensas efter 2 timmar,
+// ljudet arkiveras aldrig) och svarar med en länk per replik.
+const BASE=process.env.SUPABASE_URL||'https://xcdbglfngfcmjsgkwntd.supabase.co';
+const PUB='sb_publishable_IOazYDDTUjSxnp08fsJ4EQ_INUvrf2r';
+const EL='https://api.elevenlabs.io';
+const BUCKET='babyboys-voices';
+const send=(res,status,data)=>res.status(status).setHeader('Cache-Control','no-store').json(data);
+function secret(){const k=String(process.env.SUPABASE_SECRET_KEY||'').trim();if(!k)throw Error('SUPABASE_SECRET_KEY saknas');return k;}
+async function db(path,opts={}){
+ const key=secret();
+ const r=await fetch(BASE+path,{...opts,headers:{apikey:key,Authorization:'Bearer '+key,...opts.headers}});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok)throw Error('Supabase '+r.status+' '+JSON.stringify(data||'').slice(0,120));
+ return data;
+}
+function elKey(){const k=String(process.env.ELEVENLABS_API_KEY||'').trim().replace(/^["']|["']$/g,'');if(!k)throw Object.assign(Error('ELEVENLABS_API_KEY saknas'),{status:503});return k;}
+async function el(path,body,raw){
+ const r=await fetch(EL+path,{method:'POST',headers:{'xi-api-key':elKey(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok){const t=await r.text().catch(()=>'');throw Object.assign(Error('ElevenLabs '+r.status+' '+t.slice(0,200)),{status:r.status});}
+ return raw?Buffer.from(await r.arrayBuffer()):r.json();
+}
+
+// Röstbeskrivningar (Marlins röstmanual 2026-12-19). Påhittade röster, inga kopior av riktiga personer.
+const VOICES={
+ olof:['Olof Pund','A Swedish male sports reporter in his fifties. Southern Swedish Skåne accent from Lund, softened by years in Stockholm media. Medium-low, slightly nasal and textured voice. Calm, factual, skeptical, dry deadpan humour, reasoning tempo.'],
+ kukkasslan:['Pixel-Kukkasslan','A Swedish male sports journalist in his forties with a modern south Stockholm accent. Clear medium pitch, youthful, warm, curious and charming, medium-fast tempo.'],
+ wenstrom:['Pixel-Wenström','A Swedish male TV football host around sixty. Neutral standard Swedish with a subtle west coast touch. Deep, warm, polished broadcast voice, controlled and elegant, measured pauses.'],
+ djordjic:['Pixel-Bojan','A Swedish male football pundit in his forties with a Stockholm accent, no foreign accent. Strong medium-low gritty voice, fast, passionate, intense swings in energy.'],
+ niva:['Pixel-Niva','A Swedish male football journalist in his late forties from Norrbotten in northern Sweden. Medium pitch, slightly nasal, melodic northern accent, reflective with thoughtful pauses, long sentences.'],
+ andersson:['Pixel-Janne','A Swedish male football coach in his sixties from Halland on the west coast. Medium-low deep slightly rough voice, grounded, direct, short sentences.'],
+ olsson:['Pixel-Olsson','A Swedish male former football defender in his forties from Skåne in southern Sweden. Deep warm voice with a Skåne accent, calm, slow to medium tempo.'],
+ svanemar:['Pixel-Svanemar','A Swedish male football commentator and podcast host in his forties with a Stockholm accent. Resonant medium-low voice, energetic, fast, very dynamic intonation.'],
+ arnesson:['Pixel-Arnesson','A Swedish male podcast host in his forties with a Stockholm accent. Medium-low slightly rough voice, relaxed, sarcastic, medium-fast.'],
+ spangberg:['Pixel-Spångberg','A young Swedish male football writer and podcaster in his thirties with a clear Stockholm accent. Medium pitch, energetic, sarcastic and analytical, fast casual speech, speeds up when arguing.'],
+ thapper:['Pixel-Thapper','A Swedish male stand-up comedian in his late thirties from Norrköping. Strong, clearly audible Östergötland dialect (östgötska) with its typical melody and drawn-out vowels, not standard Stockholm Swedish. Medium to slightly high, slightly nasal voice, deadpan delivery with unexpected pauses.'],
+ hanas:['Pixel-Hanäs','A Swedish male football podcaster in his forties from Gothenburg. Clearly audible Gothenburg dialect (göteborgska) with its west-coast melody, not Stockholm Swedish. Medium-dark natural voice, everyday and personal, reasoning tempo, more intense and blunt when engaged.'],
+ isak:['Isak','A Swedish man around thirty from Gothenburg with a Gothenburg accent. Medium pitch, social and playful, talks fast when engaged, diplomatic and a bit over-professional.'],
+ jonatan:['Jonatan','A Swedish man around thirty from Gothenburg with a Gothenburg accent. Medium pitch, high energy when happy, whiny and faster when he feels treated unfairly.'],
+ august:['August','A Swedish man around thirty from Gothenburg with a Gothenburg accent. Medium-low, firm, controlled and dry voice, shorter sentences when irritated, a bit over-formal.']
+};
+// Marlin 2026-12-20: röst bara för kommentatorerna Glenn och Holmgren. Scenkaraktärerna ovan är text igen;
+// beskrivningarna sparas om rösterna tas tillbaka senare.
+VOICES.glenn=['Pixel-Glenn','A Swedish male football commentator in his sixties with a strong, clearly audible Gothenburg dialect (göteborgska). Very deep, warm, gravelly and melodic voice, relaxed and dry, with sudden bursts of enthusiasm.'];
+VOICES.holmgren=['Pixel-Holmgren','A Swedish male football commentator in his fifties speaking neutral central Swedish. Clear, resonant medium-low broadcast voice, calm by default but becomes very fast, loud and intense at dramatic moments.'];
+const ACTIVE=['holmgren','glenn'];
+const SAMPLE={
+ holmgren:'Och där kommer han, han är fri, han skjuter... MÅÅÅL! Vilket mål! Det här är ju helt fantastiskt, mina damer och herrar, vilken kväll vi bjuds på här i FIFA Babyboys!',
+ glenn:'Ja du, det där var ju faktiskt riktigt snyggt. Jag har sett mycket fotboll i mina dagar, men den passningen, den var ju gjord med kärlek. Nu får grabbarna allt passa sig.'
+};
+const MODELS=['eleven_multilingual_v2','eleven_v4','eleven_flash_v2_5'];
+const vid=v=>typeof v==='string'?v:v?.id;
+
+async function loadVoices(){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.voices');try{return JSON.parse(r?.[0]?.content||'{}')}catch{return{}}}
+async function saveVoices(v){await db('/rest/v1/babyboys_ai_profiles?on_conflict=key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{key:'voices',content:JSON.stringify(v),updated_at:new Date().toISOString()}])});}
+async function delVoice(id){
+ const r=await fetch(EL+'/v1/voices/'+encodeURIComponent(id),{method:'DELETE',headers:{'xi-api-key':elKey()}});
+ if(!r.ok&&r.status!==404&&r.status!==400)throw Object.assign(Error('ElevenLabs delete '+r.status+' '+(await r.text().catch(()=>'')).slice(0,150)),{status:r.status});
+}
+// Tar bort röster som inte används längre (scenkaraktärerna), så att platserna blir lediga.
+async function purge(voices){
+ for(const k of Object.keys(voices)){if(k.startsWith('_')||ACTIVE.includes(k))continue;await delVoice(vid(voices[k]));delete voices[k];await saveVoices(voices);}
+}
+async function setVoice(voices,key,id,label,source){const old=vid(voices[key]);voices[key]={id,label,source};await saveVoices(voices);if(old&&old!==id)await delVoice(old).catch(e=>console.error('ai-voice old',e.message));}
+
+async function cleanup(){
+ try{
+  const list=await db('/storage/v1/object/list/'+BUCKET,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'',limit:200,sortBy:{column:'created_at',order:'asc'}})});
+  const old=(list||[]).filter(o=>o.name&&o.created_at&&Date.now()-Date.parse(o.created_at)>2*3600*1000).map(o=>o.name);
+  if(old.length)await db('/storage/v1/object/'+BUCKET,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:old})});
+ }catch(e){console.error('ai-voice cleanup',e.message);}
+}
+async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]).catch(e=>({error:e}));}}));return out;}
+const okKey=k=>ACTIVE.includes(k);
+
+// Testkod för kompisar (Marlin 2026-12-21): BB_GUEST_CODE i Vercel eller nyckeln guest_code i babyboys_ai_profiles. Ger bara förhandsvisning, inget sparas.
+let guestCache=null;
+async function guestCodeValue(){if(process.env.BB_GUEST_CODE)return String(process.env.BB_GUEST_CODE).trim();
+ if(!guestCache||Date.now()-guestCache.at>300000){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.guest_code').catch(()=>[]);guestCache={at:Date.now(),v:String(r?.[0]?.content||'').trim()};}return guestCache.v;}
+async function guestOk(req){const c=await guestCodeValue(),g=String(req.headers['x-bb-guest']||'').trim();if(c.length<6||g.length!==c.length)return false;return require('crypto').timingSafeEqual(Buffer.from(g),Buffer.from(c));}
+const GUEST_ACTIONS=['status','tts','chant_status'];
+module.exports=async(req,res)=>{
+ if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
+ try{
+  const guest=await guestOk(req);
+  if(guest){if(!GUEST_ACTIONS.includes(req.body?.action))return send(res,403,{error:'Testkoden räcker inte för det här'});
+   if(req.body.action==='tts'&&(req.body.lines||[]).length>2)return send(res,400,{error:'För många repliker'});}
+  else{
+  const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+  if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
+  const who=await fetch(BASE+'/auth/v1/user',{headers:{apikey:PUB,Authorization:'Bearer '+token}});
+  if(!who.ok)return send(res,401,{error:'Ogiltig session'});
+  const user=await who.json();
+  const admins=await db('/rest/v1/babyboys_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id));
+  if(admins.length!==1)return send(res,403,{error:'Endast admin'});
+  }
+  const body=req.body||{};const {action}=body;
+  const voices=await loadVoices();
+  const model=MODELS.includes(voices._model)?voices._model:(process.env.ELEVENLABS_TTS_MODEL||MODELS[0]);
+
+  if(action==='status'){
+   return send(res,200,{model,models:MODELS,voices:ACTIVE.map(k=>({key:k,name:VOICES[k][0],label:voices[k]?.label||(vid(voices[k])?'vald':null),ready:!!vid(voices[k])})),old:Object.keys(voices).filter(k=>!k.startsWith('_')&&!okKey(k)).length});
+  }
+  if(action==='model'){if(!MODELS.includes(body.model))return send(res,400,{error:'Okänd modell'});voices._model=body.model;await saveVoices(voices);return send(res,200,{model:body.model});}
+
+  // Tre förslag från beskrivningen. Inget sparas förrän Marlin väljer ett.
+  if(action==='design_previews'){
+   if(!okKey(body.key))return send(res,400,{error:'Okänd röst'});
+   const extra=String(body.extra||'').slice(0,300);
+   const d=await el('/v1/text-to-voice/design',{voice_description:(VOICES[body.key][1]+' '+extra).trim().slice(0,1000),text:SAMPLE[body.key]});
+   return send(res,200,{previews:(d?.previews||[]).slice(0,3).map(p=>({gid:p.generated_voice_id,audio:'data:'+(p.media_type||'audio/mpeg')+';base64,'+p.audio_base_64}))});
+  }
+  if(action==='design_pick'){
+   if(!okKey(body.key)||typeof body.gid!=='string')return send(res,400,{error:'Ogiltigt val'});
+   await purge(voices);
+   const [name,desc]=VOICES[body.key];
+   const v=await el('/v1/text-to-voice',{voice_name:'FIFA Babyboys – '+name,voice_description:desc,generated_voice_id:body.gid});
+   if(!v?.voice_id)throw Error('ElevenLabs gav inget voice_id');
+   await setVoice(voices,body.key,v.voice_id,String(body.label||'Eget förslag').slice(0,60),'design');
+   return send(res,200,{ok:true});
+  }
+  // Röstbiblioteket: färdiga röster som riktiga svenskar lagt upp.
+  if(action==='library'){
+   const q=new URLSearchParams({page_size:'24',language:'sv',gender:'male'});
+   if(body.search)q.set('search',String(body.search).slice(0,60));
+   if(body.accent)q.set('accent',String(body.accent).slice(0,40));
+   const r=await fetch(EL+'/v1/shared-voices?'+q,{headers:{'xi-api-key':elKey()}});
+   if(!r.ok)throw Object.assign(Error('ElevenLabs '+r.status+' '+(await r.text().catch(()=>'')).slice(0,150)),{status:r.status});
+   const d=await r.json();
+   return send(res,200,{voices:(d.voices||[]).filter(v=>v.preview_url&&v.public_owner_id&&v.voice_id).map(v=>({owner:v.public_owner_id,id:v.voice_id,name:String(v.name||'').slice(0,60),accent:v.accent||'',age:v.age||'',desc:String(v.description||v.descriptive||'').slice(0,160),preview:v.preview_url}))});
+  }
+  if(action==='library_pick'){
+   if(!okKey(body.key)||!/^[\w-]{4,80}$/.test(String(body.owner))||!/^[\w-]{4,80}$/.test(String(body.id)))return send(res,400,{error:'Ogiltigt val'});
+   await purge(voices);
+   const v=await el('/v1/voices/add/'+encodeURIComponent(body.owner)+'/'+encodeURIComponent(body.id),{new_name:'FIFA Babyboys – '+VOICES[body.key][0]});
+   if(!v?.voice_id)throw Error('ElevenLabs gav inget voice_id');
+   await setVoice(voices,body.key,v.voice_id,'Bibliotek: '+String(body.name||'').slice(0,50),'library');
+   return send(res,200,{ok:true});
+  }
+
+  // Ramsor: en sjungande publikkör (ElevenLabs Music, tar ingen röstplats). Sparas i ai-ramsor/ och återanvänds.
+  if(action==='chant_status'){
+   const list=await db('/storage/v1/object/list/'+BUCKET,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'ai-ramsor/',limit:200})});
+   return send(res,200,{have:(list||[]).map(o=>String(o.name||'').replace(/\.mp3$/,'')).filter(Boolean)});
+  }
+  if(action==='chant_make'){
+   const key=String(body.key||''),text=String(body.text||'').trim();
+   if(!/^(p\d-\d{1,2}|a\d-\d)$/.test(key)||!text||text.length>160)return send(res,400,{error:'Ogiltig ramsa'});
+   // Marlin 2026-12-21: första försöket sjöng inte orden. Nu: music_v1 med texten rad för rad,
+   // en tydlig försångare som klacken svarar, lugnare tempo och samma rader två gånger.
+   const lines=text.split(/(?<=[,!?.])\s+/).map(x=>x.trim()).filter(Boolean).slice(0,6);
+   const r=await fetch(EL+'/v1/music?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':elKey(),'Content-Type':'application/json'},body:JSON.stringify({model_id:'music_v1',composition_plan:{
+    positive_global_styles:['football terrace chant','Swedish language lyrics sung clearly word for word','one loud male lead singer with clear diction','large male crowd repeating the same words in unison','simple chant melody','95 BPM','stadium reverb','handclaps','bass drum'],
+    negative_global_styles:['mumbled vocals','vocalise without words','humming','English lyrics','pop production','instrumental','female vocals','autotune'],
+    sections:[{section_name:'Chant',positive_local_styles:['lead singer sings every word clearly','crowd joins in'],negative_local_styles:['improvised lyrics'],duration_ms:7000,lines},
+     {section_name:'Chant repeat',positive_local_styles:['whole crowd sings the same words louder'],negative_local_styles:['new lyrics'],duration_ms:7000,lines}]},respect_sections_durations:true})});
+   if(!r.ok){const t=await r.text().catch(()=>'');throw Object.assign(Error('ElevenLabs music '+r.status+' '+t.slice(0,200)),{status:r.status});}
+   const mp3=Buffer.from(await r.arrayBuffer());
+   const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/ai-ramsor/'+key+'.mp3',{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true','cache-control':'max-age=300'},body:mp3});
+   if(!up.ok)throw Error('Storage '+up.status);
+   return send(res,200,{ok:true,url:BASE+'/storage/v1/object/public/'+BUCKET+'/ai-ramsor/'+key+'.mp3'});
+  }
+
+  // Uppläsning: lines=[{who:'holmgren'|'glenn',text}]. Ljudet ligger i Storage i högst 2 timmar.
+  if(action==='tts'){
+   const lines=body.lines||body.scene?.lines;
+   if(!Array.isArray(lines)||lines.length>6)return send(res,400,{error:'Ogiltiga repliker'});
+   const jobs=[];
+   lines.forEach((l,i)=>{if(l&&okKey(l.who)&&vid(voices[l.who])&&typeof l.text==='string'&&l.text.trim())jobs.push({i,voice:vid(voices[l.who]),text:l.text.slice(0,600)});});
+   if(!jobs.length)return send(res,200,{audio:{},reason:'no_voices'});
+   cleanup();
+   const stamp=Date.now()+'-'+Math.random().toString(36).slice(2,8);
+   const results=await pool(jobs,3,async j=>{
+    const mp3=await el('/v1/text-to-speech/'+encodeURIComponent(j.voice)+'?output_format=mp3_44100_64',{text:j.text,model_id:model,...(model==='eleven_flash_v2_5'?{language_code:'sv'}:{})},true);
+    const path=`${stamp}-${j.i}.mp3`;
+    const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/'+path,{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true'},body:mp3});
+    if(!up.ok)throw Error('Storage '+up.status);
+    return{i:j.i,url:BASE+'/storage/v1/object/public/'+BUCKET+'/'+path};
+   });
+   const audio={};let firstErr=null;
+   results.forEach(r=>{if(r?.url)audio[r.i]=r.url;else if(r?.error&&!firstErr)firstErr=r.error;});
+   if(firstErr)console.error('ai-voice tts',firstErr.message);
+   return send(res,200,{audio,reason:firstErr?String(firstErr.message).slice(0,200):null});
+  }
+  return send(res,400,{error:'Okänd action'});
+ }catch(e){
+  console.error('ai-voice',e?.status||'',e?.message);
+  const m=String(e?.message||'');
+  return send(res,200,{error:true,reason:(e?.status===401?'key':/quota|credit|limit/i.test(m)?'credits':'error'),detail:m.replace(/sk_[\w-]+/g,'[nyckel]').slice(0,220)});
+ }
+};

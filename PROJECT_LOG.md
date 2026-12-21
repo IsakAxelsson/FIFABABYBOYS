@@ -109,3 +109,7 @@ Intervjun: spelarnas byster flyttade nedåt så att kroppen går ut i bildkanten
 - Klienten (`ai-scenes.js`): admin hämtar live-repliker (max 35 s, laddningsruta) innan scenen sänds till alla skärmar; vid fel/timeout/slut på krediter används mallen. Förhandsvisningen i Inställningar har en ruta "Låt Claude skriva replikerna live" och sparar inget.
 
 - Förhandsversioner behöver egen `SUPABASE_SECRET_KEY` (Preview, alla grenar) i Vercel; den gamla var låst till en annan gren.
+
+## 2026-12-20 – Steg 3: röster (ElevenLabs)
+- `api/ai-voice.js` (admin): `design` skapar påhittade röster via Voice Design (id sparas i privata `babyboys_ai_profiles` key `voices`), `tts` läser upp en scen till mp3 i Storage-bucketen `babyboys-voices` (publik läsning, rensas efter 2 h, arkiveras aldrig).
+- Klienten spelar upp rösten och låter bubblan ligga kvar tills repliken är slut. Megafonen stänger av. Knappen "Skapa rösterna" under Inställningar.
