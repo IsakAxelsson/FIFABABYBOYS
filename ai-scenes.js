@@ -345,7 +345,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());body.appendChild(testSection());}});
+ hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());const cg=el('div','history-card',body);cg.appendChild(costGuard());body.appendChild(testSection());}});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -575,7 +575,6 @@ function commentatorVoiceSection(){
  const area=el('div','',box);
  box.appendChild(sceneToggles());
  box.appendChild(commentaryToggles());
- box.appendChild(costGuard());
  box.appendChild(chantSetup());
  const refresh=async()=>{
   const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
@@ -802,15 +801,17 @@ function commentaryToggles(){
 // som kan stoppa nya AI-repliker (sajten använder då färdiga repliker).
 function costGuard(){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='💰 Kostnadsvakt';
- if(!isAdmin()){card.style.display='none';return card;}
+ const admin=isAdmin();
  const out=el('div','',card);out.textContent='Hämtar…';
  const form=el('div','',card);form.style.marginTop='8px';
  const kl=el('label','',form);kl.style.cssText='display:block;margin:6px 0';kl.append('Budget för Claude per månad (kr): ');const kr=el('input','',kl);kr.type='number';kr.min='0';kr.step='10';kr.style.width='90px';
  const al=el('label','',form);al.style.cssText='display:block;margin:6px 0';const auto=el('input','',al);auto.type='checkbox';al.append(' Stoppa AI-repliker när budgeten är nådd (sajten använder då färdiga repliker från banken)');
  const sb=el('button','btn',form);sb.textContent='💾 Spara budget';const msg=el('p','muted',card);
+ if(!admin)form.style.display='none'; // alla ser kostnaden, bara admin ändrar budget och stopp
  const fmt=n=>(Math.round(n*100)/100).toLocaleString('sv-SE',{minimumFractionDigits:2,maximumFractionDigits:2});
  const load=async()=>{
-  const d=await apiVoice({action:'costs'});if(d.error){out.textContent='Fel: '+(d.detail||d.reason||'okänt');return;}
+  let d;try{const r=await fetch('/api/ai-voice',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'costs'})});d=r.ok?await r.json():{error:true,detail:'HTTP '+r.status};}catch{d={error:true,detail:'nätverk'};}
+  if(d.error){out.textContent='Fel: '+(d.detail||d.reason||'okänt');return;}
   const rate=d.usdSek||10,c=d.claude||{},krNow=Number(c.cost_usd||0)*rate,bud=Number(d.budget?.kr||0);
   kr.value=bud;auto.checked=!!d.budget?.autostop;
   const pct=bud>0?Math.round(krNow/bud*100):null;

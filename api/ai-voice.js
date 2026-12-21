@@ -81,10 +81,29 @@ let guestCache=null;
 async function guestCodeValue(){if(process.env.BB_GUEST_CODE)return String(process.env.BB_GUEST_CODE).trim();
  if(!guestCache||Date.now()-guestCache.at>300000){const r=await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.guest_code').catch(()=>[]);guestCache={at:Date.now(),v:String(r?.[0]?.content||'').trim()};}return guestCache.v;}
 async function guestOk(req){const c=await guestCodeValue(),g=String(req.headers['x-bb-guest']||'').trim();if(c.length<6||g.length!==c.length)return false;return require('crypto').timingSafeEqual(Buffer.from(g),Buffer.from(c));}
+// Kostnadsvakt (Marlin 2026-12-21): månadens Claude-kostnad (loggas av api/ai-scene) + ElevenLabs-krediter.
+// Får läsas av alla besökare (Marlin), men bara admin kan ändra budgeten.
+async function costsReport(res){
+
+   const month=new Date().toISOString().slice(0,7);
+   const [u,b,hist]=await Promise.all([
+    db('/rest/v1/babyboys_ai_usage?select=*&month=eq.'+month).catch(()=>[]),
+    db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.budget').catch(()=>[]),
+    db('/rest/v1/babyboys_ai_usage?select=month,calls,cost_usd&order=month.desc&limit=6').catch(()=>[])
+   ]);
+   let budget={kr:100,autostop:false};try{budget={...budget,...JSON.parse(b?.[0]?.content||'{}')}}catch{}
+   let eleven=null;
+   try{const r=await fetch(EL+'/v1/user/subscription',{headers:{'xi-api-key':elKey()}});
+    if(r.ok){const d=await r.json();eleven={used:d.character_count,limit:d.character_limit,reset:d.next_character_count_reset_unix,tier:d.tier};}
+    else eleven={error:'ElevenLabs '+r.status};}catch(e){eleven={error:String(e?.message||e).slice(0,80)};}
+   return send(res,200,{month,claude:u?.[0]||{calls:0,cost_usd:0},history:hist||[],budget,eleven,usdSek:10});
+  
+}
 const GUEST_ACTIONS=['status','tts','chant_status'];
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
+  if(req.body?.action==='costs')return await costsReport(res);
   const guest=await guestOk(req);
   if(guest){if(!GUEST_ACTIONS.includes(req.body?.action))return send(res,403,{error:'Testkoden räcker inte för det här'});
    if(req.body.action==='tts'&&(req.body.lines||[]).length>2)return send(res,400,{error:'För många repliker'});}
@@ -103,22 +122,6 @@ module.exports=async(req,res)=>{
 
   if(action==='status'){
    return send(res,200,{model,models:MODELS,voices:ACTIVE.map(k=>({key:k,name:VOICES[k][0],label:voices[k]?.label||(vid(voices[k])?'vald':null),ready:!!vid(voices[k])})),old:Object.keys(voices).filter(k=>!k.startsWith('_')&&!okKey(k)).length});
-  }
-  // Kostnadsvakt (Marlin 2026-12-21): månadens Claude-kostnad (loggas av api/ai-scene) + ElevenLabs-krediter.
-  if(action==='costs'){
-   if(guest)return send(res,403,{error:'Endast admin'});
-   const month=new Date().toISOString().slice(0,7);
-   const [u,b,hist]=await Promise.all([
-    db('/rest/v1/babyboys_ai_usage?select=*&month=eq.'+month).catch(()=>[]),
-    db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.budget').catch(()=>[]),
-    db('/rest/v1/babyboys_ai_usage?select=month,calls,cost_usd&order=month.desc&limit=6').catch(()=>[])
-   ]);
-   let budget={kr:100,autostop:false};try{budget={...budget,...JSON.parse(b?.[0]?.content||'{}')}}catch{}
-   let eleven=null;
-   try{const r=await fetch(EL+'/v1/user/subscription',{headers:{'xi-api-key':elKey()}});
-    if(r.ok){const d=await r.json();eleven={used:d.character_count,limit:d.character_limit,reset:d.next_character_count_reset_unix,tier:d.tier};}
-    else eleven={error:'ElevenLabs '+r.status};}catch(e){eleven={error:String(e?.message||e).slice(0,80)};}
-   return send(res,200,{month,claude:u?.[0]||{calls:0,cost_usd:0},history:hist||[],budget,eleven,usdSek:10});
   }
   if(action==='budget_set'){
    if(guest)return send(res,403,{error:'Endast admin'});
