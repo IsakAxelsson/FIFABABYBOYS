@@ -455,6 +455,7 @@ async function playComment(parts){
 }
 // Marlin 2026-12-21: Claude skriver Glenns och Holmgrens repliker live. Bankens replik är utkast och reserv.
 const COMMENT_AI_TIMEOUT=9000;
+const AI_COMMENT_KINDS=['goal','red'];
 function commentFacts(ev){
  const m=typeof activeM==='function'?activeM():null,e=typeof activeE==='function'?activeE():null;
  const t=(e?.tournaments||[]).find(x=>(x.matches||[]).includes(m));
@@ -474,7 +475,8 @@ async function voiceComment(ev){
  let lines=commentLines(ev.quote);if(!lines.length)return;
  const latest=()=>state.lastLiveEvent?.id===ev.id&&cloudReady;
  let ref=ev;
- const ai=await liveComment(ev,lines).catch(()=>null);
+ // Marlin 2026-12-21: bara mål och röda kort skrivs av AI. Hälsningar, avspark och slutsignal kommer från banken.
+ const ai=AI_COMMENT_KINDS.includes(ev.kind)?await liveComment(ev,lines).catch(()=>null):null;
  if(ai&&latest()){lines=lines.map((l,i)=>({...l,text:ai[i]}));ref={...ev,quote:quoteOf(lines)};say(ref.quote,true);}
  let parts=[];
  if(!window.bbVoicesMuted()&&latest()){
