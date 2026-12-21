@@ -43,6 +43,10 @@ function buildCast(sc){
   c.frames={closed:base+'stangd.webp'};c.bg=c.frames.closed;c.tag=['● Presskonferens',sc.phase||'Slutspel'];
   c.frames.kukkasslan=base+'kukkasslan.webp';c.actors.kukkasslan={frame:true,anchor:11};c.names.kukkasslan='PIXEL-KUKKASSLAN';
   order.forEach((pl,seat)=>{c.frames[pl]=base+SLUG[pl]+'.webp';c.actors[pl]={frame:true,anchor:PRESS_X[seat]};c.names[pl]=N[pl].toUpperCase();});
+ }else if(sc.type==='meeting'){
+  // Befordringsmötet (Marlins bilder 2026-12-21): helbilder där bara den som pratar har öppen mun.
+  c.frames={closed:IMG+'motet-stangd.webp'};c.bg=c.frames.closed;c.tag=['● Ledningsgruppen','Befordringsmöte'];
+  [[1,28.6],[2,43.8],[0,66.9]].forEach(([pl,x])=>{c.frames[pl]=IMG+'motet-'+SLUG[pl]+'.webp';c.actors[pl]={frame:true,anchor:x};c.names[pl]=N[pl].toUpperCase()+' · '+titles()[pl].toUpperCase();});
  }else if(sc.type==='studio'){
   c.bg=IMG+'bg-studio.webp';c.fg=IMG+'fg-studio.webp';c.tag=['● Studion','Inför finalen'];
   c.actors.wenstrom=sprite('wenstrom',{left:8.9,width:17,bottom:34});c.names.wenstrom='PIXEL-WENSTRÖM';
@@ -63,7 +67,7 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
 // Webbläsare spelar inte ljud förrän någon klickat på sidan. Då visas en knapp en gång.
 function askForSound(){
@@ -219,7 +223,7 @@ async function previewScene(sc){
 }
 function loadingCard(sc){
  const box=el('div','ai-loading',document.body);
- const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…"}[sc.type]||'…';
+ const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…",meeting:'📋 Ledningsgruppen samlas i soffan…'}[sc.type]||'…';
  box.textContent=t;return()=>box.remove();
 }
 async function broadcast(sc){
@@ -411,7 +415,7 @@ function testSection(){
  btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
  btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
  btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)previewScene(s);});
- btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);showPromo(pr,true);});
+ btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);const d=demoMatch();const sc=makeMeeting(pr,d.e);sc.preview=true;previewScene(sc);});
  btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
  return box;
 }
@@ -569,6 +573,16 @@ function makeProposal(){
  if(t[0]!==t[1]&&Math.random()<.5){const to=[...t];to[0]=t[1];to[1]=t[0];return{type:'swap',to};}
  const to=[...t];to[1]=rnd(NEW_TITLES.filter(x=>!t.includes(x)));return{type:'title',to};
 }
+function makeMeeting(pr,e){
+ const sc=e?L.sum(allMatches(e)).s:[[0,0,0],[0,0,0],[0,0,0]];const pts=i=>(sc[i][0]||0)+(sc[i][1]||0);const t=titles();
+ const swap=pr.proposal.type==='swap',nt=pr.proposal.to[1];
+ const lines=[
+  {who:1,text:swap?`${pts(1)} poäng ikväll. ${pts(1)}! Det är dags. Isak och jag byter titel, det är bara rättvist. Jag har burit tröjorna länge nog.`:`${pts(1)} poäng ikväll och fortfarande ${t[1].toLowerCase()}. Jag kräver titeln "${nt}". Det är det minsta ni kan göra.`},
+  {who:0,text:swap?`Jag har fullt förtroende för kaptenen. Men låt oss inte förhasta oss. Jonatan gör ett fantastiskt jobb som ${t[1].toLowerCase()}. Varför förändra något som fungerar?`:`Jag stöttar Jonatans utveckling, så länge det inte påverkar min titel. Det här måste vi dokumentera, oavsett utfall.`},
+  {who:2,text:`Det är jag som är kapten. Vi gör en helhetsbedömning. Det här är inte en demokrati, så jag fattar beslutet nu.`}
+ ];
+ return{type:'meeting',promo:pr,lines,facts:e?factsFor('meeting',{e,extra:`BEFORDRINGSMÖTE efter kvällen. Förslaget: ${pr.text} Jonatan argumenterar för (med kvällens siffror), Isak är diplomatisk men vill skydda sin egen position${swap?' (vid ett byte förlorar han sin titel!)':''}, August avslutar som sträng ordförande och säger att han nu fattar beslutet – men avslöja INTE vad han bestämmer.`}):null};
+}
 function maybePromotion(e){
  if(!isAdmin()||!e)return;
  const sc=L.sum(allMatches(e)).s.map(v=>(v[0]||0)+(v[1]||0));if(!(sc[1]>sc[0]&&sc[1]>sc[2]))return;
@@ -577,8 +591,8 @@ function maybePromotion(e){
  const chance=n===0&&month>=11?1:.5;if(Math.random()>=chance)return;
  state.promoMeetings[year]=n+1;
  const pr={id:Date.now()+'-promo',date:String(e.date||'').slice(0,10),year,proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);
- state.promo=pr;const ev={id:pr.id,at:Date.now(),kind:'aiPromo',promo:pr};state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();
- setTimeout(()=>showPromo(pr),1500);
+ state.promo=pr;
+ setTimeout(()=>broadcast(makeMeeting(pr,e)),1200); // scenen först, sedan beslutsrutan
 }
 function showPromo(pr,preview=false){
  document.querySelector('.ai-promo')?.remove();
@@ -621,7 +635,7 @@ function installPromo(){
  window.showLiveEvent=function(ev){if(ev?.kind==='aiPromo'&&ev.promo){showPromo(ev.promo);return;}return show.apply(this,arguments);};
  paintTitles();
  // Öppet möte när sidan laddas om på admin-skärmen.
- setTimeout(()=>{try{if(isAdmin()&&state.promo?.status==='pending'&&!document.querySelector('.ai-promo'))showPromo(state.promo);}catch{}},4000);
+ setTimeout(()=>{try{if(isAdmin()&&!current&&!queue.length&&state.promo?.status==='pending'&&!document.querySelector('.ai-promo'))showPromo(state.promo);}catch{}},4000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
