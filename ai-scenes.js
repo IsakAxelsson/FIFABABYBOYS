@@ -273,6 +273,7 @@ function factsFor(kind,{m,t,e,extra}={}){
  if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
+ out.push(titleFacts());
  if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
  out.push(careerTotals());
  if(extra)out.push(extra);
@@ -331,6 +332,7 @@ function install(){
  swapNavButton();
  hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());body.appendChild(testSection());}});
  installCommentatorVoices();
+ installPromo();
  if(window.__bbOpenTest)setTimeout(()=>{try{go('settings');}catch{}},800);
  addMegaphone();
 }
@@ -409,6 +411,7 @@ function testSection(){
  btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
  btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
  btn("🏆 Ballon d'Baby-galan",()=>{const y=new Date().getFullYear()-1;const s=makeGala(y)||makeGala(y+1);if(s)previewScene(s);});
+ btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);showPromo(pr,true);});
  btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
  return box;
 }
@@ -541,6 +544,84 @@ function voicePicker(v,refresh){
   const d=await apiVoice({action:'tts',lines:[{who:v.key,text}]});b3.disabled=false;
   if(d.error||!d.audio?.[0]){msg.textContent='Fel: '+(d.detail||d.reason||'inget ljud');return;}msg.textContent='';const a=new Audio(d.audio[0]);a.play().catch(()=>askForSound());};
  return card;
+}
+// ---------- Titlar och Jonatans befordran (Marlin 2026-12-21) ----------
+// Titlarna står under namnen på startsidan. 1–5 gånger per år, efter en spelkväll där Jonatan haft flest poäng,
+// kallar ledningen till möte: Jonatan byter titel med Isak eller får en ny titel. August avgör med sin kaptenskod.
+const DEFAULT_TITLES=['Assisterande lagkapten','Materialare','Lagkapten'];
+const NEW_TITLES=['Materialchef','Chef för strumpor och skosnören','Senior materialstrateg','Biträdande assisterande lagkapten','Vice materialare med visst inflytande','Kitansvarig (utökat mandat)','Klubbens tröjtvättsambassadör','Materialare emeritus','Chief Equipment Officer','Lagkaptenens högra hand (på prov)','Ansvarig för bollpumpen','Interimistisk vice kapten','Materialare och moralisk ledare','Ledningsgruppens observatör','Kapten över bänken'];
+const titles=()=>{const t=state.titles;return Array.isArray(t)&&t.length===3?t:DEFAULT_TITLES;};
+function paintTitles(){
+ document.querySelectorAll('.players-v9 .pcard').forEach(card=>{const h=card.querySelector('h2');if(!h)return;const i=N.findIndex(n=>n.toUpperCase()===h.textContent.trim().toUpperCase());if(i<0)return;
+  let t=card.querySelector('.pc-title');if(!t){t=el('div','pc-title');h.after(t);}if(t.textContent!==titles()[i])t.textContent=titles()[i];});
+}
+function titleFacts(){
+ const t=titles();let s=`TITLAR JUST NU (registrerade av ledningen, använd dem): ${N.map((n,i)=>n+' – '+t[i]).join(', ')}.`;
+ const h=(state.titleHistory||[]).slice(-3);
+ if(h.length)s+='\nSenaste befordringsmöten: '+h.map(x=>`${x.date}: förslag "${x.text}" → ${x.approved?'GODKÄNT av August':'AVSLAGET av August'}`).join('; ')+'.';
+ s+='\nBefordringsfrågan: Jonatan vill befordras. Ledningen kan kalla till möte 1–5 gånger per år efter kvällar där han varit bäst. Låt det kännas som att det nästan kan hända, särskilt när Jonatan presterat.';
+ return s;
+}
+async function pinHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bb-captain:'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function proposalText(pr){return pr.type==='swap'?`Jonatan och Isak byter titel: Jonatan blir ${pr.to[1]}, Isak blir ${pr.to[0]}.`:`Jonatan får den nya titeln "${pr.to[1]}".`;}
+function makeProposal(){
+ const t=[...titles()];
+ if(t[0]!==t[1]&&Math.random()<.5){const to=[...t];to[0]=t[1];to[1]=t[0];return{type:'swap',to};}
+ const to=[...t];to[1]=rnd(NEW_TITLES.filter(x=>!t.includes(x)));return{type:'title',to};
+}
+function maybePromotion(e){
+ if(!isAdmin()||!e)return;
+ const sc=L.sum(allMatches(e)).s.map(v=>(v[0]||0)+(v[1]||0));if(!(sc[1]>sc[0]&&sc[1]>sc[2]))return;
+ const year=String(e.date||new Date().toISOString()).slice(0,4);state.promoMeetings=state.promoMeetings||{};const n=state.promoMeetings[year]||0;if(n>=5)return;
+ const month=Number(String(e.date||'').slice(5,7))||new Date().getMonth()+1;
+ const chance=n===0&&month>=11?1:.5;if(Math.random()>=chance)return;
+ state.promoMeetings[year]=n+1;
+ const pr={id:Date.now()+'-promo',date:String(e.date||'').slice(0,10),year,proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);
+ state.promo=pr;const ev={id:pr.id,at:Date.now(),kind:'aiPromo',promo:pr};state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();
+ setTimeout(()=>showPromo(pr),1500);
+}
+function showPromo(pr,preview=false){
+ document.querySelector('.ai-promo')?.remove();
+ const ov=el('div','ai-promo',document.body);const box=el('div','ai-promo-box',ov);
+ const h=el('h2','',box);h.textContent='📋 LEDNINGEN KALLAR TILL KRISMÖTE';
+ const p1=el('p','',box);p1.textContent='Efter kvällens insats kräver Jonatan en befordran. Förslaget på bordet:';
+ const pp=el('p','ai-promo-prop',box);pp.textContent=pr.text||proposalText(pr.proposal);
+ const msg=el('p','ai-promo-msg',box);
+ if(pr.status&&pr.status!=='pending'){msg.textContent=pr.status==='approved'?'✅ Kaptenen har GODKÄNT förslaget!':'❌ Kaptenen har AVSLAGIT förslaget. Jonatan går och lägger sig.';const c=el('button','btn',box);c.textContent='Stäng';c.onclick=()=>ov.remove();return;}
+ if(!isAdmin()&&!preview){msg.textContent='Väntar på kaptenens beslut…';const c=el('button','btn',box);c.textContent='Stäng';c.onclick=()=>ov.remove();return;}
+ const needNew=!state.captainPinHash;
+ const lab=el('p','',box);lab.textContent=needNew?'August: välj en hemlig kaptenskod (4–8 siffror). Den behövs vid alla framtida möten.':'August: skriv kaptenskoden för att fatta beslut.';
+ const pin=el('input','',box);pin.type='password';pin.inputMode='numeric';pin.maxLength=8;pin.placeholder='Kaptenskod';pin.autocomplete='off';
+ let pin2=null;if(needNew){pin2=el('input','',box);pin2.type='password';pin2.inputMode='numeric';pin2.maxLength=8;pin2.placeholder='Samma kod igen';pin2.autocomplete='off';}
+ const row=el('div','ai-promo-row',box);const yes=el('button','btn gold',row);yes.textContent='✅ Godkänn';const no=el('button','btn',row);no.textContent='❌ Avslå';
+ const later=el('button','btn',box);later.textContent='Ta beslutet senare';later.onclick=()=>ov.remove();
+ const decide=async ok=>{
+  const v=pin.value.trim();if(!/^\d{4,8}$/.test(v)){msg.textContent='Koden ska vara 4–8 siffror.';return;}
+  if(needNew&&pin2.value.trim()!==v){msg.textContent='Koderna är inte likadana.';return;}
+  const hash=await pinHash(v);
+  if(!needNew&&hash!==state.captainPinHash){msg.textContent='Fel kaptenskod. Är det verkligen August som trycker?';pin.value='';return;}
+  if(preview){msg.textContent='(Test) '+(ok?'Godkänt':'Avslaget')+' – inget sparades.';setTimeout(()=>ov.remove(),2500);return;}
+  if(needNew)state.captainPinHash=hash;
+  decidePromo(pr,ok);ov.remove();
+ };
+ yes.onclick=()=>decide(true);no.onclick=()=>decide(false);
+}
+function decidePromo(pr,ok){
+ const before=[...titles()];
+ if(ok)state.titles=[...pr.proposal.to];
+ pr.status=ok?'approved':'rejected';state.promo=pr;
+ state.titleHistory=(state.titleHistory||[]).slice(-19);state.titleHistory.push({date:pr.date,text:pr.text,approved:ok,before,after:ok?[...pr.proposal.to]:before});
+ try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.push({at:Date.now(),type:'befordringsmöte',player:1,call:null,live:false,phase:null,lines:[['august',(ok?'GODKÄNT: ':'AVSLAGET: ')+pr.text]]});}catch{}
+ const ev={id:Date.now()+'-promo-res',at:Date.now(),kind:'aiPromo',promo:pr};state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();render();showPromo(pr);
+}
+function installPromo(){
+ hook('render',function(){paintTitles();});
+ hook('endEvening',Object.assign(function(before){if(before)setTimeout(()=>maybePromotion(before),300);},{before(){return activeE();}}));
+ const show=window.showLiveEvent;
+ window.showLiveEvent=function(ev){if(ev?.kind==='aiPromo'&&ev.promo){showPromo(ev.promo);return;}return show.apply(this,arguments);};
+ paintTitles();
+ // Öppet möte när sidan laddas om på admin-skärmen.
+ setTimeout(()=>{try{if(isAdmin()&&state.promo?.status==='pending'&&!document.querySelector('.ai-promo'))showPromo(state.promo);}catch{}},4000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
