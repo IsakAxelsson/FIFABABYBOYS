@@ -25,7 +25,8 @@ const TYPES={
  press:'Presskonferens före en slutspelsmatch. Pixel-Kukkasslan frågar, alla tre spelarna sitter vid bordet.',
  studio:'Finalstudion strax före finalen.',
  podcast:'Avsnitt av podden Curva Babyboys direkt efter turneringen, med ett FaceTime-samtal till en spelare.',
- gala:"Ballon d'Baby-galan: pristagarna håller tacktal."
+ gala:"Ballon d'Baby-galan: pristagarna håller tacktal.",
+ meeting:'Ledningsgruppens befordringsmöte i soffan framför TV:n (FC27 på skärmen, handkontroller i händerna). Jonatan, August och Isak säger en replik var om förslaget; sedan fattar kapten August beslutet i en separat ruta.'
 };
 function speaker(who,sc){
  if(who==='player')return N[sc.player]+' (spelarens AI-jag)';

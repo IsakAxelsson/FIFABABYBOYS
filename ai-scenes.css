@@ -74,3 +74,16 @@
 /* Röstväljare för Glenn och Holmgren */
 .ai-voice-option{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;font-size:.85rem}
 .ai-voice-option audio{height:32px;max-width:220px}
+/* Titlar under namnen och befordringsmötet */
+.pcard .pc-title{font:800 clamp(9px,1vw,13px)/1.1 system-ui,sans-serif;color:#fff;opacity:.85;text-transform:uppercase;letter-spacing:.6px;margin:2px 0 0;text-shadow:1px 1px #000}
+.ai-promo{position:fixed;inset:0;z-index:99996;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.ai-promo-box{max-width:520px;width:100%;background:#0b1a3a;border:3px solid #ffd93d;border-radius:10px;box-shadow:0 0 26px #ffd93d88;padding:18px;color:#fff;text-align:center;font-family:system-ui,sans-serif}
+.ai-promo-box h2{color:#ffd93d;margin:0 0 8px;font-size:clamp(16px,2.4vw,22px)}
+.ai-promo-prop{font-weight:800;font-size:1.1em;background:#ffffff14;border-radius:6px;padding:10px}
+.ai-promo-box input{display:block;margin:6px auto;max-width:200px;width:100%;text-align:center;font-size:1.1em}
+.ai-promo-row{display:flex;gap:10px;justify-content:center;margin:8px 0}
+.ai-promo-msg{min-height:1.2em;color:#ffd93d}
+@media(max-width:700px){.pcard .pc-title{font-size:8px;letter-spacing:.2px;min-height:2.2em;display:flex;align-items:flex-start;justify-content:center}}
+/* Nästa-knappen pulserar när bubblan väntar på att någon ska läsa klart */
+.ai-next-wait{animation:aiNextPulse 1s ease-in-out infinite}
+@keyframes aiNextPulse{0%,100%{box-shadow:0 0 0 0 #ffd93d00}50%{box-shadow:0 0 0 5px #ffd93daa}}
