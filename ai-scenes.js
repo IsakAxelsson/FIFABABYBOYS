@@ -187,9 +187,9 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 // Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
 const LIVE_TIMEOUT=35000;
 let liveWarned=false,lastLiveReason='';
-async function liveLines(sc,facts){
+async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
  const auth=authHeadersAI();if(!auth)return null;const tok=auth.Authorization?sessionToken():null;
- const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),LIVE_TIMEOUT);
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeout);
  try{
   const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:auth)},body:JSON.stringify({scene:sc,facts})});
   let r=await post(tok);
@@ -281,7 +281,7 @@ function tieText(t,m){
 }
 function factsFor(kind,{m,t,e,extra}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
- if(kind==='interview'&&m)out.push('MATCHEN: '+fmtMatch(m));
+ if((kind==='interview'||kind==='commentary')&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
  out.push(titleFacts());
@@ -453,16 +453,39 @@ async function playComment(parts){
   await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
  finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
 }
+// Marlin 2026-12-21: Claude skriver Glenns och Holmgrens repliker live. Bankens replik är utkast och reserv.
+const COMMENT_AI_TIMEOUT=9000;
+function commentFacts(ev){
+ const m=typeof activeM==='function'?activeM():null,e=typeof activeE==='function'?activeE():null;
+ const t=(e?.tournaments||[]).find(x=>(x.matches||[]).includes(m));
+ const what=ev.kind==='goal'?`HÄNDELSE: MÅL av ${N[ev.player]}${Number.isInteger(ev.assister)?' efter assist från '+N[ev.assister]:' (ingen assist)'}. Siffrorna nedan är redan uppdaterade med målet.`
+  :ev.kind==='red'?`HÄNDELSE: RÖTT KORT till ${N[ev.player]}.`
+  :'HÄNDELSE: en kommentar i båset (t.ex. avspark, slutsignal eller hälsning). Utkastet visar vad den gäller.';
+ return what+'\n\n'+factsFor('commentary',{m,t,e,extra:m?.phase?'Matchtyp: '+m.phase+(m.opponent?' mot '+m.opponent:'')+'.':''});
+}
+async function liveComment(ev,lines){
+ const sc={type:'commentary',lines:lines.map(l=>({who:l.who,text:l.text}))};
+ const out=await liveLines(sc,commentFacts(ev),COMMENT_AI_TIMEOUT);
+ return out&&out.every(l=>typeof l?.text==='string'&&l.text.trim())?out.map(l=>l.text.trim()):null;
+}
+const quoteOf=lines=>lines.map(l=>(l.who==='glenn'?'GLENN: ':'HOLMGREN: ')+l.text).join('\n');
 async function voiceComment(ev){
  if(!ev?.id||voiced.has(ev.id)||!COMMENT_KINDS.includes(ev.kind)||!ev.quote)return;voiced.add(ev.id);
- if(window.bbVoicesMuted())return;
- const lines=commentLines(ev.quote);if(!lines.length)return;
- const d=await apiVoice({action:'tts',lines});
- if(d.error){console.warn('Kommentatorsröst:',d.detail||d.reason);return;}
- const parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);if(!parts.length)return;
+ let lines=commentLines(ev.quote);if(!lines.length)return;
+ const latest=()=>state.lastLiveEvent?.id===ev.id&&cloudReady;
+ let ref=ev;
+ const ai=await liveComment(ev,lines).catch(()=>null);
+ if(ai&&latest()){lines=lines.map((l,i)=>({...l,text:ai[i]}));ref={...ev,quote:quoteOf(lines)};say(ref.quote,true);}
+ let parts=[];
+ if(!window.bbVoicesMuted()&&latest()){
+  const d=await apiVoice({action:'tts',lines});
+  if(d.error)console.warn('Kommentatorsröst:',d.detail||d.reason);
+  else parts=lines.map((l,i)=>d.audio?.[i]?{who:l.who,url:d.audio[i]}:null).filter(Boolean);
+ }
+ if(!parts.length&&ref===ev)return;
  // Skicka bara vidare om inget nyare har hänt under tiden.
- if(state.lastLiveEvent?.id===ev.id&&cloudReady){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref:ev,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
- playComment(parts);
+ if(latest()){const a={id:Date.now()+'-voice-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'commentAudio',ref,parts};state.lastLiveEvent=a;lastSeenLiveEventId=a.id;origSave?.();}
+ if(parts.length)playComment(parts);
 }
 let origSave=null;
 function installCommentatorVoices(){
@@ -473,6 +496,7 @@ function installCommentatorVoices(){
  window.showLiveEvent=function(ev){
   if(ev?.kind==='commentAudio'){
    if(ev.ref?.id&&!shownLive.has(ev.ref.id)){shownLive.add(ev.ref.id);show.call(this,ev.ref);}
+   else if(typeof ev.ref?.quote==='string'&&ev.ref.quote)say(ev.ref.quote,true); // AI-repliken ersätter bankens
    playComment(Array.isArray(ev.parts)?ev.parts.filter(p=>typeof p?.url==='string'&&p.url.startsWith('https://')):[]);
    return;
   }

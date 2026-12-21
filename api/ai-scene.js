@@ -19,13 +19,14 @@ async function db(path,opts={}){
 }
 
 const N=['Isak','Jonatan','August'];
-const NAMES={olof:'Olof Pund',kukkasslan:'Pixel-Kukkasslan',wenstrom:'Pixel-Wenström',djordjic:'Pixel-Djordjic (Bojan)',niva:'Pixel-Niva',andersson:'Pixel-Andersson (Janne)',olsson:'Pixel-Olsson (Jonas)',svanemar:'Pixel-Svanemar',arnesson:'Pixel-Arnesson',spangberg:'Pixel-Spångberg',thapper:'Pixel-Thapper',hanas:'Pixel-Hanäs'};
+const NAMES={olof:'Olof Pund',kukkasslan:'Pixel-Kukkasslan',wenstrom:'Pixel-Wenström',djordjic:'Pixel-Djordjic (Bojan)',niva:'Pixel-Niva',andersson:'Pixel-Andersson (Janne)',olsson:'Pixel-Olsson (Jonas)',svanemar:'Pixel-Svanemar',arnesson:'Pixel-Arnesson',spangberg:'Pixel-Spångberg',thapper:'Pixel-Thapper',hanas:'Pixel-Hanäs',holmgren:'Pixel-Holmgren',glenn:'Pixel-Glenn'};
 const TYPES={
  interview:'Olof Pund intervjuar matchens lirare vid sidlinjen direkt efter matchen.',
  press:'Presskonferens före en slutspelsmatch. Pixel-Kukkasslan frågar, alla tre spelarna sitter vid bordet.',
  studio:'Finalstudion strax före finalen.',
  podcast:'Avsnitt av podden Curva Babyboys direkt efter turneringen, med ett FaceTime-samtal till en spelare.',
  gala:"Ballon d'Baby-galan: pristagarna håller tacktal.",
+ commentary:'Live-kommentering i kommentatorsbåset direkt efter en registrerad händelse. Pixel-Holmgren är huvudkommentator och reagerar först; Pixel-Glenn kommer ibland in efter med lugnare analys och humor.',
  meeting:'Ledningsgruppens befordringsmöte i soffan framför TV:n (FC27 på skärmen, handkontroller i händerna). Jonatan, August och Isak säger en replik var om förslaget; sedan fattar kapten August beslutet i en separat ruta.'
 };
 function speaker(who,sc){
@@ -36,13 +37,13 @@ function speaker(who,sc){
 }
 const PROFILE_ORDER=['rules','isak','jonatan','august','olof','kukkasslan','studio','podcast','gala'];
 let profileCache=null;
-async function systemPrompt(){
- if(profileCache&&Date.now()-profileCache.at<10*60*1000)return profileCache.text;
- const rows=await db('/rest/v1/babyboys_ai_profiles?select=key,content');
- const map=new Map((rows||[]).map(r=>[r.key,r.content]));
+// Kommenteringen sker vid varje mål: skicka bara de profiler den behöver (billigare och snabbare).
+const COMMENTARY_PROFILES=['rules','isak','jonatan','august','commentators'];
+async function systemPrompt(type){
+ if(!profileCache||Date.now()-profileCache.at>=10*60*1000){const rows=await db('/rest/v1/babyboys_ai_profiles?select=key,content');profileCache={at:Date.now(),map:new Map((rows||[]).map(r=>[r.key,r.content]))};}
+ const map=profileCache.map;
  const text=['Du är manusförfattaren bakom AI-figurerna på FIFA Babyboys hemsida. Du skriver repliker som visas i pratbubblor (och senare läses upp). Följ profilerna och reglerna nedan noga.']
-  .concat(PROFILE_ORDER.filter(k=>map.has(k)).map(k=>map.get(k))).join('\n\n');
- profileCache={at:Date.now(),text};
+  .concat((type==='commentary'?COMMENTARY_PROFILES:PROFILE_ORDER).filter(k=>map.has(k)).map(k=>map.get(k))).join('\n\n');
  return text;
 }
 function memoryText(log){
@@ -80,7 +81,7 @@ module.exports=async(req,res)=>{
   if(!slots.length)return send(res,400,{error:'Inga repliker'});
 
   const [system,state,news]=await Promise.all([
-   systemPrompt(),
+   systemPrompt(scene.type),
    db('/rest/v1/babyboys_state?id=eq.1&select=data').then(r=>r?.[0]?.data||{}),
    db('/rest/v1/babyboys_news?select=headline,created_at&is_active=eq.true&order=created_at.desc&limit=12').catch(()=>[])
   ]);
@@ -91,7 +92,7 @@ module.exports=async(req,res)=>{
    `RIKTIG STATISTIK OCH FAKTA (använd bara detta som fotbollsfakta):\n${clip(typeof facts==='string'?facts:JSON.stringify(facts||{}),6000)}`,
    `SENASTE NYHETERNA PÅ SIDAN (rubriker, får refereras):\n${(news||[]).map(n=>'- '+clip(n.headline,160)).join('\n')||'(inga)'}`,
    `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`,
-   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny och MYCKET roligare replik för varje plats, i karaktär (komedi först: varje fråga har en pik eller absurd vinkel, varje svar en punchline eller ett oväntat utspel), så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}`,
+   `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny och MYCKET roligare replik för varje plats, i karaktär (komedi först: varje fråga har en pik eller absurd vinkel, varje svar en punchline eller ett oväntat utspel), så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}${scene.type==='commentary'?' KOMMENTERING: replikerna läses upp direkt efter händelsen, så håll dem KORTA: 1–2 meningar per replik (Holmgren max ca 20 ord, Glenn max ca 25 ord), ingen inledning. Behåll utkastets intensitet (vanligt mål ≠ hattrick ≠ final). Hitta inte på skott, räddningar, minuter eller detaljer i spelet; använd bara registrerade händelser och siffrorna ovan. Variera utrop och upprepa inte formuleringar från minnet.':''}`,
    slots.map((s,k)=>`${k+1}. ${s.who}: ${s.draft}`).join('\n'),
    `Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
   ].join('\n\n');
