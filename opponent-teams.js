@@ -22,7 +22,7 @@ window.BB_TEAMS=[
  // Turkiet
  'Alanyaspor','Amedspor','Başakşehir','Beşiktaş','Çorum','Erzurumspor','Eyüpspor','Fenerbahçe','Galatasaray','Gaziantep','Gençlerbirliği','Göztepe','Kasımpaşa','Kocaelispor','Konyaspor','Rizespor','Samsunspor','Trabzonspor',
  // Andra länder
- 'AEK Aten','Olympiakos','Panathinaikos','PAOK','Slavia Prag','Sparta Prag','Viktoria Plzeň','Dinamo Zagreb','Hajduk Split','Dynamo Kiev','Shakhtar Donetsk','APOEL','Omonia Nicosia','Ferencváros','HJK Helsingfors','Ludogorets','Qarabağ','Leicester','Röda Stjärnan',
+ 'AEK Aten','Olympiakos','Panathinaikos','PAOK','Slavia Prag','Sparta Prag','Viktoria Plzeň','Dinamo Zagreb','Hajduk Split','Dynamo Kiev','Shakhtar Donetsk','APOEL','Omonia Nicosia','Ferencváros','HJK Helsingfors','Ludogorets','Qarabağ','Sabah','Slovan Bratislava','Leicester','Röda Stjärnan',
  // Skottland
  'Aberdeen','Celtic','Dundee','Dundee United','Falkirk','Hearts','Hibernian','Kilmarnock','Motherwell','Rangers','St Johnstone','St Mirren',
  // Sverige
@@ -38,7 +38,7 @@ window.BB_TEAMS=[
  // Polen
  'Arka Gdynia','Cracovia','GKS Katowice','Górnik Zabrze','Jagiellonia Białystok','Korona Kielce','Lech Poznań','Legia Warszawa','Motor Lublin','Piast Gliwice','Pogoń Szczecin','Polonia Warszawa','Radomiak Radom','Raków Częstochowa','Śląsk Wrocław','Widzew Łódź','Wisła Kraków','Wisła Płock',
  // Rumänien
- 'FCSB','Universitatea Craiova','UTA Arad','Voluntari',
+ 'Argeș Pitești','Botoșani','CFR Cluj','Corvinul Hunedoara','Csíkszereda','Dinamo București','Farul Constanța','FCSB','Oțelul Galați','Petrolul Ploiești','Rapid București','Sepsi OSK','Universitatea Cluj','Universitatea Craiova','UTA Arad','Voluntari',
  // Irland
  'Bohemians','Derry City','Drogheda','Dundalk','Galway United','Shamrock Rovers','Shelbourne','Sligo Rovers',"St Patrick's Athletic",'Waterford',
 ];
