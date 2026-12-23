@@ -29,7 +29,7 @@
  function suggest(evenings,text,first=''){
   const q=key(text);if(!q)return first?[first]:[];
   const aliases=root.BB_TEAM_ALIASES||{};
-  const hits=teams(evenings).map(t=>({name:t.name,rank:Math.min(rank(t.name,q),rank(aliases[t.name]||'',q))}))
+  const hits=teams(evenings).map(t=>({name:t.name,rank:Math.min(rank(t.name,q),rank(aliases[t.name]||'',q)<2?1:2)}))
    .filter(t=>t.rank<2).sort((a,b)=>(b.name===first)-(a.name===first)||a.rank-b.rank).slice(0,MAX).map(t=>t.name);
   return hits.length===1&&hits[0]===clean(text)?[]:hits;
  }

@@ -33,3 +33,4 @@ test('inget returmöte i VM, gruppspel, final, ny fas eller efter två matcher',
  assert.strictEqual(back('Champions League','Kvartsfinal',m('Kvartsfinal','PSG'),m('Kvartsfinal','psg')),'');
  assert.strictEqual(back('Champions League','Kvartsfinal'),'');
 });
+test('smeknamn hamnar efter lag som själva börjar på bokstaven',()=>assert.ok(!list('s').includes('Tottenham')&&list('spurs').includes('Tottenham')));
