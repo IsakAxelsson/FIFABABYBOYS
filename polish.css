@@ -4,7 +4,7 @@
 /* ---------- Gemensamt ---------- */
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffdb42!important;outline-offset:2px}
 .btn{border-radius:8px;min-height:44px;transition:filter .15s,transform .1s}
-/* Ny match: namnförslag under motståndarfältet */
+/* Ny match och Turnering: namnförslag under lagfältet */
 .opponent-suggest{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .opponent-suggest:empty{display:none}
 .opponent-suggest button{min-height:44px;padding:8px 14px;border:2px solid #3f98ee;border-radius:10px;background:#0a2348;color:#fff;font-weight:700;touch-action:manipulation}
