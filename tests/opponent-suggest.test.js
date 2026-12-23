@@ -17,3 +17,19 @@ test('nytt handskrivet lag föreslås nästa gång med första stavningen',()=>{
 test('listans stavning sparas, okända namn behålls',()=>{assert.strictEqual(O.spelling([],' psg '),'PSG');assert.strictEqual(O.spelling([],'bayern munchen'),'Bayern München');assert.strictEqual(O.spelling([],'  AC  Test '),'AC Test');assert.strictEqual(O.spelling([],''),'');});
 test('inget förslag för tomt, okänt eller färdigskrivet namn',()=>{for(const q of [' ','xyz','Juventus'])assert.deepStrictEqual(list(q),[]);});
 test('klarar tom statistik',()=>{assert.deepStrictEqual(list('juv',undefined),['Juventus']);assert.deepStrictEqual(list('juv',[{}]),['Juventus']);});
+test('högst sex förslag åt gången',()=>{for(const q of 'abcdefghijklmnopqrstuvwxyzåäö')assert.ok(list(q).length<=6);assert.strictEqual(list('s').length,6);});
+const m=(phase,opponent,finished=true)=>({phase,opponent,finished});
+const back=(type,phase,...matches)=>O.returnOpponent([],{type,matches},phase);
+test('dubbelmöte: förra laget föreslås i Champions League',()=>{
+ assert.strictEqual(back('Champions League','Kvartsfinal',m('Kvartsfinal','manchester united')),'Manchester United');
+ assert.deepStrictEqual([...O.suggest([],'','Roma')],['Roma']);
+ assert.strictEqual(O.suggest([],'r','Roma')[0],'Roma');
+});
+test('inget returmöte i VM, gruppspel, final, ny fas eller efter två matcher',()=>{
+ assert.strictEqual(back('VM','Kvartsfinal',m('Kvartsfinal','Brasilien')),'');
+ assert.strictEqual(back('Champions League','Gruppspel',m('Gruppspel','Roma')),'');
+ assert.strictEqual(back('Champions League','Final',m('Final','Roma')),'');
+ assert.strictEqual(back('Champions League','Semifinal',m('Kvartsfinal','Roma')),'');
+ assert.strictEqual(back('Champions League','Kvartsfinal',m('Kvartsfinal','PSG'),m('Kvartsfinal','psg')),'');
+ assert.strictEqual(back('Champions League','Kvartsfinal'),'');
+});
