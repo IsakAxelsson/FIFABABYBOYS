@@ -7,19 +7,17 @@
  const key=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
  // "Barcelona (andra halvlek)" är samma lag som "Barcelona".
  const tidy=s=>String(s??'').replace(/\s*\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
- const capitals=s=>(s.match(/\p{Lu}/gu)||[]).length;
- const titled=s=>s.replace(/(^|[\s-])(\p{Ll})/gu,(_,gap,letter)=>gap+letter.toUpperCase());
-
- // Alla lag i sparade matcher: [{key,name,count}]. Vid olika stavning vinner den med flest versaler (PSG före Psg).
+ // Alla lag i sparade matcher: [{key,name,count}]. Stavningen från första gången laget lades in gäller (Marlin 2026-12-23).
  function teams(evenings){
+  const played=(evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>(t.matches||[]).map(m=>({opponent:m.opponent,at:String(m.date||e.date||'')}))))
+   .sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
   const found=new Map();
-  for(const e of evenings||[])for(const t of e.tournaments||[])for(const m of t.matches||[]){
+  for(const m of played){
    const name=tidy(m.opponent),k=key(name);if(!k)continue;
    const team=found.get(k);
-   if(!team)found.set(k,{key:k,name,count:1});
-   else{team.count++;if(capitals(name)>capitals(team.name))team.name=name;}
+   if(team)team.count++;else found.set(k,{key:k,name,count:1});
   }
-  return [...found.values()].map(t=>({...t,name:titled(t.name)}));
+  return [...found.values()];
  }
  // Först lag som börjar på texten, sedan lag där ett senare ord gör det ("united"). Vanligast först.
  function suggest(evenings,text){
@@ -29,7 +27,7 @@
    .sort((a,b)=>a.rank-b.rank||b.count-a.count||a.name.localeCompare(b.name,'sv')).slice(0,MAX).map(t=>t.name);
   return hits.length===1&&hits[0]===String(text).trim()?[]:hits;
  }
- // Känt lag får sin vanliga stavning; nya namn sparas som de skrevs, utan extra mellanslag.
+ // Känt lag får stavningen från första gången; nya namn sparas som de skrevs, utan extra mellanslag.
  function spelling(evenings,text){
   const clean=String(text??'').replace(/\s+/g,' ').trim();
   return teams(evenings).find(t=>t.key===key(clean))?.name||clean;
