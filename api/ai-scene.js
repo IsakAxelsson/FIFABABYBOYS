@@ -100,11 +100,23 @@ async function overBudget(){
   return Number(u?.[0]?.cost_usd||0)*USD_SEK>=Number(cfg.kr);
  }catch{return false;}
 }
+// Marlin 2026-12-23: sådant som kostar får bara startas av admin under en pågående spelkväll
+// (aktiv kväll i databasen, inte avslutad, daterad i dag eller i går).
+async function nightActive(){
+ try{
+  const r=await db('/rest/v1/babyboys_state?id=eq.1&select=ae:data->>activeEvening,ev:data->evenings');
+  const row=r?.[0];if(!row?.ae)return false;
+  const e=(Array.isArray(row.ev)?row.ev:[]).find(x=>x&&x.id===row.ae);if(!e||e.closed)return false;
+  const d=Date.parse(String(e.date||'')+'T12:00:00Z');if(!Number.isFinite(d))return false;
+  return Date.now()-d<36*3600*1000&&d-Date.now()<36*3600*1000;
+ }catch{return false;}
+}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
-  const guest=await guestOk(req);
-  if(!guest){
+  // Marlin 2026-12-23: bara inloggad admin får starta Claude-anrop (de kostar). Testlänken räcker inte längre.
+  const guest=false;
+  {
   const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
   const who=await fetch(BASE+'/auth/v1/user',{headers:{apikey:PUB,Authorization:'Bearer '+token}});
@@ -114,6 +126,7 @@ module.exports=async(req,res)=>{
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
   }
   if(!process.env.ANTHROPIC_API_KEY)return send(res,503,{error:'ANTHROPIC_API_KEY saknas'});
+  if(!await nightActive())return send(res,200,{lines:null,sets:null,reason:'no_night',detail:'Ingen pågående spelkväll'});
   if(await overBudget())return send(res,200,{lines:null,sets:null,reason:'budget'});
 
   // Marlin 2026-12-21: nya bankrepliker inför varje turnering (en omgång per turnering, bara admin).

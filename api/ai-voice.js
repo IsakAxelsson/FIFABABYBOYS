@@ -99,14 +99,28 @@ async function costsReport(res){
    return send(res,200,{month,claude:u?.[0]||{calls:0,cost_usd:0},history:hist||[],budget,eleven,usdSek:10});
   
 }
-const GUEST_ACTIONS=['status','tts','chant_status'];
+// Marlin 2026-12-23: bara admin får göra sådant som kostar (röster). Testlänken når bara gratis status.
+// Marlin 2026-12-23: sådant som kostar får bara startas av admin under en pågående spelkväll
+// (aktiv kväll i databasen, inte avslutad, daterad i dag eller i går).
+async function nightActive(){
+ try{
+  const r=await db('/rest/v1/babyboys_state?id=eq.1&select=ae:data->>activeEvening,ev:data->evenings');
+  const row=r?.[0];if(!row?.ae)return false;
+  const e=(Array.isArray(row.ev)?row.ev:[]).find(x=>x&&x.id===row.ae);if(!e||e.closed)return false;
+  const d=Date.parse(String(e.date||'')+'T12:00:00Z');if(!Number.isFinite(d))return false;
+  return Date.now()-d<36*3600*1000&&d-Date.now()<36*3600*1000;
+ }catch{return false;}
+}
+// Åtgärder som kostar och därför kräver pågående spelkväll (ramsinspelning är inställning och undantas).
+const NIGHT_ACTIONS=['tts','design_previews'];
+const GUEST_ACTIONS=['status','chant_status'];
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
   if(req.body?.action==='costs')return await costsReport(res);
   const guest=await guestOk(req);
   if(guest){if(!GUEST_ACTIONS.includes(req.body?.action))return send(res,403,{error:'Testkoden räcker inte för det här'});
-   if(req.body.action==='tts'&&(req.body.lines||[]).length>2)return send(res,400,{error:'För många repliker'});}
+}
   else{
   const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
   if(!token||token===req.headers.authorization)return send(res,401,{error:'Admin krävs'});
@@ -117,6 +131,7 @@ module.exports=async(req,res)=>{
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
   }
   const body=req.body||{};const {action}=body;
+  if(NIGHT_ACTIONS.includes(action)&&!await nightActive())return send(res,200,{error:true,reason:'no_night',detail:'Ingen pågående spelkväll'});
   const voices=await loadVoices();
   const model=MODELS.includes(voices._model)?voices._model:(process.env.ELEVENLABS_TTS_MODEL||MODELS[0]);
 
