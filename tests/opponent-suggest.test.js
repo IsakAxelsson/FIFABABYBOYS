@@ -34,3 +34,8 @@ test('inget returmöte i VM, gruppspel, final, ny fas eller efter två matcher',
  assert.strictEqual(back('Champions League','Kvartsfinal'),'');
 });
 test('smeknamn hamnar efter lag som själva börjar på bokstaven',()=>assert.ok(!list('s').includes('Tottenham')&&list('spurs').includes('Tottenham')));
+test('vårt eget handskrivna lag föreslås nästa gång, men inte från gamla turneringar',()=>{
+ const own=(team,date)=>[{date,tournaments:[{team,matches:[]}]}];
+ assert.deepStrictEqual(list('wre',own('Wrexham','2026-12-26')),['Wrexham']);
+ assert.deepStrictEqual(list('wre',own('Wrexham','2026-12-18')),[]);
+});

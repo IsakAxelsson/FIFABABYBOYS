@@ -1,4 +1,4 @@
-/* Namnförslag för motståndarlag i "Ny match" (Marlin 2026-12-23).
+/* Namnförslag för motståndarlag i "Ny match" och för vårt eget lag i "Turnering" (Marlin 2026-12-23).
    Förslagen kommer från laglistan i opponent-teams.js, inte från gamla matcher (där finns felstavningar).
    Lag som saknas i listan och skrivs in för hand från och med NEW_FROM föreslås också nästa gång. */
 (function(root){
@@ -14,9 +14,11 @@
   const found=new Map();
   const add=name=>{const k=key(name);if(k&&!found.has(k))found.set(k,name);};
   (root.BB_TEAMS||[]).forEach(add);
-  (evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>t.matches||[]))
-   .filter(m=>String(m.date||'')>=NEW_FROM).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)
-   .forEach(m=>add(clean(m.opponent)));
+  (evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>{
+    const matches=t.matches||[];
+    return [{name:t.team,at:String(matches[0]?.date||e.date||'')},...matches.map(m=>({name:m.opponent,at:String(m.date||'')}))];
+   })).filter(x=>x.at>=NEW_FROM).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0)
+   .forEach(x=>add(clean(x.name)));
   return [...found].map(([k,name])=>({key:k,name}));
  }
  // 0 = namnet börjar på texten, 1 = ett senare ord gör det ("united"), 2 = ingen träff. "man c" hittar Manchester City.
@@ -51,21 +53,28 @@
  root.BB_OPPONENTS={teams,suggest,spelling,returnOpponent};
  if(typeof document==='undefined')return;
 
- function show(){
-  const input=document.getElementById('opponent'),box=document.getElementById('opponentSuggest');if(!input||!box)return;
-  const back=returnOpponent(state.evenings,activeT(),document.getElementById('phase')?.value);
+ // Skrivfält -> rutan under där förslagen visas.
+ const FIELDS={opponent:'opponentSuggest',tteam:'teamSuggest'};
+ function show(id){
+  const input=document.getElementById(id),box=document.getElementById(FIELDS[id]);if(!input||!box)return;
+  const back=id==='opponent'?returnOpponent(state.evenings,activeT(),document.getElementById('phase')?.value):'';
   box.replaceChildren(...suggest(state.evenings,input.value,back).map(name=>{
    const b=document.createElement('button');b.type='button';b.textContent=name===back?'Returmöte: '+name:name;
    b.onclick=()=>{input.value=name;box.replaceChildren();};
    return b;
   }));
  }
- document.addEventListener('input',e=>{if(e.target.id==='opponent')show();});
- document.addEventListener('change',e=>{if(e.target.id==='phase')show();});
- const start=root.createMatch;
- root.createMatch=function(...a){
-  const input=document.getElementById('opponent');
-  if(input)input.value=spelling(state.evenings,input.value);
-  return start.apply(this,a);
- };
+ document.addEventListener('input',e=>{if(Object.hasOwn(FIELDS,e.target.id))show(e.target.id);});
+ document.addEventListener('change',e=>{if(e.target.id==='phase')show('opponent');});
+ // Rätta stavningen precis innan matchen eller turneringen skapas.
+ function spellBefore(fn,id){
+  const original=root[fn];
+  root[fn]=function(...a){
+   const input=document.getElementById(id);
+   if(input)input.value=spelling(state.evenings,input.value);
+   return original.apply(this,a);
+  };
+ }
+ spellBefore('createMatch','opponent');
+ spellBefore('createTournament','tteam');
 })(window);
