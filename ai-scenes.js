@@ -188,6 +188,7 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 const LIVE_TIMEOUT=35000;
 let liveWarned=false,lastLiveReason='';
 async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
+ try{if(typeof writeQueue!=='undefined')await writeQueue.catch(()=>{});}catch{} // servern läser spelkvällen ur databasen
  const auth=authHeadersAI();if(!auth)return null;const tok=auth.Authorization?sessionToken():null;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeout);
  try{
@@ -209,6 +210,7 @@ const VOICE_TIMEOUT=45000;let lastVoiceReason='';
 // Marlin 2026-12-20: scenkaraktärerna är text igen, bara Glenn och Holmgren har röst (se kommentatorsröster nedan).
 const SCENE_VOICES=false;
 async function voiceLines(sc){
+ try{if(typeof writeQueue!=='undefined')await writeQueue.catch(()=>{});}catch{} // servern läser spelkvällen ur databasen
  if(!SCENE_VOICES){lastVoiceReason='';return false;}
  const tok=typeof sessionToken==='function'?sessionToken():null;if(!tok)return false;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),VOICE_TIMEOUT);
@@ -471,6 +473,7 @@ function commentLines(text){
  return String(text||'').split('\n').map(r=>r.trim()).map(r=>{const m=r.match(/^(HOLMGREN|GLENN):\s*(.+)$/);return m?{who:m[1]==='GLENN'?'glenn':'holmgren',text:m[2]}:null;}).filter(Boolean).slice(0,4);
 }
 async function apiVoice(body,timeout=45000){
+ try{if(typeof writeQueue!=='undefined')await writeQueue.catch(()=>{});}catch{} // servern läser spelkvällen ur databasen
  const auth=authHeadersAI();if(!auth)return{error:true,detail:'Logga in som admin eller skriv in testkoden först'};
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeout);
  try{const r=await fetch('/api/ai-voice',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...auth},body:JSON.stringify(body)});return r.ok?await r.json():{error:true,detail:'HTTP '+r.status};}
