@@ -480,8 +480,15 @@ async function apiVoice(body,timeout=45000){
  catch(e){return{error:true,detail:e?.name==='AbortError'?'tog för lång tid':'nätverk'};}
  finally{clearTimeout(t);}
 }
+// Används av breaking-news-bridge.js, så att nyhetsrösten inte pratar i mun på kommentatorerna eller kören.
+window.bbVoiceDesk={
+ busy:()=>!window.bbVoicesMuted()&&!!(commentPlaying||held),
+ duckChant:()=>{if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35;},
+ askForSound
+};
 async function playComment(parts){
  if(window.bbVoicesMuted()||current||!parts?.length)return;
+ window.bbStopNewsIntro?.(); // en ny målkommentar går före nyhetsrösten, tidningen visas direkt
  commentPlaying?.stop();
  let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
  const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
@@ -577,6 +584,7 @@ function commentatorVoiceSection(){
  box.appendChild(sceneToggles());
  box.appendChild(commentaryToggles());
  box.appendChild(chantSetup());
+ if(window.BB_NEWS_INTRO)box.appendChild(newsIntroSetup());
  apiVoice({action:'status'}).then(d=>{status.textContent=d.error?'Rösterna: kunde inte kollas ('+(d.detail||d.reason)+')':'Röster (låsta): '+d.voices.map(v=>v.name+' '+(v.ready?'✅ '+(v.label||'vald'):'saknas')).join(' · ');});
  return box;
 }
@@ -602,6 +610,28 @@ function chantSetup(){
    localStorage.removeItem('bb-chant-resume');msg.textContent='✅ Alla ramsor är inspelade.';}finally{make.disabled=false;}};
  play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(k)listen(k);};
  refresh();return card;
+}
+// Röster före Breaking News (Marlin 2026-12-23): spelas in en gång, sedan spelas bara de sparade filerna upp (gratis).
+function newsIntroSetup(){
+ const {LINES,url}=window.BB_NEWS_INTRO;
+ const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📰 Röster före Breaking News';
+ const msg=el('p','muted',card);msg.textContent='Kollar…';
+ const make=el('button','btn gold',el('div','ai-test-grid',card));make.textContent='🎙️ Spela in rösterna';make.style.display='none';
+ let have=[],audio=null;
+ const rows=LINES.map((l,i)=>{const r=el('div','ai-voice-option',card);const b=el('button','btn',r);b.type='button';b.textContent='▶ Lyssna';b.disabled=true;
+  const s=el('span','',r);s.textContent=` ${i+1}. ${l.who==='glenn'?'Glenn':'Niklas'}: ”${l.text}”`;
+  b.onclick=()=>{audio?.pause();audio=new Audio(url(l.key));audio.play().catch(e=>{if(e?.name!=='AbortError')msg.textContent='Ljudet gick inte att spela upp. Försök igen.';});};
+  return{l,b};});
+ const paint=()=>{const missing=LINES.length-have.length;rows.forEach(({l,b})=>{b.disabled=!have.includes(l.key);});make.style.display=missing?'':'none';
+  msg.textContent=missing?`${have.length} av ${LINES.length} är inspelade. Inspelningen kostar lite krediter en enda gång.`:`✅ Alla ${LINES.length} är inspelade. Att lyssna är gratis.`;};
+ make.onclick=async()=>{make.disabled=true;
+  try{for(const l of LINES){if(have.includes(l.key))continue;msg.textContent=`Spelar in ${have.length+1} av ${LINES.length}… (låt sidan vara öppen)`;
+    const d=await apiVoice({action:'news_intro_make',key:l.key},60000);
+    if(d.error){paint();msg.textContent='Fel: '+(d.detail||d.reason||d.error)+'. Tryck på knappen igen, den fortsätter där den slutade.';return;}
+    have.push(l.key);paint();}
+  }finally{make.disabled=false;}};
+ apiVoice({action:'news_intro_status'}).then(d=>{if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>LINES.some(l=>l.key===k));paint();});
+ return card;
 }
 function voicePicker(v,refresh){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent=v.name;
