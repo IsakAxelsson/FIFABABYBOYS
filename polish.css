@@ -126,3 +126,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 /* Retrologgan med oss tre är högre än den gamla, så den hålls lite smalare */
 .arcade-header .arcade-logo{width:min(94%,620px)!important}
 .arcade-header .arcade-logo img{display:block;width:100%;height:auto}
+
+/* Avsluta match: stora sifferknappar för motståndarnas mål */
+.opp-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 12px}
+.opp-picker button{min-height:64px;border:2px solid #3f98ee;border-radius:12px;background:#0a2348;color:#fff;font-size:30px;font-weight:900;touch-action:manipulation}
+.opp-picker button[aria-pressed=true]{background:#ffdc37;border-color:#fff3b0;color:#08204a;box-shadow:0 0 14px #ffdc3799}
+.opp-picker button:last-child{grid-column:span 2}
+.opp-picker button:focus-visible{outline:3px solid #fff;outline-offset:2px}
