@@ -1,36 +1,40 @@
 /* Namnförslag för motståndarlag i "Ny match" (Marlin 2026-12-23).
-   Förslagen hämtas ur alla sparade matcher, så varje nytt lag kommer med automatiskt nästa gång. */
+   Förslagen kommer från laglistan i opponent-teams.js, inte från gamla matcher (där finns felstavningar).
+   Lag som saknas i listan och skrivs in för hand från och med NEW_FROM föreslås också nästa gång. */
 (function(root){
  'use strict';
- const MAX=6;
- // Jämförelsenyckel: struntar i stora/små bokstäver, accenter och extra mellanslag.
- const key=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
- // "Barcelona (andra halvlek)" är samma lag som "Barcelona".
- const tidy=s=>String(s??'').replace(/\s*\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
- // Alla lag i sparade matcher: [{key,name,count}]. Stavningen från första gången laget lades in gäller (Marlin 2026-12-23).
+ const MAX=8,NEW_FROM='2026-12-23';
+ const LETTERS={'ø':'o','ł':'l','ı':'i','æ':'ae','ß':'ss'};
+ // Jämförelsenyckel: struntar i stora/små bokstäver, accenter och skiljetecken.
+ const key=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[øłıæß]/g,c=>LETTERS[c]).replace(/['’.]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
+
+ // Laglistan först, sedan nya handskrivna lag med stavningen från första gången de lades in.
  function teams(evenings){
-  const played=(evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>(t.matches||[]).map(m=>({opponent:m.opponent,at:String(m.date||e.date||'')}))))
-   .sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
   const found=new Map();
-  for(const m of played){
-   const name=tidy(m.opponent),k=key(name);if(!k)continue;
-   const team=found.get(k);
-   if(team)team.count++;else found.set(k,{key:k,name,count:1});
-  }
-  return [...found.values()];
+  const add=name=>{const k=key(name);if(k&&!found.has(k))found.set(k,name);};
+  (root.BB_TEAMS||[]).forEach(add);
+  (evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>t.matches||[]))
+   .filter(m=>String(m.date||'')>=NEW_FROM).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)
+   .forEach(m=>add(clean(m.opponent)));
+  return [...found].map(([k,name])=>({key:k,name}));
  }
- // Först lag som börjar på texten, sedan lag där ett senare ord gör det ("united"). Vanligast först.
+ // 0 = namnet börjar på texten, 1 = ett senare ord gör det ("united"), 2 = ingen träff. "man c" hittar Manchester City.
+ function rank(name,q){
+  const words=key(name).split(' '),parts=q.split(' ');
+  const at=words.findIndex((_,i)=>parts.every((p,j)=>words[i+j]?.startsWith(p)));
+  return at<0?2:at?1:0;
+ }
  function suggest(evenings,text){
   const q=key(text);if(!q)return [];
-  const rank=t=>t.key.startsWith(q)?0:t.key.split(/[\s-]/).some(w=>w.startsWith(q))?1:2;
-  const hits=teams(evenings).map(t=>({...t,rank:rank(t)})).filter(t=>t.rank<2)
-   .sort((a,b)=>a.rank-b.rank||b.count-a.count||a.name.localeCompare(b.name,'sv')).slice(0,MAX).map(t=>t.name);
-  return hits.length===1&&hits[0]===String(text).trim()?[]:hits;
+  const aliases=root.BB_TEAM_ALIASES||{};
+  const hits=teams(evenings).map(t=>({name:t.name,rank:Math.min(rank(t.name,q),rank(aliases[t.name]||'',q))}))
+   .filter(t=>t.rank<2).sort((a,b)=>a.rank-b.rank).slice(0,MAX).map(t=>t.name);
+  return hits.length===1&&hits[0]===clean(text)?[]:hits;
  }
- // Känt lag får stavningen från första gången; nya namn sparas som de skrevs, utan extra mellanslag.
+ // Känt lag får listans stavning; nya namn sparas som de skrevs, utan extra mellanslag.
  function spelling(evenings,text){
-  const clean=String(text??'').replace(/\s+/g,' ').trim();
-  return teams(evenings).find(t=>t.key===key(clean))?.name||clean;
+  return teams(evenings).find(t=>t.key===key(text))?.name||clean(text);
  }
  root.BB_OPPONENTS={teams,suggest,spelling};
  if(typeof document==='undefined')return;
