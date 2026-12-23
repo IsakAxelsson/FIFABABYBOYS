@@ -345,7 +345,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());const cg=el('div','history-card',body);cg.appendChild(costGuard());body.appendChild(testSection());}});
+ hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());const cg=el('div','history-card',body);cg.appendChild(costGuard());}});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -565,39 +565,24 @@ function installCommentatorVoices(){
   return r;
  };
 }
+// Marlin 2026-12-23: testknapparna och möjligheten att lyssna på rösterna är borttagna från Inställningar
+// (de kostade varje gång). Kvar: status för de låsta rösterna, av/på-knappar och inspelning av ramsor.
 function commentatorVoiceSection(){
- const box=el('div','history-card ai-voice-setup');const h=el('h2','',box);h.textContent='🎙️ Kommentatorsröster (Glenn & Holmgren)';
- const p=el('p','muted',box);p.textContent='Välj röst genom att lyssna. Antingen tre förslag skapade från beskrivningen, eller färdiga svenska röster från ElevenLabs röstbibliotek (låter oftast mest naturligt).';
- if(!canPreview()){p.textContent='Logga in som admin, eller skriv in testkoden längre ner, för att lyssna.';return box;}
- if(!isAdmin())p.textContent='Du testar med testkoden: du kan lyssna men inte byta röster.';
- const status=el('p','',box);status.textContent='Kollar…';
- const modelRow=el('p','',box);if(!isAdmin())modelRow.style.display='none';
- const area=el('div','',box);
+ const box=el('div','history-card ai-voice-setup');const h=el('h2','',box);h.textContent='🎙️ Glenn & Holmgren och AI-karaktärerna';
+ if(!isAdmin()){box.style.display='none';return box;}
+ const status=el('p','muted',box);status.textContent='Kollar rösterna…';
  box.appendChild(sceneToggles());
  box.appendChild(commentaryToggles());
  box.appendChild(chantSetup());
- const refresh=async()=>{
-  const d=await apiVoice({action:'status'});if(d.error){status.textContent='Fel: '+(d.detail||d.reason);return;}
-  status.textContent=d.voices.map(v=>v.name+': '+(v.ready?'✅ '+(v.label||'vald'):'ingen röst än')).join(' · ');
-  modelRow.innerHTML='';modelRow.append('Röstmodell: ');const sel=el('select','',modelRow);
-  const names={eleven_multilingual_v2:'Multilingual v2 (stabil)',eleven_v4:'Eleven v4 (nyast)',eleven_flash_v2_5:'Flash v2.5 (snabb, halva kostnaden)'};
-  d.models.forEach(m=>{const o=el('option','',sel);o.value=m;o.textContent=names[m]||m;o.selected=m===d.model;});
-  sel.onchange=async()=>{sel.disabled=true;const r=await apiVoice({action:'model',model:sel.value});sel.disabled=false;if(r.error)status.textContent='Fel: '+(r.detail||r.reason);};
-  area.innerHTML='';d.voices.forEach(v=>area.appendChild(voicePicker(v,refresh)));
- };
- if(isAdmin()){const sv=el('div','ai-test-grid',box);box.insertBefore(sv,area);const sb=el('button','btn gold',sv);sb.textContent='🔎 Hämta mina sparade röster (Glenn / Niklas Holmgren)';
-  sb.onclick=async()=>{sb.disabled=true;status.textContent='Letar bland dina röster i ElevenLabs…';const r=await apiVoice({action:'assign_saved'});sb.disabled=false;
-   if(r.error){status.textContent='Fel: '+(r.detail||r.reason||r.error);return;}
-   const names={glenn:'Glenn',holmgren:'Holmgren'};const parts=Object.entries(r.result).map(([k,x])=>names[k]+': '+(!x.found?'hittade ingen röst med det namnet':x.blocked?'"'+x.name+'" är en egen klon och får inte användas':'✅ "'+x.name+'"'));
-   await refresh();status.textContent=parts.join(' · ')+'. Tryck ▶ Testa vald röst.';};}
- refresh();return box;
+ apiVoice({action:'status'}).then(d=>{status.textContent=d.error?'Rösterna: kunde inte kollas ('+(d.detail||d.reason)+')':'Röster (låsta): '+d.voices.map(v=>v.name+' '+(v.ready?'✅ '+(v.label||'vald'):'saknas')).join(' · ');});
+ return box;
 }
 function chantSetup(){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📣 Sjungna ramsor (publikkör)';
  const msg=el('p','muted',card);msg.textContent='Kollar…';const row=el('div','ai-test-grid',card);
- const tryOne=el('button','btn gold',row);tryOne.textContent='🎯 Prova en ramsa först';
+ const tryOne=el('button','btn gold',row);tryOne.textContent='🎯 Prova en ramsa först';tryOne.style.display='none'; // borttagen 2026-12-23 (kostar)
  const make=el('button','btn',row);make.textContent='📣 Spela in alla ramsor';
- if(!isAdmin()){tryOne.style.display=make.style.display='none';}
+ if(!isAdmin()){make.style.display='none';}
  const play=el('button','btn',row);play.textContent='▶ Lyssna på en ramsa';
  let have=[];const all=L.chantKeys();
  const listen=k=>{msg.textContent='♪ '+L.chantText(k)+' ♪';chantAudio?.pause();chantAudio=new Audio(CHANT_URL+k+'.mp3?v='+Date.now());chantAudio.play().catch(()=>askForSound());};
@@ -606,11 +591,11 @@ function chantSetup(){
    const busy=/429|busy|rate/i.test(String(d.detail||d.reason));if(!busy||n===3){msg.textContent='Fel: '+(d.detail||d.reason)+(busy?' Tryck på knappen igen om en stund, den fortsätter där den slutade.':'');return false;}
    const w=15*(n+1);msg.textContent=`ElevenLabs är överbelastat just nu. Försöker igen om ${w} sekunder…`;await new Promise(r=>setTimeout(r,w*1000));}return false;};
  const refresh=async()=>{const d=await apiVoice({action:'chant_status'});if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>all.includes(k));
-  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Prova först en ramsa. Låter den rätt, tryck på "Spela in alla ramsor" (ungefär en halv minut per ramsa, låt sidan vara öppen).`;play.disabled=!have.length;};
+  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Saknas några, tryck på "Spela in alla ramsor" (ungefär en halv minut per ramsa, låt sidan vara öppen). Bara de som saknas spelas in.`;play.disabled=!have.length;};
  tryOne.onclick=async()=>{tryOne.disabled=true;const k=all[Math.floor(Math.random()*all.length)];msg.textContent=`Spelar in "${L.chantText(k)}"…`;try{if(await record(k)){if(!have.includes(k))have.push(k);listen(k);}}finally{tryOne.disabled=false;play.disabled=!have.length;}};
  // Fortsätter där förra omgången stannade (sparas på den här datorn).
  make.onclick=async()=>{make.disabled=true;let start=Number(localStorage.getItem('bb-chant-resume')||0);if(!(start>0&&start<all.length))start=0;
-  try{for(let n=start;n<all.length;n++){const k=all[n];localStorage.setItem('bb-chant-resume',String(n));msg.textContent=`Spelar in ${n+1} av ${all.length}: "${L.chantText(k)}"… (låt sidan vara öppen)`;if(!await record(k))return;}
+  try{for(let n=start;n<all.length;n++){const k=all[n];if(have.includes(k))continue;localStorage.setItem('bb-chant-resume',String(n));msg.textContent=`Spelar in ${n+1} av ${all.length}: "${L.chantText(k)}"… (låt sidan vara öppen)`;if(!await record(k))return;have.push(k);}
    localStorage.removeItem('bb-chant-resume');msg.textContent='✅ Alla ramsor är inspelade.';}finally{make.disabled=false;}};
  play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(k)listen(k);};
  refresh();return card;
@@ -784,7 +769,7 @@ function sceneToggles(){
  if(!isAdmin()){card.style.display='none';return card;}
  SCENE_SWITCHES.forEach(([k,label])=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state.aiScenesOff?.[k];l.append(' '+label);
   c.onchange=()=>{state.aiScenesOff={...(state.aiScenesOff||{}),[k]:!c.checked};save();};});
- const p=el('p','muted',card);p.textContent='Bocka ur en scen för att stänga av den. Testknapparna längre ner fungerar ändå.';
+ const p=el('p','muted',card);p.textContent='Bocka ur en scen för att stänga av den.';
  return card;
 }
 function commentaryToggles(){
