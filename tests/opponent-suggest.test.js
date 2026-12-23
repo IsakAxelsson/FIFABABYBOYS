@@ -1,0 +1,36 @@
+// Kontrollerar namnförslagen för motståndarlag.
+const test=require('node:test');const assert=require('node:assert');
+const fs=require('fs');const vm=require('vm');const path=require('path');
+const ctx={window:{}};vm.createContext(ctx);
+for(const f of ['opponent-teams.js','opponent-suggest.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f),'utf8'),ctx);
+const O=ctx.window.BB_OPPONENTS,T=ctx.window.BB_TEAMS;
+const ev=(...m)=>[{tournaments:[{matches:m.map(([opponent,date])=>({opponent,date}))}]}];
+const list=(text,e=[])=>[...O.suggest(e,text)];
+const OLD='2026-12-18T21:00:00.000Z',NEW='2026-12-26T20:00:00.000Z',NEWER='2027-01-02T20:00:00.000Z';
+test('listan har inga dubbletter',()=>assert.strictEqual(O.teams([]).length,T.length));
+test('"juv" ger Juventus och "man" ger Manchester-lagen',()=>{assert.deepStrictEqual(list('juv'),['Juventus']);assert.deepStrictEqual(list('man'),['Manchester City','Manchester United','Le Mans']);});
+test('stor eller liten bokstav spelar ingen roll',()=>{for(const q of ['MAN','Man'])assert.deepStrictEqual(list(q),list('man'));});
+test('senare ord, flera ord och smeknamn fungerar',()=>{assert.ok(list('unit').includes('Manchester United'));assert.deepStrictEqual(list('man c'),['Manchester City']);assert.deepStrictEqual(list('paris sa'),['PSG']);assert.deepStrictEqual(list('boru'),['Dortmund','Mönchengladbach']);});
+test('specialtecken behövs inte',()=>{assert.deepStrictEqual(list('bodo'),['Bodø/Glimt']);assert.deepStrictEqual(list('wisla k'),['Wisła Kraków']);assert.deepStrictEqual(list('kasim'),['Kasımpaşa']);assert.deepStrictEqual(list('besik'),['Beşiktaş']);});
+test('namn från gamla matcher föreslås inte',()=>assert.deepStrictEqual(list('fet',ev(['Fetenord',OLD])),[]));
+test('nytt handskrivet lag föreslås nästa gång med första stavningen',()=>{const e=ev(['wrexham',NEWER],['Wrexham',NEW]);assert.deepStrictEqual(list('wre',e),['Wrexham']);assert.strictEqual(O.spelling(e,'WREXHAM'),'Wrexham');});
+test('listans stavning sparas, okända namn behålls',()=>{assert.strictEqual(O.spelling([],' psg '),'PSG');assert.strictEqual(O.spelling([],'bayern munchen'),'Bayern München');assert.strictEqual(O.spelling([],'  AC  Test '),'AC Test');assert.strictEqual(O.spelling([],''),'');});
+test('inget förslag för tomt, okänt eller färdigskrivet namn',()=>{for(const q of [' ','xyz','Juventus'])assert.deepStrictEqual(list(q),[]);});
+test('klarar tom statistik',()=>{assert.deepStrictEqual(list('juv',undefined),['Juventus']);assert.deepStrictEqual(list('juv',[{}]),['Juventus']);});
+test('högst sex förslag åt gången',()=>{for(const q of 'abcdefghijklmnopqrstuvwxyzåäö')assert.ok(list(q).length<=6);assert.strictEqual(list('s').length,6);});
+const m=(phase,opponent,finished=true)=>({phase,opponent,finished});
+const back=(type,phase,...matches)=>O.returnOpponent([],{type,matches},phase);
+test('dubbelmöte: förra laget föreslås i Champions League',()=>{
+ assert.strictEqual(back('Champions League','Kvartsfinal',m('Kvartsfinal','manchester united')),'Manchester United');
+ assert.deepStrictEqual([...O.suggest([],'','Roma')],['Roma']);
+ assert.strictEqual(O.suggest([],'r','Roma')[0],'Roma');
+});
+test('inget returmöte i VM, gruppspel, final, ny fas eller efter två matcher',()=>{
+ assert.strictEqual(back('VM','Kvartsfinal',m('Kvartsfinal','Brasilien')),'');
+ assert.strictEqual(back('Champions League','Gruppspel',m('Gruppspel','Roma')),'');
+ assert.strictEqual(back('Champions League','Final',m('Final','Roma')),'');
+ assert.strictEqual(back('Champions League','Semifinal',m('Kvartsfinal','Roma')),'');
+ assert.strictEqual(back('Champions League','Kvartsfinal',m('Kvartsfinal','PSG'),m('Kvartsfinal','psg')),'');
+ assert.strictEqual(back('Champions League','Kvartsfinal'),'');
+});
+test('smeknamn hamnar efter lag som själva börjar på bokstaven',()=>assert.ok(!list('s').includes('Tottenham')&&list('spurs').includes('Tottenham')));
