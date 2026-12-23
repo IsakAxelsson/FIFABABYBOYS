@@ -8,6 +8,7 @@ const BASE=process.env.SUPABASE_URL||'https://xcdbglfngfcmjsgkwntd.supabase.co';
 const PUB='sb_publishable_IOazYDDTUjSxnp08fsJ4EQ_INUvrf2r';
 const EL='https://api.elevenlabs.io';
 const BUCKET='babyboys-voices';
+const {LINES:NEWS_INTROS}=require('../news-intro-lines.js');
 const send=(res,status,data)=>res.status(status).setHeader('Cache-Control','no-store').json(data);
 function secret(){const k=String(process.env.SUPABASE_SECRET_KEY||'').trim();if(!k)throw Error('SUPABASE_SECRET_KEY saknas');return k;}
 async function db(path,opts={}){
@@ -249,6 +250,22 @@ module.exports=async(req,res)=>{
    const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/ai-ramsor/'+key+'.mp3',{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true','cache-control':'max-age=300'},body:mp3});
    if(!up.ok)throw Error('Storage '+up.status);
    return send(res,200,{ok:true,url:BASE+'/storage/v1/object/public/'+BUCKET+'/ai-ramsor/'+key+'.mp3'});
+  }
+
+  // Röster före Breaking News: fasta texter ur news-intro-lines.js, sparas i ai-nyheter/ och återanvänds.
+  // En redan inspelad replik spelas aldrig in igen, så varje replik kostar bara en gång.
+  if(action==='news_intro_status'||action==='news_intro_make'){
+   const list=await db('/storage/v1/object/list/'+BUCKET,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix:'ai-nyheter/',limit:200})});
+   const have=(list||[]).map(o=>String(o.name||'').replace(/\.mp3$/,'')).filter(Boolean);
+   if(action==='news_intro_status')return send(res,200,{have});
+   const line=NEWS_INTROS.find(l=>l.key===body.key);
+   if(!line)return send(res,400,{error:'Okänd replik'});
+   if(have.includes(line.key))return send(res,200,{ok:true,existed:true});
+   if(!vid(voices[line.who]))return send(res,200,{error:true,reason:'no_voices',detail:'Rösten för '+VOICES[line.who][0]+' saknas'});
+   const mp3=await el('/v1/text-to-speech/'+encodeURIComponent(vid(voices[line.who]))+'?output_format=mp3_44100_128',{text:line.text,model_id:model,...(model==='eleven_flash_v2_5'?{language_code:'sv'}:{})},true);
+   const up=await fetch(BASE+'/storage/v1/object/'+BUCKET+'/ai-nyheter/'+line.key+'.mp3',{method:'POST',headers:{apikey:secret(),Authorization:'Bearer '+secret(),'Content-Type':'audio/mpeg','x-upsert':'true','cache-control':'max-age=86400'},body:mp3});
+   if(!up.ok)throw Error('Storage '+up.status);
+   return send(res,200,{ok:true});
   }
 
   // Uppläsning: lines=[{who:'holmgren'|'glenn',text}]. Ljudet ligger i Storage i högst 2 timmar.

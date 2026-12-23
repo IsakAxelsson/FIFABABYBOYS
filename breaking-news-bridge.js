@@ -31,8 +31,37 @@
  const seenNewsIds=new Set();
  // Låt målfirandet och domaren visas klart innan tidningen kommer.
  const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee,.ai-scene');
- let waitTimer=null;
- const showNext=()=>{if(queuedNews.length&&busyScene()){clearTimeout(waitTimer);waitTimer=setTimeout(showNext,300);return;}if(!document.querySelector('.bb-news-overlay')&&queuedNews.length)show(queuedNews.shift());};
+ // Röst före tidningen (Marlin 2026-12-23): en sparad inspelning av Niklas eller Glenn, sedan nyheten.
+ // Saknas ljudet, är megafonen av eller blockerar webbläsaren ljud visas tidningen direkt som vanligt.
+ const LAST_INTRO='bb-news-intro-last';
+ let waitTimer=null,introPlaying=false,voiceWaitSince=0;
+ function playIntro(news){
+  const intro=window.BB_NEWS_INTRO;
+  if(!intro||!news.id||window.bbVoicesMuted?.()!==false)return Promise.resolve();
+  let last=null;try{last=localStorage.getItem(LAST_INTRO)}catch{}
+  const line=intro.pick(news.id,last);
+  try{localStorage.setItem(LAST_INTRO,line.key)}catch{}
+  return new Promise(resolve=>{
+   const au=new Audio(intro.url(line.key));
+   const finish=()=>{clearTimeout(startTimer);clearTimeout(maxTimer);window.removeEventListener('bb-mute-change',onMute);window.bbStopNewsIntro=null;au.onended=au.onerror=au.onplaying=null;au.pause();resolve();};
+   const onMute=()=>{if(window.bbVoicesMuted())finish();};
+   const startTimer=setTimeout(finish,4000),maxTimer=setTimeout(finish,20000);
+   au.onplaying=()=>clearTimeout(startTimer);au.onended=au.onerror=finish;
+   window.addEventListener('bb-mute-change',onMute);window.bbStopNewsIntro=finish;
+   window.bbVoiceDesk?.duckChant();
+   au.play().catch(e=>{if(e?.name==='NotAllowedError')window.bbVoiceDesk?.askForSound();finish();});
+  });
+ }
+ // Vänta in en pågående målkommentar, men aldrig mer än 20 sekunder.
+ const voiceBusy=()=>{if(!window.bbVoiceDesk?.busy()){voiceWaitSince=0;return false;}voiceWaitSince=voiceWaitSince||Date.now();return Date.now()-voiceWaitSince<20000;};
+ const showNext=()=>{
+  if(introPlaying||!queuedNews.length||document.querySelector('.bb-news-overlay'))return;
+  const next=queuedNews[0];
+  if(busyScene()||(!next.introDone&&voiceBusy())){clearTimeout(waitTimer);waitTimer=setTimeout(showNext,300);return;}
+  if(next.introDone){show(queuedNews.shift());return;}
+  introPlaying=true;
+  playIntro(next).finally(()=>{introPlaying=false;voiceWaitSince=0;next.introDone=true;showNext();});
+ };
  const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);queuedNews.push(news);showNext();}};
  const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  function show(news){

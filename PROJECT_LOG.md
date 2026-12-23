@@ -113,3 +113,8 @@ Intervjun: spelarnas byster flyttade nedåt så att kroppen går ut i bildkanten
 ## 2026-12-20 – Steg 3: röster (ElevenLabs)
 - `api/ai-voice.js` (admin): `design` skapar påhittade röster via Voice Design (id sparas i privata `babyboys_ai_profiles` key `voices`), `tts` läser upp en scen till mp3 i Storage-bucketen `babyboys-voices` (publik läsning, rensas efter 2 h, arkiveras aldrig).
 - Klienten spelar upp rösten och låter bubblan ligga kvar tills repliken är slut. Megafonen stänger av. Knappen "Skapa rösterna" under Inställningar.
+
+## 2026-12-23 – Röster före Breaking News
+- Innan tidningen visas säger Niklas eller Glenn en av tio repliker (`news-intro-lines.js`). Nyhetens id avgör vilken, så att alla skärmar säger samma, och aldrig samma två gånger i rad.
+- Admin spelar in dem en gång under Inställningar (`news_intro_make` i `api/ai-voice.js`). Filerna ligger kvar i `babyboys-voices/ai-nyheter/`; servern vägrar spela in en replik som redan finns. Byt replik genom att ge den en ny key.
+- Megafonen av, ljud som saknas eller blockeras: tidningen visas direkt som förut. Pågående målkommentar får prata klart först (högst 20 s).
