@@ -4,6 +4,10 @@
 /* ---------- Gemensamt ---------- */
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #ffdb42!important;outline-offset:2px}
 .btn{border-radius:8px;min-height:44px;transition:filter .15s,transform .1s}
+/* Ny match: namnförslag under motståndarfältet */
+.opponent-suggest{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opponent-suggest:empty{display:none}
+.opponent-suggest button{min-height:44px;padding:8px 14px;border:2px solid #3f98ee;border-radius:10px;background:#0a2348;color:#fff;font-weight:700;touch-action:manipulation}
 .btn:hover:not(:disabled),.arcade-nav button:hover,.scene .game-action:hover:not(:disabled){filter:brightness(1.15)}
 .btn:active:not(:disabled),.pcard .action-v9:active:not(:disabled),.scene .game-action:active:not(:disabled){transform:translateY(2px)}
 .arcade-nav button{border-radius:8px;transition:filter .15s}
