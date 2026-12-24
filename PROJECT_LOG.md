@@ -118,3 +118,12 @@ Intervjun: spelarnas byster flyttade nedåt så att kroppen går ut i bildkanten
 - Innan tidningen visas säger Niklas eller Glenn en av tio repliker (`news-intro-lines.js`). Nyhetens id avgör vilken, så att alla skärmar säger samma, och aldrig samma två gånger i rad.
 - Admin spelar in dem en gång under Inställningar (`news_intro_make` i `api/ai-voice.js`). Filerna ligger kvar i `babyboys-voices/ai-nyheter/`; servern vägrar spela in en replik som redan finns. Byt replik genom att ge den en ny key.
 - Megafonen av, ljud som saknas eller blockeras: tidningen visas direkt som förut. Pågående målkommentar får prata klart först (högst 20 s).
+
+## 2026-12-24 – Storbild, ny mobilvy och Nintendotext
+Nya filer: `arena.js`, `arena.css`, `typsnitt/` (Press Start 2P, SIL OFL), `tests/arena.test.js`.
+- Storbild på datorn under match (minst 1000 px bred): tidigare möten med vilket lag vi var, stora siffror, mållista, Avsluta match. "Visa knappar" tar fram den vanliga vyn för den matchen.
+- Ny mobilvy (`DEFAULT_LOOK` i arena.js). Gamla utseendet väljs under Mer eller Inställningar, per telefon (`bb-mobil-look`).
+- Ångra bygger på `match.acts` (knapptrycken i ordning, även rött kort). Ångrat mål behåller passningen i tio sekunder.
+- "Vem passar vem" i Statistik är dold tills admin slår på den (`state.showPasses`).
+- Återställa: ta bort raderna för arena.js och arena.css i index.html.
+Test: `node --test tests/*.test.js` (46 godkända) och en simulerad spelkväll med telefon, dator och besökare mot en låtsasdatabas.
