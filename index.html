@@ -814,7 +814,10 @@ function renderHistory(){let e=state.evenings;let cards=e.map(ev=>{let s=[[0,0,0
 let s=state.histOverrides?.[hi]?.s||original,reds=state.histOverrides?.[hi]?.reds||originalReds;
 return `<article class="history-card"><h3>${date} · ${type}</h3>${statTable(s,reds)}${state.admin?`<button class="btn" onclick="editOldHistory(${hi})">✏️ Korrigera statistik</button>`:''}</article>`;
 }).join('');$('sideBody').innerHTML=`<h2>Nya spelkvällar</h2><div class="history-grid">${cards||'<p>Inga nya spelkvällar ännu.</p>'}</div><h2>Historiska spelkvällar 2025–2026</h2><p class="muted">Historiska kvällar som innehöll flera turneringar har bara samlad kvällsstatistik. Dubbletten 13 april 2025 räknas en gång.</p><div class="history-grid">${old}</div>`}
-function renderStats(){let p=state.statsPeriod||'2026';let opts=[['2026','2026'],['2025','2025'],['all','Alla år – All Time'],['current','Aktuell spelkväll']];let sums=[[0,0,0],[0,0,0],[0,0,0]];if(p!=='current'){for(let [hi,h] of HIST.entries()){if(p!=='all'&&!h[0].startsWith(p))continue;let o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{sums[i][0]+=v[0];sums[i][1]+=v[1];sums[i][2]+=(o?.reds||h[3]||[])[i]||0})}for(let e of state.evenings){if(p!=='all'&&!e.date.startsWith(p))continue;for(let t of e.tournaments)for(let m of t.matches)m.s.forEach((v,i)=>v.forEach((n,j)=>sums[i][j]+=n))}}else sums=totals();$('sideBody').innerHTML=`<div class="history-card"><h2>Välj statistikperiod</h2><select id="yearStats" onchange="state.statsPeriod=this.value;save();renderStats()" style="padding:12px;background:#102d5e;color:white;border:2px solid #4ba7ff;border-radius:5px">${opts.map(([v,l])=>`<option value="${v}" ${p===v?'selected':''}>${l}</option>`).join('')}</select><h2>${p==='all'?'Genom tiderna':p==='current'?'Aktuell spelkväll':p}</h2>${statTable(sums,sums.map(x=>x[2]))}</div><p class="muted">Poäng = mål + assist. Röda kort ingår inte i poängsumman.</p>`}
+// Ett år som ingen gala har visats för är hemligt (Marlin 2026-12-24), så att Ballon d'Baby blir spännande.
+const secretYear=y=>/^\d{4}$/.test(y)&&!!window.bbGalaRevealed&&!window.bbGalaRevealed(Number(y));
+let pickedPeriod=null; // valt i den här fliken; annars visas aldrig ett hemligt år först
+function renderStats(){const years=[...new Set([...HIST.map(h=>h[0]),...state.evenings.map(e=>e.date)].map(d=>String(d).slice(0,4)))].sort().reverse();let p=pickedPeriod||state.statsPeriod||years[0];if(!pickedPeriod&&secretYear(p))p='all';let opts=[...years.map(y=>[y,secretYear(y)?y+' (hemligt till galan)':y]),['all','Alla år – All Time'],['current','Aktuell spelkväll']];let sums=[[0,0,0],[0,0,0],[0,0,0]];if(p!=='current'){for(let [hi,h] of HIST.entries()){if(p!=='all'&&!h[0].startsWith(p))continue;let o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{sums[i][0]+=v[0];sums[i][1]+=v[1];sums[i][2]+=(o?.reds||h[3]||[])[i]||0})}for(let e of state.evenings){if(p!=='all'&&!e.date.startsWith(p))continue;for(let t of e.tournaments)for(let m of t.matches)m.s.forEach((v,i)=>v.forEach((n,j)=>sums[i][j]+=n))}}else sums=totals();$('sideBody').innerHTML=`<div class="history-card"><h2>Välj statistikperiod</h2><select id="yearStats" onchange="pickedPeriod=state.statsPeriod=this.value;save();renderStats()" style="padding:12px;background:#102d5e;color:white;border:2px solid #4ba7ff;border-radius:5px">${opts.map(([v,l])=>`<option value="${v}" ${p===v?'selected':''}>${l}</option>`).join('')}</select><h2>${p==='all'?'Genom tiderna':p==='current'?'Aktuell spelkväll':p}</h2>${secretYear(p)?`<p>🤫 Årets siffror är hemliga tills Ballon d'Baby-galan har visats, när första spelkvällen ${Number(p)+1} startar.</p>`:statTable(sums,sums.map(x=>x[2]))}</div><p class="muted">Poäng = mål + assist. Röda kort ingår inte i poängsumman.</p>`}
 // V8 awards: 50 deterministic variants per commentator (10 openings x 5 endings).
 const AWARD_H_OPEN=[
  'Vilken kväll! {winner} har samlat ihop {points} poäng, med {goals} mål och {assists} assist.',
@@ -1333,10 +1336,15 @@ function renderNewsroom(){
 <link rel="stylesheet" href="/ai-scenes.css">
 <link rel="stylesheet" href="/arena.css">
 <link rel="stylesheet" href="/pokaler.css">
+<link rel="stylesheet" href="/hem.css">
+<link rel="stylesheet" href="/lagalbum.css">
 <script src="/ai-lines.js"></script>
 <script src="/news-intro-lines.js"></script>
 <script src="/ai-scenes.js"></script>
 <script src="/arena.js"></script>
 <script src="/pokaler.js"></script>
+<script src="/hem.js"></script>
+<script src="/lagalbum-lag.js"></script>
+<script src="/lagalbum.js"></script>
 <script src="/breaking-news-bridge.js" defer></script>
 </body></html>

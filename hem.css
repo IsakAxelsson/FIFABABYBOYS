@@ -1,0 +1,83 @@
+/* Startsidan mellan spelkvällarna och VS-skärmen (Marlin 2026-12-24). Hör ihop med hem.js. */
+.bb-laddar .players-v9,.bb-laddar .action-row,.bb-laddar .below-v9{visibility:hidden}
+.bb-hem{display:none}
+.bb-vila .bb-hem{display:block;box-sizing:border-box;width:100%;max-width:1130px;margin:0 auto 18px;color:#fff}
+.bb-vila .scene .players-v9,.bb-vila .scene .action-row,.bb-vila .scene .below-v9,.bb-vila .scene .bb-meet{display:none!important}
+
+.bb-hem-hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px 34px;padding:20px 26px;border:3px solid #ffdb42;border-radius:18px;background:linear-gradient(180deg,#0b1c46,#050d24);box-shadow:0 0 14px #ffb70066}
+.bb-hem-when{display:flex;align-items:center;gap:16px}
+.bb-hem-when b{font-size:58px;line-height:1;color:#ffdb42}
+.bb-hem-when .bb-hem-word{font-size:36px}
+.bb-hem-when span{max-width:7.5em;font-size:20px;font-weight:800;line-height:1.2}
+.bb-hem-hero>div:nth-child(2){flex:1;min-width:200px}
+.bb-hem-hero strong,.bb-hem-hero strong+span{display:block;font-size:18px;line-height:1.45}
+.bb-hem-hero strong+span{color:#bcd6ff;font-weight:700}
+.bb-hem-start{min-height:60px;padding:0 24px;border:2px solid #7df0b4;border-radius:14px;background:linear-gradient(#17a866,#0a6a40);color:#fff;font-size:17px;cursor:pointer;touch-action:manipulation}
+
+.bb-hem-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+.bb-hem-card{--c:#2f93fa;display:flex;flex-direction:column;min-width:0;padding:0;overflow:hidden;border:3px solid var(--c);border-radius:18px;background:linear-gradient(180deg,#0b1c46,#050d24);color:#fff;font:inherit;text-align:center;cursor:pointer;touch-action:manipulation}
+.bb-hem-card.p1{--c:#f9c532}.bb-hem-card.p2{--c:#f04458}.bb-hem-card.gold{--c:#ffdb42}.bb-hem-card.red{--c:#e5352f}
+.bb-hem-card:hover,.bb-hem-card:focus-visible{box-shadow:0 0 18px var(--c)}
+.bb-hem-title{padding:9px;background:var(--c);color:#04122e;font-size:17px;font-weight:900}
+.bb-hem-card.red .bb-hem-title{background:#b91412;color:#fff}
+.bb-hem-pic{display:flex;justify-content:center;align-items:center;height:240px;overflow:hidden}
+.bb-hem-pic img{min-width:0;height:100%;width:100%;object-fit:cover;object-position:50% 14%}
+.bb-hem-pic.cup{background:radial-gradient(circle,#ffdf8a4d,#0000 65%)}
+.bb-hem-pic.cup img{width:auto;height:200px;object-fit:contain}
+.bb-hem-pic.news{background:repeating-linear-gradient(0deg,#0000 0 9px,#b89b6f55 9px 11px),#ecd6af}
+.bb-hem-pic.news .bb-px{padding:14px;background:#b91412;color:#fff;font-size:24px;line-height:1.4;transform:rotate(-4deg);box-shadow:5px 5px 0 #0006}
+.bb-hem-text{display:flex;flex:1;flex-direction:column;justify-content:center;gap:6px;padding:14px 12px 16px;min-width:0}
+.bb-hem-text b{font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+.bb-hem-text .bb-hem-head{font-size:19px;font-weight:900}
+.bb-hem-text em{font-style:normal;font-size:18px;font-weight:800;color:#ffdb42}
+.bb-hem-text small{font-size:15px;font-weight:700;color:#bcd6ff}
+
+@media(max-width:700px){
+ .bb-vila .bb-hem{margin-bottom:0}
+ .bb-hem-hero{gap:10px 16px;padding:14px}
+ .bb-hem-when b{font-size:44px}.bb-hem-when .bb-hem-word{font-size:26px}
+ .bb-hem-when span{font-size:16px}
+ .bb-hem-hero>div:nth-child(2){min-width:130px}
+ .bb-hem-hero strong,.bb-hem-hero strong+span{font-size:15px}
+ .bb-hem-start{width:100%;min-height:54px}
+ .bb-hem-cards{grid-template-columns:1fr;gap:9px;margin-top:9px}
+ /* En låg rad per kort: bilden till vänster, texten till höger */
+ .bb-hem-card{display:grid;grid-template-columns:112px minmax(0,1fr);text-align:left}
+ .bb-hem-title{grid-column:1/-1;padding:5px 12px;font-size:14px}
+ .bb-hem-pic.news .bb-px{padding:7px 4px;font-size:12px}
+ .bb-hem-pic{height:104px}.bb-hem-pic.cup img{height:90px}
+ .bb-hem-text{gap:3px;padding:8px 12px}
+ .bb-hem-text b{font-size:16px}.bb-hem-text .bb-hem-head{font-size:16px;line-height:1.2}
+ .bb-hem-text em{font-size:15px}.bb-hem-text small{font-size:13px}
+}
+
+/* ---------- VS-skärmen: under rutor (100), scener och Breaking News ---------- */
+.bb-vs{--u:min(1vh,.5625vw);position:fixed;inset:var(--top) 0 0;z-index:97;overflow:hidden;background:#050d24;color:#fff;cursor:pointer}
+.bb-vs-side{position:absolute;inset:0;background-size:100% 100%}
+.bb-vs-side.us{clip-path:polygon(0 0,57% 0,43% 100%,0 100%);background:repeating-linear-gradient(100deg,#ffffff12 0 3vw,#0000 0 6vw),linear-gradient(160deg,#0b3f9c,#1f7be8 55%,#0b2c6e)}
+.bb-vs-side.them{clip-path:polygon(57.6% 0,100% 0,100% 100%,43.6% 100%);background:repeating-linear-gradient(100deg,#ffffff0e 0 3vw,#0000 0 6vw),linear-gradient(200deg,#6d0f22,#c7284a 55%,#4a0b1a)}
+.bb-vs-crew{position:absolute;bottom:calc(var(--u)*23);display:flex;align-items:flex-end;justify-content:center}
+.us .bb-vs-crew{left:0;width:46%}.them .bb-vs-crew{right:0;width:47%}
+.us .bb-vs-crew img{width:45%;margin:0 -6% -3.4%}
+.us .bb-vs-crew img:nth-child(2){z-index:1}
+.them .bb-vs-crew img{width:80%;image-rendering:pixelated}
+.bb-vs-name{position:absolute;bottom:0;box-sizing:border-box;width:50%;height:calc(var(--u)*23);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.6);background:#04102bf2;border-top:calc(var(--u)*.7) solid #ffdb42;text-align:center}
+.us .bb-vs-name{left:0;width:57%;padding:0 14% 0 2%}.them .bb-vs-name{right:0;width:57%;padding:0 2% 0 14%}
+.bb-vs-name b{font-size:min(calc(var(--u)*7),calc(38vw/var(--n)));line-height:1.25;text-shadow:calc(var(--u)*.5) calc(var(--u)*.5) #000}
+.bb-vs-name .bb-star img{height:calc(var(--u)*4)}.bb-vs-name .bb-star b{font-size:calc(var(--u)*3.4);text-shadow:none}
+.bb-vs-mark{position:absolute;left:50.5%;top:34%;transform:translate(-50%,-50%);font-size:calc(var(--u)*19);line-height:1;color:#ffdb42;text-shadow:calc(var(--u)*1) calc(var(--u)*1) #b3261e,calc(var(--u)*1.7) calc(var(--u)*1.7) #000}
+.bb-vs-head{position:absolute;top:calc(var(--u)*4);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:calc(var(--u)*2);padding:calc(var(--u)*1.4) calc(var(--u)*3.4);border:calc(var(--u)*.5) solid #111;background:#ffdb42;color:#111;box-shadow:calc(var(--u)*.8) calc(var(--u)*.8) #0008;white-space:nowrap}
+.bb-vs-head img{grid-row:1/3;height:calc(var(--u)*10)}
+.bb-vs-head span{font-size:calc(var(--u)*4.4);line-height:1.2}
+.bb-vs-head small{font-size:calc(var(--u)*2.6);font-weight:800}
+.bb-vs.final .bb-vs-head{box-shadow:0 0 calc(var(--u)*6) #ffdb42,calc(var(--u)*.8) calc(var(--u)*.8) #0008}
+@media(prefers-reduced-motion:no-preference){
+ .bb-vs-side.us{animation:bbVsUs .45s cubic-bezier(.2,.9,.3,1) both}
+ .bb-vs-side.them{animation:bbVsThem .45s cubic-bezier(.2,.9,.3,1) both}
+ .bb-vs-mark{animation:bbVsMark .35s .5s cubic-bezier(.2,.9,.3,1.3) both}
+ .bb-vs-head{animation:bbVsHead .3s .85s ease-out both}
+}
+@keyframes bbVsUs{from{translate:-60% 0}}
+@keyframes bbVsThem{from{translate:60% 0}}
+@keyframes bbVsMark{from{opacity:0;scale:4}}
+@keyframes bbVsHead{from{translate:0 -300%}}
