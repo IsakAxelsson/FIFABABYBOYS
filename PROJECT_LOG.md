@@ -126,4 +126,4 @@ Nya filer: `arena.js`, `arena.css`, `typsnitt/` (Press Start 2P, SIL OFL), `test
 - Ångra bygger på `match.acts` (knapptrycken i ordning, även rött kort). Ångrat mål behåller passningen i tio sekunder.
 - "Vem passar vem" i Statistik är dold tills admin slår på den (`state.showPasses`).
 - Återställa: ta bort raderna för arena.js och arena.css i index.html.
-Test: `node --test tests/*.test.js` (46 godkända) och en simulerad spelkväll med telefon, dator och besökare mot en låtsasdatabas.
+Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll med telefon, dator och besökare mot en låtsasdatabas.

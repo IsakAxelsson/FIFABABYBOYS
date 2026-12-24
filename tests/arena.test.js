@@ -8,6 +8,10 @@ const evening=(date,team,matches)=>({id:date,date,tournaments:[{type:'Champions 
 test('gamla felstavningar hamnar på rätt lag',()=>{
  for(const [from,to] of [['Man City','Manchester City'],['Sporting l','Sporting Lissabon'],['Fetenord','Feyenoord'],['Shaktar Donetsk ','Shakhtar Donetsk'],['Barcelona (andra halvlek)','Barcelona'],['bayern munchen','Bayern München'],['',''],[undefined,'']])assert.equal(teamName(from),to);
 });
+test('förkortning tolkas bara när den passar ett enda lag',()=>{
+ assert.equal(teamName('Bayern'),'Bayern München');assert.equal(teamName('Man U'),'Manchester United');
+ assert.equal(teamName('Real'),'Real');assert.equal(teamName('Korpen FC'),'Korpen FC');
+});
 test('möten: senaste först, med vårt lag, utan pågående match och 2+2 halvlekar som en match',()=>{
  const E=[evening('2026-12-18','Celtic',[{...match('9','manchester united',1,4),date:'2026-12-18T20:00:00Z'},match('8','Roma',2,2)]),
   evening('2026-11-07','Sassulo',[match('1','Barcelona',2,0),match('2','Barcelona (andra halvlek)',1,0),match('3','Manchester United',2,3),{...match('4','Manchester United',0,null),finished:false}])];

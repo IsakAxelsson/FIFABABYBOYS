@@ -12,7 +12,10 @@
 
  function teamName(name){
   const text=String(name??'').replace(SECOND_HALF,'').replace(/\s+/g,' ').trim();
-  return OLD_NAMES[text.toLowerCase()]||root.BB_OPPONENTS.spelling([],text);
+  const known=OLD_NAMES[text.toLowerCase()]||root.BB_OPPONENTS.spelling([],text);
+  if(!text||(root.BB_TEAMS||[]).includes(known))return known;
+  const hits=root.BB_OPPONENTS.suggest([],text); // förkortning som bara passar ett lag, t.ex. "Bayern"
+  return hits.length===1?hits[0]:known;
  }
  // Alla avslutade matcher mot laget, senaste först. En match som sparades i två halvlekar räknas som en.
  function meetings(evenings,opponent,skipId){
