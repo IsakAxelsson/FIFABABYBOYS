@@ -368,7 +368,12 @@ const HIST=[
 ];
 const KEY='fifa-babyboys-v8-test';
 const SB_URL='https://xcdbglfngfcmjsgkwntd.supabase.co', SB_KEY='sb_publishable_IOazYDDTUjSxnp08fsJ4EQ_INUvrf2r';
-const API=SB_URL+'/rest/v1/babyboys_state?id=eq.1';
+// Testläge (Marlin 2026-12-24): samma sida, men allt läses från och sparas i en egen testrad (sql/test-state.sql),
+// så att mobilen och datorn följs åt. Läget bestäms en gång när sidan laddas; start och avslut laddar om sidan.
+const TEST_KEY='bb-test-mode';
+const TEST=(()=>{try{return sessionStorage.getItem(TEST_KEY)==='1'}catch{return false}})();
+const REAL_API=SB_URL+'/rest/v1/babyboys_state?id=eq.1',TEST_API=SB_URL+'/rest/v1/babyboys_test_state?id=eq.1';
+const API=TEST?TEST_API:REAL_API;
 const AUTH=SB_URL+'/auth/v1';
 const EMPTY=()=>({evenings:[],activeEvening:null,activeTournament:null,activeMatch:null,live:true,admin:false,hidden:false,histOverrides:{},historyImported:false,derbyMatches:[]});
 let state=EMPTY(), session=null, syncing=false, writeQueue=Promise.resolve(), cloudReady=false;
@@ -379,45 +384,64 @@ async function refreshSession(){
  if(!session?.refresh_token)return false;
  try{const r=await fetch(AUTH+'/token?grant_type=refresh_token',{method:'POST',headers:authHeaders(),body:JSON.stringify({refresh_token:session.refresh_token})});if(!r.ok)throw Error('Utgången inloggning');session=await r.json();sessionStorage.setItem('babyboys-v8-test-session',JSON.stringify(session));return true}catch{session=null;sessionStorage.removeItem('babyboys-v8-test-session');state.admin=false;return false}
 }
-async function fetchCloud(){
- const r=await fetch(API+'&select=data',{headers:authHeaders(sessionToken()),cache:'no-store'});
+// Läser databasen. En utgången inloggning förnyas en gång.
+async function readRow(url,select){
+ const get=()=>fetch(url+'&select='+select,{headers:authHeaders(sessionToken()),cache:'no-store'});
+ let r=await get();
+ if(r.status===401&&sessionToken()){await refreshSession();r=await get();}
  if(!r.ok)throw Error('Databasfel '+r.status+': '+(await r.text()).slice(0,160));
- const a=await r.json();return a[0]?.data||EMPTY();
+ return (await r.json())[0];
 }
-// Testläge (Marlin 2026-12-21): spela en testmatch utan att något sparas i Supabase.
-// Gäller bara den här fliken; "Avsluta testläge" laddar om riktig statistik.
-const TEST_KEY='bb-test-mode';
-function testMode(){try{return sessionStorage.getItem(TEST_KEY)==='1'}catch{return false}}
+async function fetchCloud(){return (await readRow(API,'data'))?.data||EMPTY();}
+function testMode(){return TEST;}
 window.bbTestMode=testMode;
 function testBanner(){
- let b=$('bbTestBanner');
- if(!testMode()){b?.remove();return;}
- if(!b){b=document.createElement('div');b.id='bbTestBanner';b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#ffdb42;color:#111;font:bold 14px/1.3 system-ui,sans-serif;text-align:center;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,.4)';
-  b.innerHTML='🧪 TESTLÄGE – inget sparas i statistiken <button style="margin-left:10px;font:inherit;padding:2px 10px;cursor:pointer" onclick="stopTestMode()">Avsluta testläge</button>';document.body.appendChild(b);}
+ if(!TEST||$('bbTestBanner'))return;
+ const b=document.createElement('div');b.id='bbTestBanner';
+ b.innerHTML='🧪 TESTLÄGE – räknas inte <button onclick="stopTestMode()">Avsluta testläge</button>';
+ document.body.append(b);document.body.classList.add('bb-test');
 }
-function testReset(){state.activeEvening=null;state.activeTournament=null;state.activeMatch=null;state.lastLiveEvent=null;state.pendingLiveAssist=null;}
-function startTestMode(){
- if(!state.admin)return notify('Logga in som admin först.');
+const TEST_HOURS=12; // ett glömt test återupptas inte nästa spelkväll
+async function startTestMode(){
+ if(!state.admin||!cloudReady)return notify('Logga in som admin först.');
  if(state.activeMatch)return notify('Avsluta den pågående matchen först.');
- sessionStorage.setItem(TEST_KEY,'1');testReset();testBanner();render();go('play');
- notify('🧪 Testläge på: starta en kväll och en match som vanligt. Inget sparas.');
+ try{
+  await writeQueue.catch(()=>{});
+  const row=await readRow(TEST_API,'data');
+  if(!row)throw Error('Testraden saknas');
+  if(!(Date.now()-row.data?.testRun<TEST_HOURS*3600000)){ // inget test pågår: börja med en kopia av den riktiga statistiken
+   const fresh={...state,admin:false,testRun:Date.now(),testRev:id(),activeEvening:null,activeTournament:null,activeMatch:null,lastLiveEvent:null,pendingLiveAssist:null};
+   await writeRow(TEST_API,fresh);
+  }
+ }catch(e){console.error(e);return notify('⚠️ Testläget kunde inte startas. Kontrollera anslutningen.');}
+ sessionStorage.setItem(TEST_KEY,'1');cloudReady=false;location.reload();
 }
-function stopTestMode(){sessionStorage.removeItem(TEST_KEY);location.reload();}
+function leaveTestMode(){cloudReady=false;sessionStorage.removeItem(TEST_KEY);location.reload();}
+// Avslutar testet på alla enheter: de andra märker att testraden är tom.
+async function stopTestMode(){
+ cloudReady=false;await writeQueue.catch(()=>{});
+ if(sessionToken())await writeRow(TEST_API,{}).catch(e=>console.error(e));
+ leaveTestMode();
+}
+async function writeRow(url,data){
+ const patch=()=>fetch(url,{method:'PATCH',headers:{...authHeaders(sessionToken()),'Prefer':'return=minimal'},body:JSON.stringify({data})});
+ let r=await patch();
+ if(r.status===401&&await refreshSession())r=await patch();
+ if(!r.ok)throw Error('Statistiken kunde inte sparas: '+r.status+' '+(await r.text()).slice(0,100));
+}
 function save(){
- if(testMode())return;
  if(!cloudReady||!state.admin||!sessionToken())return;
+ if(!!state.testRun!==TEST)return notify('⚠️ Testdata och riktig statistik får inte blandas. Inget sparades.');
+ if(TEST)state.testRev=id();
  const snapshot=JSON.parse(JSON.stringify({...state,admin:false}));
  pendingWrites++;
  writeQueue=writeQueue.catch(()=>{}).then(async()=>{
   if(!sessionToken())throw Error('Inte inloggad');
-  let r=await fetch(API,{method:'PATCH',headers:{...authHeaders(sessionToken()),'Prefer':'return=minimal'},body:JSON.stringify({data:snapshot})});
-  if(r.status===401 && await refreshSession())r=await fetch(API,{method:'PATCH',headers:{...authHeaders(sessionToken()),'Prefer':'return=minimal'},body:JSON.stringify({data:snapshot})});
-  if(!r.ok)throw Error('Statistiken kunde inte sparas: '+r.status+' '+(await r.text()).slice(0,100));
+  await writeRow(API,snapshot);
  }).catch(e=>{console.error(e);notify('⚠️ Sparning misslyckades! Kontrollera anslutningen.');}).finally(()=>{pendingWrites--;if(!pendingWrites)scheduleRealtimeReload();});
 }
 async function loadCloud(){
- if(testMode()&&cloudReady)return;
- try{const cloud=await fetchCloud();if(testMode()){Object.assign(cloud,{activeEvening:null,activeTournament:null,activeMatch:null,lastLiveEvent:null,pendingLiveAssist:null});setTimeout(testBanner,0);}const wasReady=cloudReady;const incomingEvent=cloud.lastLiveEvent;const unseen=wasReady&&incomingEvent?.id&&incomingEvent.id!==lastSeenLiveEventId;state={...EMPTY(),...cloud,admin:!!sessionToken()};cloudReady=true;if(incomingEvent?.id)lastSeenLiveEventId=incomingEvent.id;render();if(!wasReady&&(!incomingEvent||Date.now()-incomingEvent.at>=15000)&&state.live){$('quote').textContent=v8SeparateSpeakers(V8_WELCOMES[Math.floor(Math.random()*V8_WELCOMES.length)]);}if((unseen||!wasReady&&incomingEvent?.kind==='quote')&&Date.now()-incomingEvent.at<15000)showLiveEvent(incomingEvent);if(document.getElementById('side').classList.contains('open')){let v=document.getElementById('sideTitle')?.textContent||'';if(v.includes('Historik'))renderHistory();else if(v.includes('Statistik'))renderStats();}
+ try{const cloud=await fetchCloud();if(TEST){if(!cloud.testRun)return leaveTestMode();testBanner();}const wasReady=cloudReady;const incomingEvent=cloud.lastLiveEvent;const unseen=wasReady&&incomingEvent?.id&&incomingEvent.id!==lastSeenLiveEventId;state={...EMPTY(),...cloud,admin:!!sessionToken()};cloudReady=true;if(incomingEvent?.id)lastSeenLiveEventId=incomingEvent.id;render();if(!wasReady&&(!incomingEvent||Date.now()-incomingEvent.at>=15000)&&state.live){$('quote').textContent=v8SeparateSpeakers(V8_WELCOMES[Math.floor(Math.random()*V8_WELCOMES.length)]);}if((unseen||!wasReady&&incomingEvent?.kind==='quote')&&Date.now()-incomingEvent.at<15000)showLiveEvent(incomingEvent);if(document.getElementById('side').classList.contains('open')){let v=document.getElementById('sideTitle')?.textContent||'';if(v.includes('Historik'))renderHistory();else if(v.includes('Statistik'))renderStats();}
  }catch(e){console.error(e);cloudReady=false;state.admin=false;render();notify('⚠️ Kunde inte ansluta till databasen.');}
 }
 async function adminLogin(){
@@ -451,6 +475,7 @@ function scheduleRealtimeReload(){
  },180);
 }
 function startRealtime(){
+ if(TEST)return; // testraden hämtas med tät avläsning i startCloud
  if(!window.supabase?.createClient){console.warn('Realtime-bibliotek saknas; reservpollning aktiv.');return;}
  try{
   realtimeClient=window.supabase.createClient(SB_URL,SB_KEY,{
@@ -479,11 +504,11 @@ async function startCloud(){
   if(!cloudReady||realtimeConnected||pendingWrites||eventCheckBusy)return;
   eventCheckBusy=true;
   try{
-   const r=await fetch(SB_URL+'/rest/v1/babyboys_state?id=eq.1&select=event:data->lastLiveEvent->>id',{headers:authHeaders(sessionToken()),cache:'no-store'});
-   const latest=r.ok?(await r.json())[0]?.event:null;
-   if(latest&&latest!==lastSeenLiveEventId&&!pendingWrites)await loadCloud();
+   const row=await readRow(API,TEST?'event:data->>testRev':'event:data->lastLiveEvent->>id');
+   const latest=row?.event,known=TEST?state.testRev:lastSeenLiveEventId;
+   if((TEST||latest)&&latest!==known&&!pendingWrites)await loadCloud();
   }catch{}finally{eventCheckBusy=false}
- },2000);
+ },TEST?1000:2000);
 }
 const activeE=()=>state.evenings.find(x=>x.id===state.activeEvening),activeT=()=>activeE()?.tournaments.find(x=>x.id===state.activeTournament),activeM=()=>activeT()?.matches.find(x=>x.id===state.activeMatch);const id=()=>String(Date.now())+Math.random().toString(36).slice(2,6);
 function totals(scope='evening'){let arr=[[0,0,0],[0,0,0],[0,0,0]];let ev=activeE();if(!ev)return arr;for(const t of ev.tournaments){if(scope==='tournament'&&t.id!==state.activeTournament)continue;for(const m of t.matches){if(scope==='match'&&m.id!==state.activeMatch)continue;for(let i=0;i<3;i++)for(let j=0;j<3;j++)arr[i][j]+=m.s[i][j]||0;}}return arr}
@@ -920,7 +945,7 @@ function deleteDerby(id){
  state.derbyMatches=(state.derbyMatches||[]).filter(m=>m.id!==id);
  save();renderDerby();notify('Derbyresultatet togs bort.');
 }
-function renderSettings(){$('sideBody').innerHTML=`<div class="history-card"><h2>🎙️ Kommentator</h2><button class="btn" onclick="toggleHolm();go('settings')">${state.live?'Stäng av':'Slå på'} livekommentarer</button><p>Priser och sammanfattningar visas även när livekommentarerna är av.</p><h2>Statistik</h2><button class="btn" onclick="state.hidden=!state.hidden;save();render();go('settings')">${state.hidden?'Visa':'Dölj'} kvällens totalsiffror på matchvyn</button><p class="muted">Den pågående matchens mål, assist och poäng syns alltid.</p><h2>🧪 Testläge</h2><p class="muted">Spela en testmatch utan att den gamla statistiken påverkas. Inget sparas, inga riktiga nyheter förbrukas och andra skärmar ser inget. Testa på en enhet.</p><button class="btn" onclick="${testMode()?'stopTestMode()':'startTestMode()'}">${testMode()?'Avsluta testläge':'Starta testläge'}</button><h2>Data</h2><button class="btn green" onclick="exportData()">Exportera säkerhetskopia</button><label>Importera säkerhetskopia</label><input type="file" accept="application/json" onchange="importData(this)"><p class="muted">Statistiken synkroniseras till Supabase. Endast admin kan ändra.</p><h2>Rött kort</h2><p>För att undvika feltryck registreras röda kort via en separat 2-sekundersknapp.</p></div>`}
+function renderSettings(){$('sideBody').innerHTML=`<div class="history-card"><h2>🎙️ Kommentator</h2><button class="btn" onclick="toggleHolm();go('settings')">${state.live?'Stäng av':'Slå på'} livekommentarer</button><p>Priser och sammanfattningar visas även när livekommentarerna är av.</p><h2>Statistik</h2><button class="btn" onclick="state.hidden=!state.hidden;save();render();go('settings')">${state.hidden?'Visa':'Dölj'} kvällens totalsiffror på matchvyn</button><p class="muted">Den pågående matchens mål, assist och poäng syns alltid.</p><h2>🧪 Testläge</h2><p class="muted">Spela en testmatch utan att den riktiga statistiken påverkas. Slå på det på både mobilen och datorn, så följs de åt. Inga riktiga nyheter förbrukas, AI och röster kostar inget och andra besökare ser inget. När du avslutar försvinner testet på alla enheter.</p><button class="btn" onclick="${testMode()?'stopTestMode()':'startTestMode()'}">${testMode()?'Avsluta testläge':'Starta testläge'}</button><h2>Data</h2><button class="btn green" onclick="exportData()">Exportera säkerhetskopia</button><label>Importera säkerhetskopia</label><input type="file" accept="application/json" onchange="importData(this)"><p class="muted">Statistiken synkroniseras till Supabase. Endast admin kan ändra.</p><h2>Rött kort</h2><p>För att undvika feltryck registreras röda kort via en separat 2-sekundersknapp.</p></div>`}
 let redTimer=null,redEl=null,redStart=0,redInterval=null;function startRed(i,b,e){if(e)e.preventDefault();if(!state.admin||!activeM()||activeM().finished)return;stopRed();redEl=b;redStart=Date.now();let fill=b.querySelector('.red-fill');try{if(e)b.setPointerCapture(e.pointerId)}catch(_){}redInterval=setInterval(()=>{let v=Math.min(100,(Date.now()-redStart)/20);if(fill)fill.style.width=v+'%';if(v>=100){stopRed();activeM().s[i][2]++;(activeM().acts??=[]).push('r'+i);
  const now=Date.now();
  const ev={id:now+'-red-'+Math.random().toString(36).slice(2),at:now,kind:'red',player:i,quote:redCardQuote(i),matchId:activeM().id};

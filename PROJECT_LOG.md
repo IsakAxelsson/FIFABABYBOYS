@@ -127,3 +127,10 @@ Nya filer: `arena.js`, `arena.css`, `typsnitt/` (Press Start 2P, SIL OFL), `test
 - "Vem passar vem" i Statistik är dold tills admin slår på den (`state.showPasses`).
 - Återställa: ta bort raderna för arena.js och arena.css i index.html.
 Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll med telefon, dator och besökare mot en låtsasdatabas.
+
+## 2026-12-24 – Claude (efter Marlins test av nya mobilvyn)
+- Testläget sparas i en egen tabell, `babyboys_test_state` (sql/test-state.sql, måste köras innan sidan publiceras). Mobil och dator läser samma testmatch. Läget avgörs när sidan laddas, och `save()` vägrar blanda testdata och riktig statistik. AI, röster och nyheter anropas aldrig i testläge. "Avsluta testläge" gäller alla enheter; ett test äldre än 12 timmar börjar om.
+- Mobilen: hela matchen på en skärm. På låga skärmar ligger Ångra och Avsluta match bredvid varandra.
+- Ångra mål tar även bort assisten till målet.
+- Statistik: alla matcher (vinst/oavgjort/förlust) och Rekordboken, räknade i `BB_ARENA.games/records`. Två halvlekar som sparats var för sig räknas som en match.
+- Storbilden: admin har mål, assist och Ångra direkt i bilden.

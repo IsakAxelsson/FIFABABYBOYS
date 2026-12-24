@@ -6,6 +6,12 @@
 .scene .bottom-live h4{line-height:1.35}
 .small-total i{font-style:normal}
 
+/* Testläge */
+#bbTestBanner{position:fixed;inset:0 0 auto;z-index:99999;height:36px;display:flex;align-items:center;justify-content:center;gap:12px;background:#ffdb42;color:#111;font:800 13px/1 system-ui,sans-serif;white-space:nowrap}
+#bbTestBanner button{min-height:28px;padding:2px 12px;border:1px solid #111;border-radius:8px;background:#fff;color:#111;font:inherit}
+.bb-test{padding-top:36px!important}
+.bb-test.bb-tv .scene{height:calc(100vh - 36px);height:calc(100dvh - 36px)}
+
 [hidden].bb-meet,.bb-tools,.bb-goals,.bb-undo,.bb-tabs{display:none}
 .bb-back[hidden],.bb-tools [hidden]{display:none!important}
 .p0{--c:#2f93fa}.p1{--c:#f9c532}.p2{--c:#f04458}
@@ -25,7 +31,7 @@
 .bb-tv .scene{--u:min(1vh,.5625vw);box-sizing:border-box;height:100vh;height:100dvh;min-height:0;max-width:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:calc(var(--u)*11.5) auto minmax(0,1fr) auto auto;gap:calc(var(--u)*1.7);padding:calc(var(--u)*2) calc(var(--u)*4);background:linear-gradient(#030a2080,#030a20cc),url('/goteborg.webp') center/cover no-repeat!important}
 .bb-tv .scene>*{margin:0!important;max-width:none!important;width:auto}
 .bb-tv .scene .arcade-header{grid-area:1/1;padding:0;border:0;background:none;box-shadow:none}
-.bb-tv .arcade-nav,.bb-tv .below-v9,.bb-tv .scene .bb-undo,.bb-tv .holm-toggle,.bb-tv .bb-back{display:none!important}
+.bb-tv .arcade-nav,.bb-tv .below-v9,.bb-tv:not(.bb-admin) .bb-undo,.bb-tv .holm-toggle,.bb-tv .bb-back{display:none!important}
 .bb-tv .scene .arcade-header .arcade-logo{width:auto!important}
 .bb-tv .scene .arcade-header .arcade-logo img{height:calc(var(--u)*11.5)!important;width:auto!important}
 /* Megafon, champagne, inloggning och knappar på samma rad som loggan */
@@ -38,7 +44,7 @@
 .bb-tv:not(.bb-admin) .scene .action-row{display:none}
 .bb-tv:not(.bb-admin) .scene .v8-utility-bar{padding-right:0!important}
 
-.bb-tv .bb-meet:not([hidden]){grid-area:2/1/auto/-1;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*3);padding:calc(var(--u)*1.6) calc(var(--u)*2.6)}
+.bb-tv .bb-meet{grid-area:2/1/auto/-1;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*3);padding:calc(var(--u)*1.6) calc(var(--u)*2.6)}
 .bb-tv .bb-meet-head{min-width:0;flex:1}
 .bb-tv .bb-phase{display:inline-block;background:#ffdb42;color:#111;font-weight:900;font-size:calc(var(--u)*1.9);border-radius:99px;padding:.2em .8em;margin-bottom:.5em}
 .bb-tv .bb-meet h2{font-size:calc(var(--u)*3.5)}
@@ -50,10 +56,15 @@
 
 .bb-tv .scene .players-v9{grid-area:3/1/auto/-1;gap:calc(var(--u)*2)!important;min-height:0;align-items:stretch}
 .bb-tv .scene .pcard{display:grid;grid-template-columns:48% minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:0 calc(var(--u)*1.6)!important;padding:calc(var(--u)*2) calc(var(--u)*1.8)!important;overflow:hidden;min-height:0;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 32%,#071233),#050d24 75%)!important}
-.bb-tv .scene .pcard .action-v9,.bb-tv .scene .pcard>div:has(>.btn),.bb-tv .scene .pcard .red-hold{display:none!important}
+.bb-tv:not(.bb-admin) .scene .pcard .action-v9,.bb-tv .scene .pcard>div:has(>.btn),.bb-tv .scene .pcard .red-hold{display:none!important}
 .bb-tv .scene .pcard h2{grid-area:1/2;justify-self:start;font-size:calc(var(--u)*4.4)!important}
 .bb-tv .scene .pcard .pc-title{grid-area:2/2;justify-self:start;text-align:left;font-size:calc(var(--u)*1.8);margin-top:.5em}
 .bb-tv .scene .players-v9 .pcard .portrait-v9:nth-child(n){grid-area:1/1/-1/1;align-self:end;height:100%!important;max-height:none!important;width:calc(100% + var(--u)*3)!important;margin:0 0 calc(var(--u)*-2) calc(var(--u)*-1.8)!important;object-fit:contain!important;object-position:center bottom!important;min-height:0}
+/* Admin: mål och assist ovanför bilden */
+.bb-tv .scene .pcard{position:relative}
+.bb-tv .scene .pcard .action-v9{position:absolute;left:calc(var(--u)*1.6);width:calc(48% - var(--u)*2);max-width:none;height:calc(var(--u)*5.6)!important;min-height:0!important;margin:0!important;padding:0 4px!important;font-size:calc(var(--u)*2.1)!important;white-space:nowrap}
+.bb-tv .scene .pcard .goal-v9{top:calc(var(--u)*1.6)}.bb-tv .scene .pcard .assist-v9{top:calc(var(--u)*8)}
+.bb-tv.bb-admin .scene .players-v9 .pcard .portrait-v9:nth-child(n){height:calc(100% - var(--u)*11.4)!important}
 .bb-tv .scene .pcard .stats-overlay{grid-area:3/2;align-self:center;background:none!important;border:0!important;justify-content:flex-start!important;gap:calc(var(--u)*2.4)!important;padding:0!important;align-items:flex-start}
 .bb-tv .scene .pcard .stats-overlay>div{font-size:calc(var(--u)*7.6);line-height:1;text-align:center;padding:0}
 .bb-tv .scene .pcard .stats-overlay small{display:block;font-size:calc(var(--u)*1.9)!important;color:#9fc8ff;margin-top:.5em}
@@ -68,6 +79,9 @@
 .bb-tv .small-total .tt-p b{color:#ffdb42}
 
 .bb-tv .bb-goals{grid-area:4/1/auto/-1;display:flex;gap:calc(var(--u)*2.4);align-items:center;overflow:hidden;white-space:nowrap;box-sizing:border-box;height:calc(var(--u)*5.4);padding:0 calc(var(--u)*2.4);font-size:calc(var(--u)*2.5);font-weight:700;color:#fff;border:1px solid #57c7ff;border-radius:14px;background:linear-gradient(180deg,#0a1c46f2,#050d24f7)}
+.bb-tv.bb-admin .bb-goals{padding-right:calc(var(--u)*41)}
+.bb-tv .bb-undo{grid-area:4/1/auto/-1;display:block;justify-self:end;align-self:center;z-index:2;min-height:0;height:calc(var(--u)*4.2);max-width:calc(var(--u)*39);margin-right:calc(var(--u)*.6)!important;padding:0 calc(var(--u)*2);border:1px solid #57c7ff;border-radius:10px;background:#14408c;color:#fff;font-size:calc(var(--u)*2);font-weight:800;white-space:nowrap}
+.bb-undo:disabled{opacity:.55}
 .bb-goals b{color:#ffdb42}.bb-goals em{font-style:normal;color:color-mix(in srgb,var(--c) 75%,#fff)}.bb-none{color:#9fc8ff}
 
 .bb-tv .scene .commentator-row{grid-area:5/1/auto/-1}
@@ -77,55 +91,93 @@
 .bb-tv .scene .holm-central .v8-bubbles{min-height:0!important}
 .bb-tv .scene .holm-central .v8-bubbles .holm-quote{min-height:calc(var(--u)*11.5)!important;font-size:calc(var(--u)*2.4)!important;line-height:1.25!important;padding:calc(var(--u)*1.2) calc(var(--u)*1.8)!important}
 
-/* ---------- Ny mobilvy ---------- */
+/* ---------- Ny mobilvy: hela matchen på en skärm ---------- */
 @media(max-width:700px){
- .bb-mobil .scene{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ .bb-mobil .scene{gap:7px!important;padding:8px 8px calc(74px + env(safe-area-inset-bottom))!important}
+ .bb-mobil .scene>*{margin-top:0!important;margin-bottom:0!important;flex:none}
  .bb-mobil #side{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
- .bb-mobil .arcade-nav{display:none!important}
- .bb-mobil.bb-live .scene .arcade-header{display:none!important}
- /* Under match: möten överst, det som sällan används längst ner */
- .bb-mobil.bb-live .scene .v8-utility-bar{order:5}
- .bb-mobil.bb-live .scene .below-v9{order:6}
- .bb-mobil .bb-meet:not([hidden]){display:block;padding:10px 12px;text-align:center}
- .bb-mobil .bb-phase{color:#ffdb42;font-weight:900;font-size:13px}
- .bb-mobil .bb-meet h2{font-size:17px;margin:4px 0}
- .bb-mobil .bb-meet p{font-size:13px}
- .bb-mobil .bb-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
- .bb-mobil .bb-games:empty{display:none}
- .bb-mobil .bb-game{padding:6px 2px}.bb-mobil .bb-game:nth-child(n+4){display:none}
- .bb-mobil .bb-game small{font-size:10.5px;line-height:1.25;overflow-wrap:anywhere}
- .bb-mobil .bb-game b{font-size:20px;line-height:1;padding:5px 0 4px}
+ .bb-mobil .arcade-nav,.bb-mobil .scene .arcade-header{display:none!important}
+ .bb-mobil .scene .v8-utility-bar{order:5}
+ .bb-mobil .scene .below-v9{order:6}
 
- /* Korten: siffrorna under bilden, sedan stora knappar */
- .bb-mobil .scene .pcard .stats-overlay{order:1;width:100%!important}
- .bb-mobil .scene .pcard .stats-overlay>div:not(.red-card-count){font-size:19px;line-height:1.1;flex:1;text-align:center}
- .bb-mobil .scene .pcard .stats-overlay small{display:block;font-size:8.5px!important}
- .bb-mobil .scene .pcard .stats-overlay .points{display:none}
- .bb-mobil .scene .pcard .action-v9{order:2;min-height:58px;width:100%}
- .bb-mobil .scene .pcard .goal-v9{min-height:64px}
- .bb-mobil .scene .pcard .red-hold{order:3;flex:none}
- .bb-mobil .scene .pcard .small-total{order:4;display:block;text-align:center;font-size:11px!important;line-height:1.4}
- .bb-mobil .small-total .tt-head{display:block;color:#9fc8ff}.bb-mobil .small-total i{display:none}.bb-mobil .small-total .tt{display:block}.bb-mobil .small-total .tt-p{color:#ffdb42}
- .bb-mobil .scene .pcard>div:has(>.btn){display:none!important}
- .bb-mobil.bb-live.bb-admin .bb-undo{display:block;flex:none;min-height:50px;border:1px solid #57c7ff;border-radius:12px;background:#0a1c46;color:#fff;font-weight:800;font-size:15px;touch-action:manipulation}
- .bb-mobil .bb-undo:disabled{opacity:.55}
- .bb-mobil .scene .action-row{margin:0 auto!important}
+ .bb-mobil .bb-meet{display:block;width:100%;padding:7px 8px;text-align:center}
+ .bb-mobil .bb-phase{color:#ffdb42;font-weight:900;font-size:12px}
+ .bb-mobil .bb-meet h2{font-size:15px;margin:2px 0}
+ .bb-mobil .bb-meet p{font-size:12px}
+ .bb-mobil .bb-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px}
+ .bb-mobil .bb-games:empty{display:none}
+ .bb-mobil .bb-game{padding:3px 2px;border-radius:9px}.bb-mobil .bb-game:nth-child(n+4){display:none}
+ .bb-mobil .bb-game small{font-size:9.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .bb-mobil .bb-game .bb-as{font-size:9px;letter-spacing:-.25px}
+ .bb-mobil .bb-game b{font-size:16px;line-height:1;padding:3px 0 2px}
+
+ /* Kommentatorerna: en låg rad med fast höjd, så att knapparna aldrig hoppar */
+ .bb-mobil .scene .commentator-row{width:100%}
+ .bb-mobil .scene .holm-central{width:100%!important;height:64px!important;min-height:0!important;padding:5px 7px!important;grid-template:minmax(0,1fr)/48px minmax(0,1fr) 48px!important;gap:9px!important}
+ .bb-mobil .scene .holm-central .v8-left-face,.bb-mobil .scene .holm-central .v8-right-face{display:none!important}
+ .bb-mobil .scene .holm-central .holm-portrait,.bb-mobil .scene .holm-central .glenn-pixel{grid-row:1!important;width:48px!important;min-width:0!important;height:48px!important}
+ .bb-mobil .scene .holm-central .glenn-pixel img{width:48px!important;height:48px!important}
+ .bb-mobil .scene .holm-central .holm-right{grid-row:1!important;height:50px}
+ .bb-mobil .scene .holm-central .v8-bubbles{display:flex!important;gap:8px;height:50px;min-height:0!important}
+ .bb-mobil .scene .holm-central .v8-bubbles .holm-quote{flex:1 1 0;min-width:0;min-height:0!important;height:50px!important;padding:3px 8px!important;font-size:var(--fs,13px)!important;line-height:1.15!important}
+ .bb-mobil .scene .holm-central .holm-quote.v8-empty{display:none!important}
+
+ /* Korten: namn, bild, siffror och stora knappar. Bilden tar det som blir över på höjden. */
+ .bb-mobil .scene .players-v9{width:100%!important;gap:6px!important}
+ .bb-mobil .scene .pcard{gap:5px!important;padding:6px 5px!important}
+ .bb-mobil .scene .pcard .pc-title,.bb-mobil .scene .pcard .small-total,.bb-mobil .scene .pcard .stats-overlay .points,.bb-mobil .scene .pcard>div:has(>.btn){display:none!important}
+ .bb-mobil .scene .pcard h2{font-size:16px!important;line-height:1.1}
+ .bb-mobil .scene .players-v9 .pcard .portrait-v9:nth-child(n){height:clamp(44px,calc(100dvh - var(--rest,632px) - env(safe-area-inset-bottom)),124px)!important;margin:0 0 -5px!important;object-fit:contain!important;object-position:center bottom!important}
+ .bb-test.bb-mobil .scene{--rest:668px}
+ .bb-mobil .scene .pcard .stats-overlay{order:1;width:100%!important;min-height:0;padding:5px 2px!important}
+ .bb-mobil .scene .pcard .stats-overlay>div:not(.red-card-count){font-size:20px;line-height:1;flex:1;text-align:center}
+ .bb-mobil .scene .pcard .stats-overlay small{display:block;font-size:9px!important;margin-top:3px}
+ .bb-mobil .scene .pcard .action-v9{order:2;width:100%;height:52px!important;min-height:0!important;padding:0 2px!important}
+ .bb-mobil .scene .pcard .red-hold{order:3;flex:none;width:100%!important;height:32px!important;min-height:0!important;margin:0!important}
+ .bb-mobil:not(.bb-admin) .scene .pcard .action-v9,.bb-mobil:not(.bb-admin) .scene .pcard .red-hold,.bb-mobil:not(.bb-admin) .scene .action-row{display:none!important}
+ .bb-mobil:not(.bb-live) .scene .pcard .action-v9,.bb-mobil:not(.bb-live) .scene .pcard .red-hold{opacity:.4}
+ .bb-mobil.bb-live.bb-admin .bb-undo{display:block;width:100%;min-height:44px;border:1px solid #57c7ff;border-radius:12px;background:#0a1c46;color:#fff;font-weight:800;font-size:15px;touch-action:manipulation}
  .bb-mobil.bb-live .scene .game-action[aria-label="Ny match"],.bb-mobil:not(.bb-live) .scene .game-action[aria-label="Avsluta match"]{display:none}
- .bb-mobil .scene .game-action{width:100%!important}
+ .bb-mobil .scene .game-action{width:100%!important;height:46px!important;min-height:0!important}
 
  .bb-mobil .bb-tabs{position:fixed;left:0;right:0;bottom:0;z-index:900;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:#040b20f7;border-top:1px solid #57c7ff}
- .bb-tabs button{min-height:54px;padding:4px 0;border:0;background:none;color:#9fc8ff;font-size:11px;font-weight:800;touch-action:manipulation}
+ .bb-tabs button{min-height:50px;padding:2px 0;border:0;background:none;color:#9fc8ff;font-size:11px;font-weight:800;touch-action:manipulation}
  .bb-tabs img{display:block;height:26px;margin:0 auto 3px;image-rendering:pixelated}
  .bb-tabs .on{color:#ffdb42}
  .bb-more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
  .bb-more .btn{min-height:52px}.bb-more .gold{grid-column:1/-1}
 }
+/* Låga telefonskärmar: Ångra och Avsluta match bredvid varandra */
+@media(max-width:700px) and (max-height:720px){
+ .bb-mobil .scene{--rest:580px}
+ .bb-test.bb-mobil .scene{--rest:616px}
+ .bb-mobil.bb-live.bb-admin .scene .bb-undo{width:calc(58% - 7px);align-self:flex-start;min-height:46px;font-size:13px;padding:0 6px}
+ .bb-mobil.bb-live.bb-admin .scene .action-row{width:42%;align-self:flex-end;margin:-53px 0 0!important}
+ .bb-mobil.bb-live .scene .game-action{font-size:12px!important;padding:0 4px!important}
+}
+@media(max-width:700px) and (max-height:600px){
+ .bb-mobil .bb-games{display:none!important}
+ .bb-mobil .scene .pcard .action-v9{height:46px!important}
+}
 
 /* ---------- Vem passar vem ---------- */
-.bb-pass{margin-top:16px}
+
 .bb-pick{display:flex;gap:8px;margin:0 0 14px}
 #side .bb-pick .btn[aria-pressed=true]{background:#ffdb42!important;color:#111}
 .bb-pass-row{display:grid;grid-template-columns:36px 18px 36px minmax(0,1fr) 48px;gap:8px;align-items:center;margin:8px 0;font-weight:800}
 .bb-pass-row .face-mini{width:36px;height:36px}
 .bb-pass-row b{text-align:right;font-size:18px}
 .bb-track div{height:18px;border-radius:4px;background:var(--c)}
+
+/* ---------- Statistik: alla matcher och Rekordboken ---------- */
+.bb-total,.bb-records,.bb-pass{margin:0 0 16px}
+#side .bb-total h2,#side .bb-records h2,#side .bb-pass h2{color:#ffdb42;font-family:'BB Pixel',system-ui,sans-serif;font-weight:400}
+.bb-total p{margin:10px 0 0}.bb-total .tiny{margin-top:4px}
+.bb-wdl{display:flex;height:38px;border-radius:9px;overflow:hidden;font-weight:900;color:#04122e}
+.bb-wdl div{display:grid;place-items:center;min-width:34px;flex-basis:0;white-space:nowrap}
+.bb-wdl .win{background:#19d688}.bb-wdl .draw{background:#8fb0dd}.bb-wdl .loss{background:#ff5a74}
+.bb-rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.bb-rec div{border:1px solid #2c5c9c;border-radius:12px;padding:12px}
+.bb-rec .foe{border-color:#ff5a74}
+.bb-rec b{display:block;font-size:26px;line-height:1.2;margin-bottom:6px;color:#fff}
+.bb-rec span{display:block;color:#bcd6ff;font-size:14px;line-height:1.35}

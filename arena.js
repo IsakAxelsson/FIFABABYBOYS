@@ -17,26 +17,43 @@
   const hits=root.BB_OPPONENTS.suggest([],text); // förkortning som bara passar ett lag, t.ex. "Bayern"
   return hits.length===1?hits[0]:known;
  }
- // Alla avslutade matcher mot laget, senaste först. En match som sparades i två halvlekar räknas som en.
- function meetings(evenings,opponent,skipId){
-  const want=teamName(opponent).toLowerCase();if(!want)return [];
+ // Alla avslutade matcher med känt resultat. En match som sparades i två halvlekar räknas som en.
+ function games(evenings,skipId){
   const found=[];
   for(const e of evenings||[])for(const t of e.tournaments||[]){
    let last=null;
    for(const m of t.matches||[]){
-    if(m.id===skipId||!m.finished||!Number.isInteger(m.oppGoals)||teamName(m.opponent).toLowerCase()!==want){last=null;continue;}
-    if(last&&SECOND_HALF.test(m.opponent)){last.our+=goals(m);last.opp+=m.oppGoals;continue;}
-    last={date:e.date,at:String(m.date||e.date),phase:m.phase,team:teamName(t.team),our:goals(m),opp:m.oppGoals};
+    if(m.id===skipId||!m.finished||!Number.isInteger(m.oppGoals)){last=null;continue;}
+    const rival=teamName(m.opponent);
+    if(last&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){last.our+=goals(m);last.opp+=m.oppGoals;m.s.forEach((v,i)=>{last.scored[i]+=v[0];});continue;}
+    last={date:e.date,at:String(m.date||e.date),phase:m.phase,team:teamName(t.team),rival,our:goals(m),opp:m.oppGoals,scored:m.s.map(v=>v[0]),title:!!t.won};
     found.push(last);
    }
   }
-  return found.sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:0);
+  return found;
+ }
+ // Alla matcher mot laget, senaste först.
+ function meetings(evenings,opponent,skipId){
+  const want=teamName(opponent).toLowerCase();if(!want)return [];
+  return games(evenings,skipId).filter(x=>x.rival.toLowerCase()===want).sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:0);
  }
  const outcome=x=>x.our>x.opp?'win':x.our<x.opp?'loss':'draw';
  function record(list){
   const r={win:0,draw:0,loss:0,our:0,opp:0};
   for(const x of list){r[outcome(x)]++;r.our+=x.our;r.opp+=x.opp;}
   return r;
+ }
+ // Rekordboken. Vid lika gäller det senaste rekordet.
+ function records(list){
+  const top=(items,better)=>items.reduce((best,x)=>!best||better(x,best)>=0?x:best,null);
+  const sorted=[...list].sort((a,b)=>a.at<b.at?-1:1);
+  const win=top(sorted.filter(x=>x.our>x.opp),(x,y)=>(x.our-x.opp)-(y.our-y.opp)||x.our-y.our);
+  const most=top(sorted.flatMap(x=>x.scored.map((n,player)=>({n,player,rival:x.rival}))).filter(x=>x.n),(x,y)=>x.n-y.n);
+  const finals=list.filter(x=>x.phase==='Final');
+  const rivals=new Map();for(const x of list)if(x.rival)rivals.set(x.rival,[...(rivals.get(x.rival)||[]),x]);
+  // Ärkefienden: laget ni har förlorat flest gånger mot, minst två.
+  const foe=top([...rivals].map(([name,l])=>({name,games:l.length,...record(l)})).filter(x=>x.loss>1),(x,y)=>x.loss-y.loss||y.win/y.games-x.win/x.games||(x.opp-x.our)-(y.opp-y.our));
+  return {win,most,finals:{played:finals.length,won:finals.filter(x=>x.title||x.our>x.opp).length},foe};
  }
  // Antal assist per par: [vem som passade, vem som gjorde mål, antal], flest först.
  function passes(matches){
@@ -50,19 +67,26 @@
  function passEvening(evenings,activeId){
   return (evenings||[]).find(e=>e.id===activeId&&!e.closed)||[...(evenings||[])].filter(hasGoalLog).sort((a,b)=>a.date<b.date?1:-1)[0]||null;
  }
- // Tar bort det senaste knapptrycket i matchen och berättar vad det var.
- function undoLast(m){
-  const act=m.acts?.pop();if(!act)return null;
-  const kind=act[0],player=Number(act[1]),slot={g:0,a:1,r:2}[kind];
-  if(m.s[player][slot]>0)m.s[player][slot]--;
-  let assister=null;
-  if(kind==='g'){
-   const n=(m.goalLog||[]).lastIndexOf(player);
-   if(n>=0){m.goalLog.splice(n,1);assister=m.assistLog?.splice(n,1)[0]??null;}
-  }
-  return {kind,player,assister};
+ // Det senaste knapptrycket i matchen. Ett mål hör ihop med sin passning.
+ function lastAct(m){
+  const act=m?.acts?.at(-1);if(!act)return null;
+  const kind=act[0],player=Number(act[1]),n=kind==='g'?(m.goalLog||[]).lastIndexOf(player):-1;
+  return {kind,player,assister:n<0?null:m.assistLog?.[n]??null};
  }
- root.BB_ARENA={teamName,meetings,outcome,record,passes,passEvening,undoLast};
+ // Tar bort det senaste knapptrycket. Ångras ett mål försvinner även assisten till det.
+ function undoLast(m){
+  const x=lastAct(m);if(!x)return null;
+  m.acts.pop();
+  const drop=(player,slot)=>{if(m.s[player][slot]>0)m.s[player][slot]--;};
+  drop(x.player,{g:0,a:1,r:2}[x.kind]);
+  if(x.kind==='g'){
+   const n=(m.goalLog||[]).lastIndexOf(x.player);
+   if(n>=0){m.goalLog.splice(n,1);m.assistLog?.splice(n,1);}
+   if(x.assister!==null){drop(x.assister,1);const k=m.acts.lastIndexOf('a'+x.assister);if(k>=0)m.acts.splice(k,1);}
+  }
+  return x;
+ }
+ root.BB_ARENA={teamName,games,meetings,outcome,record,records,passes,passEvening,lastAct,undoLast};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -75,11 +99,16 @@
  const liveMatch=()=>{const m=activeM();return m&&!m.finished?m:null;};
  const onArena=()=>!document.getElementById('sceneWrap').classList.contains('hide');
 
- /* ---------- Tidigare möten ---------- */
+ /* ---------- Matchen och tidigare möten ---------- */
  const meet=el('section','bb-meet');meet.setAttribute('aria-label','Tidigare möten');
  bar.after(meet);
  function drawMeet(){
-  const m=liveMatch(),t=activeT();meet.hidden=!m;if(!m)return;
+  const m=liveMatch(),t=activeT();
+  if(!m){ // syns bara i den nya mobilvyn
+   const head=el('div','bb-meet-head');
+   head.append(el('h2','bb-px','Ingen match just nu'),el('p','',state.admin?activeE()?'Tryck på Ny match när ni kör igen.':'Tryck på Ny match för att starta kvällen.':'Här syns nästa match när den startar.'));
+   return meet.replaceChildren(head);
+  }
   const rival=teamName(m.opponent),own=teamName(t?.team)||'Vårt lag';
   const list=rival?meetings(state.evenings,m.opponent,m.id):[],r=record(list);
   const head=el('div','bb-meet-head');
@@ -113,19 +142,27 @@
  const undo=button('bb-undo','',()=>{
   const m=liveMatch();if(!state.admin||!cloudReady||!m||activeE()?.closed)return;
   const x=undoLast(m);if(!x)return;
-  delete lock[x.player+x.kind]; // samma knapp går att trycka på direkt igen
-  // Ångrat mål: passningen gäller fortfarande, så att rätt målskytt kan tryckas in efteråt.
-  if(x.kind==='g'&&x.assister!==null)state.pendingLiveAssist={player:x.assister,matchId:m.id,at:Date.now()};
-  if(x.kind==='a')state.pendingLiveAssist=null;
-  save();render();notify('Ångrade: '+actText(x.kind+x.player));
+  delete lock[x.player+x.kind];if(x.assister!==null)delete lock[x.assister+'a']; // knapparna går att trycka på direkt igen
+  state.pendingLiveAssist=null;
+  save();render();notify('Ångrade: '+actText(x));
  });
  goalStrip.after(undo);
- const actText=act=>PEOPLE[act[1]]+' '+({g:'mål',a:'assist',r:'rött kort'})[act[0]];
+ const actText=x=>PEOPLE[x.player]+' '+({g:'mål',a:'assist',r:'rött kort'})[x.kind]+(x.assister!==null?' ('+PEOPLE[x.assister]+')':'');
  function drawUndo(){
-  const last=liveMatch()?.acts?.at(-1);
+  const last=lastAct(liveMatch());
   undo.textContent=last?'↶ Ångra: '+actText(last):'↶ Inget att ångra';
   undo.disabled=!last||!state.admin||!cloudReady;
  }
+
+ /* ---------- Kommentatorerna i mobilen: raden har fast höjd, så långa repliker får mindre text ---------- */
+ const bubbles=scene.querySelector('.v8-bubbles');
+ function fitQuotes(){
+  for(const q of bubbles?.querySelectorAll('.holm-quote')||[]){
+   q.style.removeProperty('--fs');
+   if(document.body.classList.contains('bb-mobil'))for(let px=13;px>8&&q.scrollHeight>q.clientHeight+1;px-=.5)q.style.setProperty('--fs',px+'px');
+  }
+ }
+ if(bubbles)new MutationObserver(fitQuotes).observe(bubbles,{childList:true,characterData:true,subtree:true});
 
  /* ---------- Storbild ---------- */
  const HIDE_KEY='bb-storbild-dold'; // matchens id om någon har valt "Visa knappar"
@@ -179,7 +216,7 @@
   body.toggle('bb-tv',tv);body.toggle('bb-mobil',mobile);body.toggle('bb-live',!!m);body.toggle('bb-admin',!!state.admin);
   back.hidden=!(m&&bigScreen.matches&&hiddenFor===m.id);
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.view&&b.dataset.view===(arena?'play':view)));
-  keepAwake(tv);
+  keepAwake(tv);fitQuotes();
  }
  function refresh(){drawMeet();drawGoals();drawUndo();layout();}
  // En match som startar medan sidan är öppen tar fram storbilden, även från till exempel Priser.
@@ -216,8 +253,37 @@
   card.append(el('p','tiny',all?'Sedan 18 december 2026, då sidan började spara vem som passade till varje mål.':e?'Spelkvällen '+e.date:''));
   return card;
  }
+
+ /* ---------- Statistik: alla matcher och Rekordboken ---------- */
+ const LONG_MONTHS=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+ const longDay=d=>{const [y,m,n]=String(d).split('-').map(Number);return n+' '+(LONG_MONTHS[m-1]||'')+' '+y;};
+ const plural=(k,one,many)=>k+' '+(k===1?one:many);
+ function totalCard(list){
+  const r=record(list),card=el('section','history-card bb-total'),wdl=el('div','bb-wdl');
+  card.append(el('h2','bb-px',plural(list.length,'match','matcher')));
+  for(const [cls,k] of [['win',r.win],['draw',r.draw],['loss',r.loss]])if(k){const x=el('div',cls,cls==='win'?plural(k,'vinst','vinster'):k);x.style.flexGrow=k;wdl.append(x);}
+  card.append(wdl,el('p','',plural(r.win,'vinst','vinster')+' · '+plural(r.draw,'oavgjord','oavgjorda')+' · '+plural(r.loss,'förlust','förluster')+' · '+r.our+'\u2060–\u2060'+r.opp+' i mål'),
+   el('p','tiny','Sedan '+longDay(list.map(x=>x.date).sort()[0])+', då sidan började spara motståndarnas mål.'));
+  return card;
+ }
+ function recordCard(list){
+  const r=records(list),card=el('section','history-card bb-records'),grid=el('div','bb-rec');
+  const add=(big,label,detail,cls)=>{const x=el('div',cls||'');x.append(el('b','bb-px',big),el('span','',label),el('span','',detail));grid.append(x);};
+  card.append(el('h2','bb-px','Rekordboken'));
+  if(r.win)add(r.win.our+'–'+r.win.opp,'Största segern',(r.win.team||'Okänt lag')+' mot '+(r.win.rival||'okänt lag'));
+  if(r.most)add(r.most.n+' mål','Flest i en match',PEOPLE[r.most.player]+' mot '+(r.most.rival||'okänt lag'));
+  if(r.finals.played)add(r.finals.won+' av '+r.finals.played,'Vunna finaler','');
+  if(r.foe)add(r.foe.win+' av '+r.foe.games,'Vinster mot ärkefienden',r.foe.name,'foe');
+  card.append(grid);return card;
+ }
  const drawStats=root.renderStats;
- root.renderStats=function(...a){const r=drawStats.apply(this,a);if(state.showPasses)document.querySelector('#sideBody .history-card')?.after(passCard());return r;};
+ root.renderStats=function(...a){const r=drawStats.apply(this,a);const list=games(state.evenings),table=document.querySelector('#sideBody .history-card');
+  if(table){
+   if(list.length)table.before(totalCard(list));
+   if(state.showPasses)table.before(passCard());
+   if(list.length)table.before(recordCard(list));
+  }
+  return r;};
 
  /* ---------- Inställningar: mobilens utseende och Vem passar vem ---------- */
  const drawSettings=root.renderSettings;
