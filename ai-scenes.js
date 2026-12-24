@@ -691,9 +691,10 @@ function titleFacts(){
 }
 async function pinHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bb-captain:'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function proposalText(pr){return pr.type==='swap'?`Jonatan och Isak byter titel: Jonatan blir ${pr.to[1]}, Isak blir ${pr.to[0]}.`:`Jonatan får den nya titeln "${pr.to[1]}".`;}
+// Marlin 2026-12-24: 30 % titelbyte med Isak, 70 % ny titel till Jonatan.
 function makeProposal(){
  const t=[...titles()];
- if(t[0]!==t[1]&&Math.random()<.5){const to=[...t];to[0]=t[1];to[1]=t[0];return{type:'swap',to};}
+ if(t[0]!==t[1]&&Math.random()<.3){const to=[...t];to[0]=t[1];to[1]=t[0];return{type:'swap',to};}
  const to=[...t];to[1]=rnd(NEW_TITLES.filter(x=>!t.includes(x)));return{type:'title',to};
 }
 function makeMeeting(pr,e){
