@@ -5,11 +5,30 @@ const crypto = require('node:crypto');
 
 // Utan lösenord lämnas bara helt nya nyheter ut: huvudsidan använder dem för att
 // visa Breaking News på alla skärmar. Hela arkivet kräver redaktionens lösenord.
+// En inloggad admin får den senast visade nyheten (latest=1) till startsidan utan lösenord.
 const LIVE_WINDOW_MS = 5 * 60 * 1000;
 
 function samePassword(a, b) {
   const hash = x => crypto.createHash('sha256').update(x).digest();
   return crypto.timingSafeEqual(hash(a), hash(b));
+}
+
+async function isAdmin(authorization, key) {
+  const bearer = String(authorization || '').match(/^Bearer (\S+)$/)?.[1];
+  if (!bearer) return false;
+
+  const who = await fetch(BASE + '/auth/v1/user', {
+    headers: { apikey: key, Authorization: 'Bearer ' + bearer }
+  });
+  const user = who.ok ? await who.json() : null;
+  if (!user?.id) return false;
+
+  const rows = await fetch(
+    BASE + '/rest/v1/babyboys_admins?select=user_id&user_id=eq.' + encodeURIComponent(user.id),
+    { headers: { apikey: key, Authorization: 'Bearer ' + key } }
+  );
+  const admins = rows.ok ? await rows.json() : null;
+  return Array.isArray(admins) && admins.length === 1;
 }
 
 module.exports = async function handler(req, res) {
@@ -27,14 +46,20 @@ module.exports = async function handler(req, res) {
 
   const supplied = req.headers['x-newsroom-password'];
   const secret = process.env.BREAKING_NEWS_PASSWORD;
-  const liveOnly = req.query.live === '1';
+  const latestOnly = req.query.latest === '1';
+  const liveOnly = !latestOnly && req.query.live === '1';
 
-  if (!liveOnly &&
+  if (latestOnly) {
+    const allowed = await isAdmin(req.headers.authorization, key).catch(() => false);
+    if (!allowed) return res.status(401).json({ error: 'Logga in som administratör' });
+  }
+
+  if (!latestOnly && !liveOnly &&
       (!secret || typeof supplied !== 'string' || !samePassword(secret, supplied))) {
     return res.status(401).json({ error: 'Fel lösenord' });
   }
 
-  const page = liveOnly ? 0 : Number(req.query.page ?? 0);
+  const page = latestOnly || liveOnly ? 0 : Number(req.query.page ?? 0);
 
   if (!Number.isSafeInteger(page) || page < 0 || page > 10000) {
     return res.status(400).json({ error: 'Ogiltigt sidnummer' });
@@ -59,7 +84,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const limit = 20;
+    const limit = latestOnly ? 1 : 20;
     const offset = page * limit;
 
     // Endast artiklar som redan har visats.

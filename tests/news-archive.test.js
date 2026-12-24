@@ -13,3 +13,13 @@ test('live utan lösenord begränsas till de senaste minuterna',async()=>{
  const r=await call({live:'1',page:'3'});assert.equal(r.code,200);
  const t=new Date(decodeURIComponent(urls[0].match(/shown_at=gte\.([^&]+)/)[1]));assert.ok(Math.abs(Date.now()-t-300000)<5000);assert.ok(urls[0].includes('offset=0'));
 });
+test('senaste nyheten kräver inloggad admin, lösenordet räcker inte',async()=>{
+ for(const h of [{}, {authorization:'Bearer '}, {'x-newsroom-password':'hemligt'}]){const r=await call({latest:'1',live:'1'},h);assert.equal(r.code,401);assert.equal(urls.length,0);}
+ const old=global.fetch,answer=(user,admins)=>{global.fetch=async(u,o)=>{u=String(u);if(u.includes('/auth/v1/user')){assert.equal(o.headers.Authorization,'Bearer t');return new Response(JSON.stringify(user),{status:user?200:401});}if(u.includes('babyboys_admins'))return new Response(JSON.stringify(admins));return old(u);};};
+ try{
+  answer(null,[]);assert.equal((await call({latest:'1'},{authorization:'Bearer t'})).code,401);
+  answer({id:'u'},[]);assert.equal((await call({latest:'1'},{authorization:'Bearer t'})).code,401);
+  answer({id:'u'},[{user_id:'u'}]);const r=await call({latest:'1'},{authorization:'Bearer t'});
+  assert.equal(r.code,200);assert.equal(r.body.articles.length,1);assert.ok(urls[0].includes('limit=2'));
+ }finally{global.fetch=old;}
+});

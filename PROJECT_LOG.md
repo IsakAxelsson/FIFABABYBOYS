@@ -142,3 +142,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Vägen till pokalen visas bara på datorn när en slutspelsmatch avslutas. Den stängs med krysset, Escape eller när nästa match startar. Den ligger alltid under Breaking News och scenerna (z-index 95).
 - Prisskåpet visar lagets stjärnor (`ikoner/stjarna.png`) och skyttekung, assistkung och poängkung. För vinster före 23 oktober 2026 läses stjärnorna ur `HIST`-namnet, och kungarna gäller hela kvällen eftersom matcherna inte sparades då.
 - Spelarkorten: figurerna kommer upp direkt ur namnbandet, utan mellanrum (Marlin).
+
+## 2026-12-24 – Startsida, VS-skärm, lagalbum och hemligt år (Marlins önskemål)
+- hem.js + hem.css: när ingen spelkväll är igång visar Hem dagar sedan sist, senaste babyboyen, senaste pokalen och senaste nyheten. När en kväll startas visas originalsidan. Nyhetsarkivet har lösenord, så själva nyheten visas bara för inloggad admin (`/api/news-archive?latest=1`, admin krävs); andra ser en länk till arkivet.
+- VS-skärmen (AVSTÄNGD, `VS_ON` i hem.js, görs om) visas i fem sekunder på datorn när en match startar. Klick eller Escape stänger. Breaking News väntar tills den är klar. Motståndarna är en egen pixelteckning (`ikoner/motstandare.png`).
+- lagalbum.js + lagalbum-lag.js + lagalbum.css: en ruta per lag i laglistan, tänds vid första vinsten. Räknas ur matcherna, sparar inget. Läggs ett lag till i opponent-teams.js måste det också in i lagalbum-lag.js (testet säger till). Tröjfärgerna är förenklade.
+- Statistik visar inte ett års siffror förrän galan för året har visats (`bbGalaRevealed`). Gäller varje år. Årslistan fylls på automatiskt.

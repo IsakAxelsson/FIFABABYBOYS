@@ -29,8 +29,8 @@
  const style=document.createElement('style');style.textContent=css;document.head.append(style);
  const queuedNews=[];
  const seenNewsIds=new Set();
- // Låt målfirandet och domaren visas klart innan tidningen kommer.
- const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee,.ai-scene');
+ // Låt målfirandet, domaren och VS-skärmen visas klart innan tidningen kommer.
+ const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee,.ai-scene,.bb-vs');
  // Röst före tidningen (Marlin 2026-12-23): en sparad inspelning av Niklas eller Glenn, sedan nyheten.
  // Saknas ljudet, är megafonen av eller blockerar webbläsaren ljud visas tidningen direkt som vanligt.
  const LAST_INTRO='bb-news-intro-last';
@@ -86,6 +86,7 @@
   const onKey=e=>{if(e.key==='Escape')dismiss()};
   close.onclick=dismiss;overlay.append(close,paper);document.body.append(overlay);document.addEventListener('keydown',onKey);close.focus();
  }
+ window.bbShowNews=show; // senaste nyheten på startsidan
  window.babyboysBreakingNewsPreview=()=>show({headline:'TEST – NY MATCH!',article:'Det här är en förhandsvisning. Inga riktiga nyheter hämtas eller förbrukas.'});
  if(new URLSearchParams(location.search).get('newsTest')==='1'){
   const button=node('button','','📰 Testa Breaking News');

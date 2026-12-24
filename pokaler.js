@@ -153,6 +153,7 @@
   }
   if(t.video)box.append(film(t.video));
  }
+ Object.assign(root.BB_POKALER,{starTag,openTrophy}); // används av hem.js
  const drawAwards=root.renderAwards;
  root.renderAwards=function(...a){
   const r=drawAwards.apply(this,a),body=document.getElementById('sideBody'),table=body.querySelector('.history-card .table')?.closest('.history-card');
