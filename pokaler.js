@@ -49,21 +49,29 @@
   if(last.status==='won'&&!champions){at++;steps[at].status='next';}
   return {steps,at,lost,champions,last};
  }
- // Gamla kvällar har vinsterna i namnet: "CL 4 / VM 3,5 – Brighton & Ungern 🏆".
- function oldTrophies(hist){
-  return (hist||[]).flatMap(([date,label])=>{
+ // Skyttekung, assistkung och poängkung: [antal, spelare]. Delat vid lika.
+ function kings(s){
+  const top=value=>{const all=s.map(value),n=Math.max(...all);return {n,players:n>0?all.flatMap((v,i)=>v===n?[i]:[]):[]};};
+  return {goals:top(v=>v[0]),assists:top(v=>v[1]),points:top(v=>v[0]+v[1])};
+ }
+ const starsOf=v=>Number(String(v??'').replace(',','.'))||0;
+ // Gamla kvällar har vinsterna och stjärnorna i namnet: "CL 4 / VM 3,5 – Brighton & Ungern 🏆".
+ // Då sparades bara hela kvällens mål och assist, inte per turnering.
+ function oldTrophies(hist,overrides){
+  return (hist||[]).flatMap(([date,label,s],h)=>{
    if(!label.includes('🏆'))return [];
    const [types,names]=label.replace('🏆','').split('–'),kinds=types.split('/');
-   return names.split('&').map((team,i)=>({cup:cupOf((kinds[i]||kinds[0]).trim()),team:teamName(team),date,old:true}));
+   return names.split('&').map((team,i)=>{const kind=(kinds[i]||kinds[0]).trim();return {cup:cupOf(kind),stars:starsOf(kind.split(' ')[1]),team:teamName(team),date,old:true,kings:kings(overrides?.[h]?.s||s)};});
   });
  }
  // Alla vunna turneringar, senaste först.
- function trophies(evenings,hist){
+ function trophies(evenings,hist,overrides){
   const now=(evenings||[]).flatMap(e=>(e.tournaments||[]).filter(t=>t.won).map(t=>{
-   const list=matchList(t).filter(m=>m.known);
-   return {cup:cupOf(t.type),team:teamName(t.team)||'Okänt lag',date:e.date,video:t.video||'',final:list.filter(m=>m.phase==='Final').at(-1)||null,way:rounds(t).filter(r=>r.phase!=='Final'&&r.legs).reverse()};
+   const list=matchList(t).filter(m=>m.known),total=[[0,0],[0,0],[0,0]];
+   for(const m of t.matches||[])m.s.forEach((v,i)=>{total[i][0]+=v[0];total[i][1]+=v[1];});
+   return {cup:cupOf(t.type),team:teamName(t.team)||'Okänt lag',date:e.date,stars:starsOf(t.stars),kings:kings(total),video:t.video||'',final:list.filter(m=>m.phase==='Final').at(-1)||null,way:rounds(t).filter(r=>r.phase!=='Final'&&r.legs).reverse()};
   }));
-  return [...now,...oldTrophies(hist)].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  return [...now,...oldTrophies(hist,overrides)].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  }
  // Mål och assist per spelare och datum, äldst först. Kvällar utan mål och assist räknas inte.
  function nights(evenings,hist,overrides){
@@ -80,7 +88,7 @@
   return {total:list.reduce((a,n)=>a+points(n.s[p]),0),night:best(points),goals:best(v=>v[0]),assists:best(v=>v[1]),
    tops:list.filter(n=>points(n.s[p])===Math.max(...n.s.map(points))).length,curve:list.map(n=>points(n.s[p]))};
  }
- root.BB_POKALER={matchList,rounds,road,trophies,nights,playerCard};
+ root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -94,8 +102,24 @@
  const film=url=>{const a=el('a','btn gold','▶ Se segerfilmen');a.href=safeUrl(url);a.target='_blank';a.rel='noopener';return a;};
 
  /* ---------- Prisskåpet, under Priser ---------- */
+ // Pixelstjärna och antalet efteråt (Marlin).
+ function starTag(n){
+  const x=el('span','bb-star'),i=el('img'),text=String(n).replace('.',',');i.src='/ikoner/stjarna.png';i.alt='';
+  x.append(i,el('b','bb-px',text));x.setAttribute('role','img');x.setAttribute('aria-label',text+' stjärnor');return x;
+ }
+ function kingBox(t){
+  const box=el('div','bb-kings');
+  if(t.old)box.append(el('p','muted','Matcherna sparades inte då, så siffrorna gäller hela kvällen.'));
+  for(const [k,title,unit] of [['goals','Skyttekung','mål'],['assists','Assistkung','assist'],['points','Poängkung','poäng']]){
+   const {n,players}=t.kings[k];if(!players.length)continue;
+   const x=el('div'),faces=el('div','bb-king-faces');
+   for(const p of players){const f=el('img','face-mini');f.src=FACES[p];f.alt='';faces.append(f);}
+   x.append(el('small','',title),faces,el('b','',players.map(p=>PEOPLE[p]).join(' & ')),el('span','',n+' '+unit));box.append(x);
+  }
+  return box;
+ }
  function cabinet(){
-  const list=trophies(state.evenings,HIST),box=el('section','history-card bb-cabinet');
+  const list=trophies(state.evenings,HIST,state.histOverrides),box=el('section','history-card bb-cabinet');
   box.append(el('h2','bb-px','Prisskåp'));
   if(!list.length){box.append(el('p','muted','Den första pokalen väntar.'));return box;}
   const count=el('p','bb-cup-count');
@@ -103,7 +127,7 @@
   const shelves=el('div','bb-shelves');
   for(const t of list){
    const b=button('bb-place','',()=>openTrophy(t)),plate=el('span','bb-plate');
-   plate.append(el('b','',t.team),el('small','',day(t.date)));b.append(cupImg(t.cup),plate);shelves.append(b);
+   plate.append(el('b','',t.team),...(t.stars?[starTag(t.stars)]:[]),el('small','',day(t.date)));b.append(cupImg(t.cup),plate);shelves.append(b);
   }
   // Tomma platser så att sista hyllan går hela vägen: tre per hylla i mobilen, sex på datorn.
   const three=Math.ceil(list.length/3)*3,six=Math.ceil(list.length/6)*6;
@@ -115,9 +139,10 @@
   modal('Prisskåp','<div class="bb-trophy"></div>');
   const box=document.querySelector('.bb-trophy');
   box.append(cupImg(t.cup),el('h3','bb-px',t.team),el('p','',CUP_NAME[t.cup]+' · '+day(t.date,LONG)));
-  if(t.old)box.append(el('p','muted','Från den här kvällen finns bara laget och datumet sparat.'));
+  if(t.stars)box.append(starTag(t.stars));
   const m=t.final;
   if(m){const f=el('div','bb-final');f.append(el('small','','FINALEN'),el('b','bb-px',score(m)),el('span','','mot '+(m.rival||'okänt lag')));box.append(f);}
+  box.append(kingBox(t));
   if(t.way?.length){
    const way=el('div','bb-way');way.append(el('b','','Vägen dit'));
    for(const r of t.way)way.append(el('span','',r.phase+': '+(r.rival||'okänt lag')+', '+score(r)+(r.legs>1?' totalt':'')));

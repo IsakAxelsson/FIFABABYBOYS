@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
 for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler'])require('../'+f+'.js');
-const {matchList,rounds,road,trophies,nights,playerCard}=window.BB_POKALER;
+const {kings,matchList,rounds,road,trophies,nights,playerCard}=window.BB_POKALER;
 const m=(phase,opponent,our,opp)=>({phase,opponent,oppGoals:opp??null,finished:opp!=null,s:[[our,0,0],[0,1,0],[0,0,0]]});
 const cl=(matches,x={})=>({type:'Champions League',team:'SPORTING Lissabon',matches,...x}),vm=(matches,x={})=>({type:'VM',team:'Sverige',matches,...x});
 const status=t=>rounds(t).map(r=>r.status);
@@ -35,6 +35,14 @@ test('prisskåpet: nya och gamla vinster, senaste först',()=>{
  assert.deepEqual(T.map(t=>[t.cup,t.team,t.date]),[['cl','Sporting Lissabon','2026-12-18'],['cl','Sporting Lissabon','2026-10-23'],['cl','Brighton','2025-12-06'],['vm','Ungern','2025-12-06'],['cl','Nantes','2025-08-15']]);
  assert.equal(T[0].final.rival,'Barcelona');assert.equal(T[0].way[0].rival,'Arsenal');
  assert.equal(T[1].final.rival,'Real Madrid'); // ingen final sparad: sista matchen räknas
+});
+test('prisskåpet: stjärnor och kungar, delat vid lika och hela kvällen för gamla vinster',()=>{
+ const H=[['2025-12-06','CL 4 / VM 3,5 – Brighton & Ungern 🏆',[[9,1],[2,8],[0,0]]]];
+ const T=trophies([{date:'2026-12-18',tournaments:[cl([m('Semifinal','Roma',2,0),m('Final','Roma',1,0)],{won:true,stars:'4,5'})]}],H,{0:{s:[[1,1],[5,8],[0,0]]}});
+ assert.deepEqual(T.map(t=>t.stars),[4.5,4,3.5]);
+ assert.deepEqual(T[0].kings,{goals:{n:3,players:[0]},assists:{n:2,players:[1]},points:{n:3,players:[0]}});
+ assert.deepEqual(T[1].kings.goals,{n:5,players:[1]}); // rättad kväll
+ assert.deepEqual(kings([[2,0],[2,0],[0,0]]),{goals:{n:2,players:[0,1]},assists:{n:0,players:[]},points:{n:2,players:[0,1]}});
 });
 test('spelarkort: rättade kvällar, samma datum ihop, delad bästa kväll',()=>{
  const H=[['2025-04-25','CL',[[7,5],[1,1],[0,0]]],['2025-04-25','VM',[[1,0],[9,3],[0,0]]],['2025-05-09','CL',[[1,1],[1,1],[1,1]]]];
