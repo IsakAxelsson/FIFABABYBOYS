@@ -21,7 +21,7 @@
  function games(evenings,skipId){
   const found=[];
   for(const e of evenings||[])for(const t of e.tournaments||[]){
-   let last=null;
+   let last=null;const first=found.length;
    for(const m of t.matches||[]){
     if(m.id===skipId||!m.finished||!Number.isInteger(m.oppGoals)){last=null;continue;}
     const rival=teamName(m.opponent);
@@ -29,6 +29,8 @@
     last={date:e.date,at:String(m.date||e.date),phase:m.phase,team:teamName(t.team),rival,our:goals(m),opp:m.oppGoals,scored:m.s.map(v=>v[0]),title:!!t.won};
     found.push(last);
    }
+   // Vunnen turnering utan sparad final: sista matchen räknas som finalen (Marlin om Barcelona 23 oktober 2026).
+   if(t.won&&last&&!found.slice(first).some(x=>x.phase==='Final'))last.phase='Final';
   }
   return found;
  }

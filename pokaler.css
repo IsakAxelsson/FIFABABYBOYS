@@ -1,0 +1,97 @@
+/* Prisskåp, Vägen till pokalen, spelarkort och historik (Marlin 2026-12-24). Hör ihop med pokaler.js. */
+.bb-cup{display:block;width:auto}
+
+/* ---------- Prisskåp ---------- */
+.bb-cup-count{display:flex;flex-wrap:wrap;gap:6px 26px;margin:0 0 12px;font-weight:800}
+.bb-cup-count b{font-size:22px;color:#ffdb42}
+.bb-shelves{display:grid;grid-template-columns:repeat(6,1fr);border:6px solid #6b3f1d;border-radius:10px;background:linear-gradient(90deg,#241208,#3a2010 50%,#241208);box-shadow:inset 0 0 0 3px #2a1509;padding:8px 6px 2px}
+.bb-place{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;margin:0 0 6px;padding:8px 0 0;border:0;background:radial-gradient(ellipse at 50% 0,#ffdf8a38,transparent 70%);color:#fff;font:inherit}
+button.bb-place:hover .bb-cup,button.bb-place:focus-visible .bb-cup{filter:drop-shadow(0 0 10px #ffe58a)}
+.bb-place .bb-cup{height:112px}
+.bb-plate{box-sizing:border-box;width:100%;min-height:52px;padding:4px 3px;border-top:3px solid #d29157;border-bottom:3px solid #2a1509;background:linear-gradient(#a8693a,#7a4722 30%,#56300f);line-height:1.25;overflow-wrap:anywhere}
+.bb-plate b,.bb-plate small{display:block}.bb-plate b{font-size:15px}.bb-plate small{font-size:12px;color:#ffe9c9}
+.bb-trophy{text-align:center;padding-top:10px}
+.bb-trophy>.bb-cup{height:min(230px,30vh);margin:0 auto 12px}
+.bb-trophy h3{margin:0;font-size:24px;line-height:1.35;color:#ffdb42;overflow-wrap:anywhere}
+.bb-trophy p{margin:6px 0 12px}
+.bb-final{padding:12px;border:1px solid #57a6e8;border-radius:14px;background:#071531}
+.bb-final small{display:block;color:#9fc8ff;font-weight:700}.bb-final b{display:block;margin:4px 0;font-size:30px}
+.bb-way{margin:14px 2px;text-align:left;line-height:1.75}.bb-way b{color:#9fc8ff}.bb-way span{display:block}
+.bb-trophy .btn,.bb-tour a.btn{display:block;text-align:center;text-decoration:none}
+
+/* ---------- Vägen till pokalen: under rutor (100), scener och Breaking News ---------- */
+.bb-road{--u:min(1vh,.5625vw);position:fixed;inset:var(--top) 0 0;z-index:95;display:flex;flex-direction:column;overflow:hidden;color:#fff;background:linear-gradient(#020b23aa,#020b2300 40%),url('/goteborg.webp') center 78%/cover}
+.bb-road header{padding-top:calc(var(--u)*4);text-align:center;text-shadow:3px 3px #000}
+.bb-road h2{margin:0;font-size:calc(var(--u)*6);color:#ffdb42}
+.bb-road header p{margin:calc(var(--u)*1.4) 0 0;font-size:calc(var(--u)*3.2);font-weight:800}
+.bb-road-close{position:absolute;top:18px;right:22px;z-index:2;width:58px;height:58px;border:3px solid #fff;border-radius:50%;background:#c7211c;color:#fff;font:900 26px system-ui,sans-serif}
+.bb-track-road{position:absolute;left:3%;right:3%;bottom:calc(var(--u)*3);display:grid;grid-template-columns:repeat(var(--n),1fr);align-items:end}
+.bb-step{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+.bb-step.up,.bb-goal-cup{padding-bottom:calc(var(--u)*9)}
+.bb-tile{position:relative;z-index:1;width:calc(var(--u)*9);height:calc(var(--u)*9);box-sizing:border-box;border:calc(var(--u)*.6) solid #111;display:grid;place-items:center;font-size:calc(var(--u)*4);background:#4a5f92;box-shadow:inset 4px 4px #8fa5d8,inset -4px -4px #2c3d68}
+.won .bb-tile{background:#12a564;box-shadow:inset 4px 4px #4fe3a0,inset -4px -4px #0a6a40}
+.lost .bb-tile{background:#c7211c;box-shadow:inset 4px 4px #ff7a6e,inset -4px -4px #7c0f0c}
+.next .bb-tile,.half .bb-tile,.even .bb-tile{background:#e08a00;box-shadow:inset 4px 4px #ffd86b,inset -4px -4px #9a5600,0 0 26px #ffdb42}
+/* prickad stig till nästa steg: snett upp eller ner */
+.bb-step::after{content:'';position:absolute;left:50%;width:100%;height:calc(var(--u)*1.4);bottom:calc(var(--sign) + var(--u)*3.8);background:repeating-linear-gradient(90deg,#fff 0 calc(var(--u)*1.3),#0000 0 calc(var(--u)*2.9));transform-origin:0 50%;transform:rotate(var(--tilt));filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+.bb-step{--sign:calc(var(--u)*21);--tilt:-14deg}.bb-step.up{--tilt:14deg}
+.bb-step.up::after{bottom:calc(var(--sign) + var(--u)*12.8)}
+.bb-step.up:nth-last-child(2){--tilt:-4deg}
+.bb-step.won::after{background-image:repeating-linear-gradient(90deg,#ffdb42 0 calc(var(--u)*1.3),#0000 0 calc(var(--u)*2.9))}
+.bb-sign{position:relative;z-index:1;box-sizing:border-box;width:94%;height:calc(var(--u)*19.5);margin-top:calc(var(--u)*1.5);padding:calc(var(--u)*1.1);border:3px solid #57a6e8;border-radius:10px;background:#050f28e6;text-align:center;font-size:calc(var(--u)*2.8);font-weight:800;line-height:1.28;overflow:hidden}
+.bb-sign>*{display:block;font-style:normal;overflow-wrap:anywhere}
+.bb-sign b{font-size:calc(var(--u)*2.2);color:#ffdb42}.bb-sign em,.bb-sign i{font-size:calc(var(--u)*2.4)}.bb-sign em{color:#7cf0b8}
+.lost .bb-sign em,.lost .bb-sign i{color:#ff9aa6}.half .bb-sign em,.even .bb-sign em{color:#fff}
+.bb-crew{display:flex;justify-content:center;margin-bottom:calc(var(--u)*-.4)}
+.bb-crew img{width:calc(var(--u)*16);margin:0 calc(var(--u)*-2.9)}
+.bb-goal-cup{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+.bb-goal-cup .bb-cup{height:calc(var(--u)*27);filter:drop-shadow(0 0 16px #fff9)}
+.bb-goal-cup.won .bb-cup{height:calc(var(--u)*34);filter:drop-shadow(0 0 30px #ffdb42)}
+.bb-podium{box-sizing:border-box;width:86%;height:calc(var(--u)*13);border:calc(var(--u)*.5) solid #111;background:linear-gradient(#ffdb42,#c78a12)}
+
+/* ---------- Spelarkort ---------- */
+.bb-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.bb-card{box-sizing:border-box;min-width:0;overflow:hidden;border:4px solid var(--c);border-radius:18px;padding:14px;background:linear-gradient(color-mix(in srgb,var(--c) 42%,#0b1c46),#0b1c46 38%,#050d24);box-shadow:0 0 16px color-mix(in srgb,var(--c) 35%,transparent)}
+.bb-card-top{display:flex;align-items:flex-end;justify-content:space-between}
+.bb-card-top img{width:158px;max-width:52%;margin:0 0 0 -10px}
+.bb-card-top div{padding-bottom:14px;text-align:right;font-weight:700}
+.bb-card-top b{display:block;font-size:38px;line-height:1.25}
+.bb-card h2{margin:0 -14px 14px;padding:10px;background:var(--c);color:#fff;font-size:24px;text-align:center;text-transform:uppercase}
+.bb-card.p1 h2{color:#111}
+.bb-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.bb-card-grid div{min-width:0;padding:10px;border:1px solid #57a6e8;border-radius:14px;background:#071531}
+.bb-card-grid b{display:block;font-size:25px;color:#ffdb42}.bb-card-grid span{display:block;margin-top:4px;font-size:14px;font-weight:700;line-height:1.25}.bb-card-grid small{color:#b9cdf0;font-size:13px}
+.bb-card svg{display:block;width:100%;height:auto;margin-top:4px}
+.bb-card-span{display:flex;justify-content:space-between;font-size:13px;color:#b9cdf0}
+
+/* ---------- Historik ---------- */
+.bb-nights{max-width:900px;margin:0 auto}
+.bb-nights>h2{margin:18px 0 8px}
+.bb-night{margin-bottom:9px}
+.bb-night summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none}
+.bb-night summary::-webkit-details-marker{display:none}
+.bb-night summary::after{content:'▸';margin-left:4px;font-size:24px}
+.bb-night[open] summary::after{content:'▾'}
+.bb-night[open]{border-color:#ffdb42!important}
+.bb-night summary div{flex:1;min-width:0}
+.bb-night summary b,.bb-night summary span,.bb-night summary small{display:block}
+.bb-night summary b{font-size:18px;color:#ffdb42}.bb-night summary span{margin-top:2px}.bb-night summary small{color:#b9cdf0;font-size:13px}
+.bb-night .bb-cup{height:40px}
+.bb-night-body{margin-top:10px}.bb-night-body .btn{margin:6px 6px 0 0}
+.bb-tour-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.bb-tour-head div{min-width:0}.bb-tour-head b{display:block;font-size:17px}.bb-tour-head span{color:#c9d8f5;font-size:14px}
+.bb-tour-note{margin:4px 0 8px;font-style:italic}
+.bb-line{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #24427a}
+.bb-line span{width:122px;flex:none;color:#9fc8ff;font-size:14px}.bb-line b{flex:1;min-width:0;overflow-wrap:anywhere}
+.bb-line .bb-res{flex:none;min-width:52px;padding:3px 8px;box-sizing:border-box;border-radius:6px;background:#4a5f92;text-align:center}
+.bb-line .win{background:#0a7a4a}.bb-line .loss{background:#a3203c}
+
+@media(max-width:900px){
+ .bb-shelves{grid-template-columns:repeat(3,1fr)}.bb-place.wide{display:none}
+ .bb-place .bb-cup{height:100px}
+ .bb-plate{height:68px;display:flex;flex-direction:column;justify-content:center} /* plats för tvåradiga lagnamn */
+ /* korten bläddras i sidled, nästa kort sticker fram */
+ .bb-cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+ .bb-card{flex:0 0 min(320px,88%);scroll-snap-align:center}
+ .bb-line span{width:108px;font-size:13px}
+}
