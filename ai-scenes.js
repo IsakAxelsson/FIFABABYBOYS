@@ -676,7 +676,7 @@ function voicePicker(v,refresh){
 // Titlarna står under namnen på startsidan. 1–5 gånger per år, efter en spelkväll där Jonatan haft flest poäng,
 // kallar ledningen till möte: Jonatan byter titel med Isak eller får en ny titel. August avgör med sin kaptenskod.
 const DEFAULT_TITLES=['Assisterande lagkapten','Materialare','Lagkapten'];
-const NEW_TITLES=['Materialchef','Chef för strumpor och skosnören','Senior materialstrateg','Biträdande assisterande lagkapten','Vice materialare med visst inflytande','Kitansvarig (utökat mandat)','Klubbens tröjtvättsambassadör','Materialare emeritus','Chief Equipment Officer','Lagkaptenens högra hand (på prov)','Ansvarig för bollpumpen','Interimistisk vice kapten','Materialare och moralisk ledare','Ledningsgruppens observatör','Kapten över bänken'];
+const NEW_TITLES=['Materialchef','Chef för strumpor och skosnören','Senior materialstrateg','Biträdande assisterande lagkapten','Vice materialare med visst inflytande','Kitansvarig (utökat mandat)','Klubbens tröjtvättsambassadör','Materialare emeritus','Chief Equipment Officer','Lagkaptenens högra hand (på prov)','Ansvarig för bollpumpen','Interimistisk vice kapten','Materialare och moralisk ledare','Ledningsgruppens observatör','Kapten över bänken','Assistent till den assisterande lagkaptenen'];
 const titles=()=>{const t=state.titles;return Array.isArray(t)&&t.length===3?t:DEFAULT_TITLES;};
 function paintTitles(){
  document.querySelectorAll('.players-v9 .pcard').forEach(card=>{const h=card.querySelector('h2');if(!h)return;const i=N.findIndex(n=>n.toUpperCase()===h.textContent.trim().toUpperCase());if(i<0)return;
