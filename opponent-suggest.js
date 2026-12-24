@@ -55,7 +55,16 @@
   for(let i=played.length-1;i>=0&&played[i].phase===phase&&key(played[i].opponent)===last;i--)legs++;
   return legs===1?spelling(evenings,played.at(-1).opponent):'';
  }
- root.BB_OPPONENTS={teams,suggest,spelling,returnOpponent};
+ // Fasen som fylls i på nästa match (Marlin 2026-12-24): ett steg upp efter varje slutspelsmatch, men i
+ // Champions League först efter returen. Gruppspelets längd vet vi inte, så där byter man själv.
+ const LADDER=[...TWO_LEGS,'Final'];
+ function nextPhase(tournament){
+  const phases=(tournament?.matches||[]).map(m=>m.phase).filter(p=>p!=='Annat'),last=phases.at(-1),step=LADDER.indexOf(last);
+  if(step<0)return 'Gruppspel';
+  const firstLeg=isNational(tournament.type)===false&&TWO_LEGS.includes(last)&&phases.at(-2)!==last;
+  return firstLeg?last:LADDER[step+1]||last;
+ }
+ root.BB_OPPONENTS={teams,suggest,spelling,returnOpponent,nextPhase};
  if(typeof document==='undefined')return;
 
  // Skrivfält -> rutan under där förslagen visas.
@@ -72,6 +81,13 @@
  }
  document.addEventListener('input',e=>{if(Object.hasOwn(FIELDS,e.target.id))show(e.target.id);});
  document.addEventListener('change',e=>{if(e.target.id==='phase')show('opponent');if(e.target.id==='ttype')show('tteam');});
+ // Fyll i fasen när "Ny match" öppnas. Den går att ändra som vanligt, och returmötets lag visas direkt.
+ const openMatch=root.newMatch;
+ root.newMatch=function(...a){
+  const result=openMatch.apply(this,a),phase=document.getElementById('phase');
+  if(phase){phase.value=nextPhase(activeT());show('opponent');}
+  return result;
+ };
  // Rätta stavningen precis innan matchen eller turneringen skapas.
  function spellBefore(fn,id){
   const original=root[fn];

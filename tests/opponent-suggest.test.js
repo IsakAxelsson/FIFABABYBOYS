@@ -51,3 +51,19 @@ test('handskrivet lag följer turneringen det skrevs in i',()=>{
  const e=[{tournaments:[{type:'VM',team:'Sverige',matches:[{opponent:'Wakanda',date:NEW}]}]}];
  assert.deepStrictEqual([...O.suggest(e,'waka','','VM')],['Wakanda']);assert.deepStrictEqual([...O.suggest(e,'waka','','Champions League')],[]);
 });
+const next=(type,...phases)=>O.nextPhase({type,matches:phases.map(p=>m(p,''))});
+test('VM: nästa fas fylls i efter varje slutspelsmatch',()=>{
+ const steps=['Sextondelsfinal','Åttondelsfinal','Kvartsfinal','Semifinal','Final'];
+ for(let i=0;i<4;i++)assert.strictEqual(next('VM','Gruppspel',...steps.slice(0,i+1)),steps[i+1]);
+});
+test('Champions League: samma fas till returen, sedan nästa, och finalen är en match',()=>{
+ assert.strictEqual(next('Champions League','Gruppspel','Kvartsfinal'),'Kvartsfinal');
+ assert.strictEqual(next('Champions League','Gruppspel','Kvartsfinal','Kvartsfinal'),'Semifinal');
+ assert.strictEqual(next('Champions League','Kvartsfinal','Kvartsfinal','Semifinal'),'Semifinal');
+ assert.strictEqual(next('Champions League','Semifinal','Semifinal'),'Final');
+});
+test('ny turnering och gruppspel ger Gruppspel, Annat räknas inte',()=>{
+ for(const t of ['VM','Champions League']){assert.strictEqual(next(t),'Gruppspel');assert.strictEqual(next(t,'Gruppspel','Gruppspel'),'Gruppspel');assert.strictEqual(next(t,'Final'),'Final');}
+ assert.strictEqual(next('VM','Kvartsfinal','Annat'),'Semifinal');
+ assert.strictEqual(O.nextPhase(null),'Gruppspel');
+});
