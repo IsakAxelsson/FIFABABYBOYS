@@ -141,3 +141,4 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - pokaler.js + pokaler.css (Marlin 2026-12-24): prisskåp under Priser, Vägen till pokalen, spelarkort överst i Statistik och historik med en rad per kväll. Pokalerna (`ikoner/pokal-cl.png`, `pokal-vm.png`) är egna pixelteckningar; CL-pokalen är ritad efter Marlins foto. Gamla vinster läses ur namnen i `HIST` (🏆).
 - Vägen till pokalen visas bara på datorn när en slutspelsmatch avslutas. Den stängs med krysset, Escape eller när nästa match startar. Den ligger alltid under Breaking News och scenerna (z-index 95).
 - Prisskåpet visar lagets stjärnor (`ikoner/stjarna.png`) och skyttekung, assistkung och poängkung. För vinster före 23 oktober 2026 läses stjärnorna ur `HIST`-namnet, och kungarna gäller hela kvällen eftersom matcherna inte sparades då.
+- Spelarkorten: figurerna kommer upp direkt ur namnbandet, utan mellanrum (Marlin).
