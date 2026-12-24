@@ -90,6 +90,7 @@
 
  /* ---------- VS-skärmen, bara på datorn ----------
     Ligger under scenerna. Breaking News väntar tills den är klar. Klick eller Escape stänger direkt. */
+ const VS_ON=false; // avstängd tills motståndarna har lagens riktiga matchställ och Marlin har sagt ja
  const SHOW_MS=5000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
  let vs=null,timer=null,seen;
@@ -120,7 +121,7 @@
   if(!now)return closeVersus();
   // En dator som varit utan nät länge visar inte en match som redan har pågått ett tag.
   const onArena=!document.getElementById('sceneWrap').classList.contains('hide');
-  if(started&&bigScreen.matches&&onArena&&Math.abs(Date.now()-Date.parse(m.date))<FRESH_MS)showVersus(activeT(),m);
+  if(VS_ON&&started&&bigScreen.matches&&onArena&&Math.abs(Date.now()-Date.parse(m.date))<FRESH_MS)showVersus(activeT(),m);
  }
  const drawAll=root.render;
  root.render=function(...a){const r=drawAll.apply(this,a);for(const f of [follow,followMatch])try{f();}catch(e){console.error('Startsidan:',e);}return r;};
