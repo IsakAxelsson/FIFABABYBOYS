@@ -417,6 +417,7 @@ function galaRevealed(y){
  if(state.aiGalaShown?.[String(y)])return true;
  return (state.evenings||[]).some(e=>Number(String(e.date).slice(0,4))>y);
 }
+window.bbGalaRevealed=galaRevealed; // Statistik döljer året tills galan har visats
 // Testknappen visar påhittade siffror så att inga riktiga vinnare avslöjas i förväg.
 function makeGalaDemo(){
  const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
