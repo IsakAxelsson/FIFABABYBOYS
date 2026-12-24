@@ -189,7 +189,7 @@ async function run(sc,opts){
 function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.push({at:Date.now(),type:sc.type,player:sc.player??null,call:sc.call??null,live:!!sc.live,phase:sc.phase||null,lines:sc.lines.filter(l=>l.who!==undefined).map(l=>[String(l.who),l.text])});}catch{}}
 // Steg 2: Claude skriver om mallens repliker live (server-funktionen /api/ai-scene).
 // Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
-const LIVE_TIMEOUT=35000;
+const LIVE_TIMEOUT=35000,GALA_TIMEOUT=58000;
 let liveWarned=false,lastLiveReason='';
 async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
  if(window.bbTestMode?.()){lastLiveReason='testläge';return null;} // testläget får aldrig kosta något
@@ -228,6 +228,11 @@ async function voiceLines(sc){
  }catch(e){lastVoiceReason=e?.name==='AbortError'?'timeout':'nätverk';return false;}
  finally{clearTimeout(timer);}
 }
+// Galan spelas en enda gång och sparas för alltid, så ett tillfälligt fel hos AI:n får ett försök till.
+async function galaLive(sc,facts){
+ const lines=await liveLines(sc,facts,GALA_TIMEOUT);
+ return lines||(/^(timeout|nätverk|rate|error|parse|shape|HTTP 5)/.test(lastLiveReason)?liveLines(sc,facts,GALA_TIMEOUT):null);
+}
 async function previewScene(sc){
  // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
  const facts=sc.facts;delete sc.facts;
@@ -246,7 +251,7 @@ async function broadcast(sc){
  if(sc&&state.aiScenesOff?.[sc.type])return;
  const facts=sc.facts;delete sc.facts;
  if(!isAdmin()){playScene(sc);return;}
- if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
+ if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await(sc.type==='gala'?galaLive:liveLines)(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
  if(sc.type==='gala'&&sc.year&&sc.year!=='TEST')saveGala(sc);
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
@@ -316,7 +321,24 @@ function yearTotals(year){
  for(const e of state.evenings||[]){if(!String(e.date).startsWith(year))continue;n++;for(const t of e.tournaments||[])for(const m of t.matches||[])m.s.forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return n?s:null;
 }
-function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:`Ballon d'Baby ${year}. Årets totala statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.\n'+careerTotals()};}
+// Allt Pixel-Zidane kan berätta om vinnarna: årets siffror, bästa kvällarna, vem som passar vem och vunna turneringar.
+function galaFacts(year,s,awards){
+ const y=String(year),out=[`Ballon d'Baby ${y}. Årets totala statistik: ${fmtS(s)}.`,'PRISER OCH VINNARE: '+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.'];
+ const evenings=(state.evenings||[]).filter(e=>String(e.date).startsWith(y));
+ try{
+  const best=[0,1,2].map(p=>window.BB_POKALER.nights(state.evenings,HIST,state.histOverrides).filter(n=>String(n.date).startsWith(y)).map(n=>({date:n.date,g:n.s[p][0],a:n.s[p][1]})).sort((x,z)=>z.g+z.a-x.g-x.a)[0]);
+  out.push('Bästa spelkvällen under året: '+best.map((b,p)=>b?`${N[p]} ${b.date} (${b.g} mål, ${b.a} assist)`:'').filter(Boolean).join('; ')+'.');
+  const cups=window.BB_POKALER.trophies(state.evenings,HIST,state.histOverrides).filter(t=>String(t.date).startsWith(y));
+  out.push(`Vunna turneringar under året: ${cups.length}${cups.length?' ('+cups.slice(0,12).map(t=>`${t.cup==='vm'?'VM':'Champions League'} med ${t.team} ${t.date}`).join('; ')+')':''}.`);
+ }catch(e){console.warn('Galafakta:',e);}
+ const matches=evenings.flatMap(allMatches);
+ if(matches.some(m=>m.assistLog?.some(Number.isInteger)))out.push('Från de kvällar där det sparats vem som passade vem: '+fmtLinks(matches));
+ const last=evenings.filter(e=>allMatches(e).length).sort((a,b)=>a.date<b.date?1:-1)[0];
+ if(last)out.push(fmtSum(`Årets sista spelkväll (${last.date})`,allMatches(last)));
+ out.push(titleFacts(),careerTotals());
+ return out.filter(Boolean).join('\n');
+}
+function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:galaFacts(year,s,awards)};}
 window.bbAiYearAwards=year=>{const s=yearTotals(String(year));return s?{s,awards:L.galaAwards(s)}:null;};
 
 // ---------- Krokar i befintliga funktioner ----------
@@ -400,6 +422,7 @@ function swapNavButton(tries=0){
 // Marlin 2026-12-21: tacktalen skrivs av AI en gång när galan körs och sparas, så att galan
 // ser likadan ut varje gång den spelas upp igen (ljudfiler sparas inte, de raderas efter 2 h).
 function saveGala(sc){
+ if(state.aiGalaScenes?.[String(sc.year)])return; // en gala skrivs aldrig om
  state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:!!sc.live,lines:sc.lines.map(({audio,...l})=>l)}};
 }
 async function replayGala(y){
@@ -408,7 +431,7 @@ async function replayGala(y){
  const g=makeGala(y);if(!g)return;
  // Ingen sparad gala (t.ex. år innan galan fanns): admin låter AI skriva talen en gång och sparar dem.
  if(isAdmin()&&!window.bbTestMode?.()){const facts=g.facts;delete g.facts;const done=loadingCard(g);
-  try{const lines=await liveLines(g,facts);if(lines){g.lines=lines;g.live=true;saveGala(g);save();}}finally{done();}}
+  try{const lines=await galaLive(g,facts);if(lines){g.lines=lines;g.live=true;saveGala(g);save();}}finally{done();}}
  else delete g.facts;
  playScene(g);
 }

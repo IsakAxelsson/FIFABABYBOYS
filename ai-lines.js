@@ -214,13 +214,45 @@ const SPEECH={
  1:[a=>`${a.value} ${a.unit}. Och fortfarande materialare. Jag tar emot priset under protest.`,a=>`Jag vill tacka ingen, för ingen passade mig. Nej, skämt. Lite. Ni kommer sakna mig när jag slutar.`],
  2:[a=>`En kapten måste visa vägen. Det här är ett kvitto på organisationen.`,a=>`Det finns en anledning till att jag är kapten. Den står på det här priset.`]
 };
+// Pixel-Zidane leder galan på engelska (Marlin 2026-12-24). Det här är reservmanuset om AI:n inte svarar.
+// Presentationen (intro) avslöjar aldrig vinnaren: namnet kommer först efter trumvirveln.
+const and=(list,w)=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' '+w+' '+list.at(-1);
+const EN_UNITS={fairplay:['red card','red cards'],assists:['assist','assists'],goals:['goal','goals'],main:['point','points']};
+const enCount=a=>a.value+' '+EN_UNITS[a.key][a.value===1?0:1];
+const HINTS={
+ 0:['He is the vice captain. He is very loyal to the captain. Very, very loyal.','He wears his cap also in the evening. I respect this. My head is cold too.'],
+ 1:['He takes care of the shirts. He would like, maybe, one day, to take care of something more.','When he does not get the ball, he goes to bed. This is discipline.'],
+ 2:['He says he is a democratic captain. The other two did not vote.','He finds the pass. Then he explains the pass. For a long time.']
+};
+const ZIDANE={
+ welcome:[y=>`Good evening. Welcome to the Ballon d'Baby ${y}. I don't speak a lot. The football speaks. Tonight, unfortunately, also these three.`,y=>`Good evening, everybody. This is the Ballon d'Baby ${y}. I won one like this in 1998. That one was a little bigger. But this one is beautiful.`],
+ intro:{
+  fairplay:a=>`The Fair Play award. Me, I had fourteen red cards. So I am the expert. The winner has ${enCount(a)}.`,
+  assists:a=>`The best passer of the year. ${enCount(a)}. To give the ball, it is a beautiful thing. Not everybody here knows this.`,
+  goals:a=>`The top scorer. ${enCount(a)}. I was a number ten. I like goals. Simple as that.`,
+  main:a=>`And now, the big one. Goals and assists together, ${enCount(a)}. When you have it, you have it.`
+ },
+ name:[n=>`The winner is... ${n}!`,n=>`I open the envelope. Voilà. ${n}!`,n=>`I already knew this. I said nothing. ${n}!`,n=>`It is... ${n}. Come, come.`],
+ bye:[()=>`Thank you. It was beautiful. Now you go and work. That's it. Good night.`,()=>`Voilà. Finished. Enjoy tonight, because tomorrow it is zero goals for everybody. Good night.`]
+};
+// rng: samma år ger alltid samma reservmanus, så att även en gala utan AI-repliker är likadan varje gång.
+function seeded(text){let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h=Math.imul(h^h>>>15,h|1);h^=h+Math.imul(h^h>>>7,h|61);return((h^h>>>14)>>>0)/4294967296;};}
 function galaLines(year,awards){
- const lines=[];const units={fairplay:'röda kort',assists:'assist',goals:'mål',main:'poäng'};
- for(const a of awards){
-  lines.push({type:'reveal',title:a.title.replace(/^Årets /,'Årets ')+' går till…',winners:a.winners,value:a.value,unit:units[a.key]});
-  for(const w of a.winners)lines.push({who:w,text:pick(SPEECH[w],{value:a.value,unit:units[a.key]})});
-  lines.push({type:'clear'});
- }
+ const rng=seeded('gala '+year+' '+awards.map(a=>a.key+a.value+a.winners.join('')).join(' ')),one=list=>list[Math.floor(rng()*list.length)];
+ const units={fairplay:'röda kort',assists:'assist',goals:'mål',main:'poäng'};
+ const lines=[{who:'zidane',cue:'welcome',text:one(ZIDANE.welcome)(year)}];
+ awards.forEach((a,i)=>{
+  const base={key:a.key,title:a.title,winners:a.winners};
+  lines.push({type:'award',...base,value:a.value,unit:units[a.key]});
+  const shared=a.winners.length>1;
+  lines.push({who:'zidane',cue:'intro',winners:a.winners,text:ZIDANE.intro[a.key](a)+' '+(shared?'And this time, we have more than one winner.':one(HINTS[a.winners[0]]))});
+  lines.push({type:'drum',...base});
+  lines.push({who:'zidane',cue:'name',winners:a.winners,text:ZIDANE.name[i%ZIDANE.name.length](and(a.winners.map(w=>N[w]),'and'))});
+  lines.push({type:'enter',...base});
+  for(const w of a.winners)lines.push({who:w,cue:'speech',award:a.key,text:one(SPEECH[w])({value:a.value,unit:a.key==='fairplay'&&a.value===1?'rött kort':units[a.key]})});
+  lines.push({type:'exit',...base});
+ });
+ lines.push({who:'zidane',cue:'bye',text:one(ZIDANE.bye)()});
  return lines;
 }
 
