@@ -6,11 +6,19 @@
 .scene .bottom-live h4{line-height:1.35}
 .small-total i{font-style:normal}
 
+/* Meddelanden: stora nog att läsa, och ovanför menyn i mobilen */
+#toast{z-index:100000;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);font-size:17px;line-height:1.3;text-align:center}
+
 /* Testläge */
-#bbTestBanner{position:fixed;inset:0 0 auto;z-index:99999;height:36px;display:flex;align-items:center;justify-content:center;gap:12px;background:#ffdb42;color:#111;font:800 13px/1 system-ui,sans-serif;white-space:nowrap}
-#bbTestBanner button{min-height:28px;padding:2px 12px;border:1px solid #111;border-radius:8px;background:#fff;color:#111;font:inherit}
-.bb-test{padding-top:36px!important}
-.bb-test.bb-tv .scene{height:calc(100vh - 36px);height:calc(100dvh - 36px)}
+.bb-test-status{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:10px;border:1px solid #54719e;font-weight:800}
+.bb-test-status.on{background:#06472d;border-color:#19d688}
+/* --top: det som ligger överst på skärmen. Utan testläge bara klockan när sidan är öppnad från hemskärmen. */
+:root{--top:env(safe-area-inset-top)}
+body{padding-top:var(--top)}
+#side .side-header{top:var(--top)!important}
+.bb-test{--top:calc(44px + env(safe-area-inset-top))}
+#bbTestBanner{position:fixed;inset:0 0 auto;z-index:99999;box-sizing:border-box;height:var(--top);padding-top:env(safe-area-inset-top);border-bottom:2px solid #111;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#071a3a env(safe-area-inset-top),#ffdb42 env(safe-area-inset-top));color:#111;font:900 16px/1 system-ui,sans-serif;white-space:nowrap}
+#bbTestBanner button{min-height:32px;padding:2px 12px;font-size:14px!important;border:1px solid #111;border-radius:8px;background:#fff;color:#111;font:inherit}
 
 [hidden].bb-meet,.bb-tools,.bb-goals,.bb-undo,.bb-tabs{display:none}
 .bb-back[hidden],.bb-tools [hidden]{display:none!important}
@@ -28,7 +36,7 @@
 
 /* ---------- Storbild ---------- */
 .bb-tv{overflow:hidden}
-.bb-tv .scene{--u:min(1vh,.5625vw);box-sizing:border-box;height:100vh;height:100dvh;min-height:0;max-width:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:calc(var(--u)*11.5) auto minmax(0,1fr) auto auto;gap:calc(var(--u)*1.7);padding:calc(var(--u)*2) calc(var(--u)*4);background:linear-gradient(#030a2080,#030a20cc),url('/goteborg.webp') center/cover no-repeat!important}
+.bb-tv .scene{--u:min(1vh,.5625vw);box-sizing:border-box;height:calc(100vh - var(--top));height:calc(100dvh - var(--top));min-height:0;max-width:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:calc(var(--u)*11.5) auto minmax(0,1fr) auto auto;gap:calc(var(--u)*1.7);padding:calc(var(--u)*2) calc(var(--u)*4);background:linear-gradient(#030a2080,#030a20cc),url('/goteborg.webp') center/cover no-repeat!important}
 .bb-tv .scene>*{margin:0!important;max-width:none!important;width:auto}
 .bb-tv .scene .arcade-header{grid-area:1/1;padding:0;border:0;background:none;box-shadow:none}
 .bb-tv .arcade-nav,.bb-tv .below-v9,.bb-tv:not(.bb-admin) .bb-undo,.bb-tv .holm-toggle,.bb-tv .bb-back{display:none!important}
@@ -124,8 +132,7 @@
  .bb-mobil .scene .pcard{gap:5px!important;padding:6px 5px!important}
  .bb-mobil .scene .pcard .pc-title,.bb-mobil .scene .pcard .small-total,.bb-mobil .scene .pcard .stats-overlay .points,.bb-mobil .scene .pcard>div:has(>.btn){display:none!important}
  .bb-mobil .scene .pcard h2{font-size:16px!important;line-height:1.1}
- .bb-mobil .scene .players-v9 .pcard .portrait-v9:nth-child(n){height:clamp(44px,calc(100dvh - var(--rest,632px) - env(safe-area-inset-bottom)),124px)!important;margin:0 0 -5px!important;object-fit:contain!important;object-position:center bottom!important}
- .bb-test.bb-mobil .scene{--rest:668px}
+ .bb-mobil .scene .players-v9 .pcard .portrait-v9:nth-child(n){height:clamp(44px,calc(100dvh - var(--rest,632px) - var(--top) - env(safe-area-inset-bottom)),124px)!important;margin:0 0 -5px!important;object-fit:contain!important;object-position:center bottom!important}
  .bb-mobil .scene .pcard .stats-overlay{order:1;width:100%!important;min-height:0;padding:5px 2px!important}
  .bb-mobil .scene .pcard .stats-overlay>div:not(.red-card-count){font-size:20px;line-height:1;flex:1;text-align:center}
  .bb-mobil .scene .pcard .stats-overlay small{display:block;font-size:9px!important;margin-top:3px}
@@ -137,6 +144,7 @@
  .bb-mobil.bb-live .scene .game-action[aria-label="Ny match"],.bb-mobil:not(.bb-live) .scene .game-action[aria-label="Avsluta match"]{display:none}
  .bb-mobil .scene .game-action{width:100%!important;height:46px!important;min-height:0!important}
 
+ .bb-mobil #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
  .bb-mobil .bb-tabs{position:fixed;left:0;right:0;bottom:0;z-index:900;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:#040b20f7;border-top:1px solid #57c7ff}
  .bb-tabs button{min-height:50px;padding:2px 0;border:0;background:none;color:#9fc8ff;font-size:11px;font-weight:800;touch-action:manipulation}
  .bb-tabs img{display:block;height:26px;margin:0 auto 3px;image-rendering:pixelated}
@@ -147,7 +155,6 @@
 /* Låga telefonskärmar: Ångra och Avsluta match bredvid varandra */
 @media(max-width:700px) and (max-height:720px){
  .bb-mobil .scene{--rest:580px}
- .bb-test.bb-mobil .scene{--rest:616px}
  .bb-mobil.bb-live.bb-admin .scene .bb-undo{width:calc(58% - 7px);align-self:flex-start;min-height:46px;font-size:13px;padding:0 6px}
  .bb-mobil.bb-live.bb-admin .scene .action-row{width:42%;align-self:flex-end;margin:-53px 0 0!important}
  .bb-mobil.bb-live .scene .game-action{font-size:12px!important;padding:0 4px!important}
