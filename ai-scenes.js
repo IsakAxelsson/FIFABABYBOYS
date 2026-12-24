@@ -263,10 +263,11 @@ function fmtMatch(m){const our=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0),opp=m.oppG
  const seq=(m.goalLog||[]).map((g,k)=>Number.isInteger(g)?N[g]+(Number.isInteger(m.assistLog?.[k])&&m.assistLog[k]!==g?' (assist '+N[m.assistLog[k]]+')':''):null).filter(Boolean);
  return `${m.phase||'Match'}${m.opponent?' mot '+m.opponent:''}: ${our}–${opp}${m.finished?(our>opp?' vinst':our<opp?' förlust':' oavgjort'):' (pågår/ej spelad)'}. ${fmtS(m.s||[])}.${seq.length?' Målordning: '+seq.join(', ')+'.':''}`;}
 function fmtSum(label,matches){const x=L.sum(matches);return `${label}: ${x.played} spelade matcher, ${x.w} V / ${x.d} O / ${x.l} F, målskillnad ${x.our}–${x.opp}. ${fmtS(x.s)}. ${fmtLinks(matches)}`;}
-function careerTotals(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
+function careerTotals(){const {s,n}=careerArr();return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
+function careerArr(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  try{for(const [hi,h] of HIST.entries()){n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
  for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
- return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
+ return {s,n};}
 function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
 // Slutspel som i riktiga Champions League (Marlin 2026-12-21): två matcher i rad mot samma lag i samma fas
 // är ett dubbelmöte, och det sammanlagda resultatet avgör vem som går vidare. Finalen är en match.
@@ -513,8 +514,29 @@ function commentFacts(ev){
  const what=ev.kind==='goal'?`HÄNDELSE: MÅL av ${N[ev.player]}${Number.isInteger(ev.assister)?' efter assist från '+N[ev.assister]:' (ingen assist)'}. Siffrorna nedan är redan uppdaterade med målet.`
   :ev.kind==='red'?`HÄNDELSE: RÖTT KORT till ${N[ev.player]}.`
   :'HÄNDELSE: en kommentar i båset (t.ex. avspark, slutsignal eller hälsning). Utkastet visar vad den gäller.';
- return what+'\n\n'+factsFor('commentary',{m,t,e,extra:m?.phase?'Matchtyp: '+m.phase+(m.opponent?' mot '+m.opponent:'')+'.':''});
+ const ms=milestoneFacts(ev);
+ return what+'\n\n'+factsFor('commentary',{m,t,e,extra:[m?.phase?'Matchtyp: '+m.phase+(m.opponent?' mot '+m.opponent:'')+'.':'',ms].filter(Boolean).join('\n')});
 }
+// Marlin 2026-12-24: Glenn och Niklas ska komma ihåg milstolpar i karriären och nämna dem lagom ofta
+// (t.ex. "fyra mål kvar till 700"). Bara karriärsiffror, aldrig årets ställning (galan är hemlig).
+function milestoneFacts(ev,rand=Math.random){
+ try{
+  if(ev?.kind!=='goal')return '';
+  const {s}=careerArr();const out=[];
+  const check=(label,val,step,left)=>{const next=Math.ceil((val+1)/step)*step;
+   if(val>0&&val%step===0)out.push({reached:true,txt:`${label}: nådde just ${val} med det här målet – en jämn milstolpe!`});
+   else if(next-val<=left)out.push({txt:`${label}: ${next-val} kvar till ${next}.`});};
+  const p=ev.player,a=Number.isInteger(ev.assister)&&ev.assister!==p?ev.assister:null;
+  if(Number.isInteger(p))check(N[p]+', mål i karriären',s[p][0]||0,100,5);
+  if(a!==null)check(N[a]+', assist i karriären',s[a][1]||0,100,5);
+  check('Laget, mål totalt i karriären',s.reduce((x,v)=>x+(v[0]||0),0),250,8);
+  if(!out.length)return '';
+  // lagom ofta: en milstolpe som nås nu nämns alltid, en som närmar sig ungefär var tredje gång
+  if(!out.some(o=>o.reached)&&rand()>.35)return '';
+  return 'MILSTOLPAR (karriären; nämn kort och naturligt om det passar, gärna med nedräkning – inte i varje replik): '+out.map(o=>o.txt).join(' ');
+ }catch{return '';}
+}
+window.bbMilestoneFacts=milestoneFacts;window.bbCareer=careerTotals;
 async function liveComment(ev,lines){
  const sc={type:'commentary',lines:lines.map(l=>({who:l.who,text:l.text}))};
  const out=await liveLines(sc,commentFacts(ev),COMMENT_AI_TIMEOUT);
