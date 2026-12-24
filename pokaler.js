@@ -88,7 +88,10 @@
   return {total:list.reduce((a,n)=>a+points(n.s[p]),0),night:best(points),goals:best(v=>v[0]),assists:best(v=>v[1]),
    tops:list.filter(n=>points(n.s[p])===Math.max(...n.s.map(points))).length,curve:list.map(n=>points(n.s[p]))};
  }
- root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard};
+ // Bara de senaste spelkvällarna får rättas, äldre är låsta även för admin (Marlin 2026-12-24). Samma datum räknas som en kväll.
+ const OPEN_NIGHTS=5;
+ const isOpenNight=(date,evenings,hist)=>[...new Set([...(evenings||[]).map(e=>e.date),...hist.map(h=>h[0])])].sort().slice(-OPEN_NIGHTS).includes(date);
+ root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard,isOpenNight};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -248,6 +251,7 @@
   return row;
  }
  const html=(box,text)=>box.insertAdjacentHTML('beforeend',text);
+ const lockNote=()=>el('p','muted','🔒 Låst. Bara de '+OPEN_NIGHTS+' senaste spelkvällarna kan ändras.');
  function tournamentBox(e,t){
   const box=el('div','list-card bb-tour'),head=el('div','bb-tour-head'),name=el('div');
   name.append(el('b','',teamName(t.team)||'Okänt lag'),el('span','',(t.type||'')+' · '+t.stars+' ★ · '+(t.closed?t.won?'Vinnare':'Förlorare':'Pågående')));
@@ -261,7 +265,7 @@
    box.append(line);
   }
   if(t.won&&t.video)box.append(film(t.video));
-  if(state.admin)box.append(button('btn',t.closed?'✏️ Ändra turneringsresultat':'🏁 Avsluta turnering',()=>finishTournament(e.id,t.id)));
+  if(state.admin&&!nightLocked(e))box.append(button('btn',t.closed?'✏️ Ändra turneringsresultat':'🏁 Avsluta turnering',()=>finishTournament(e.id,t.id)));
   return box;
  }
  root.renderHistory=function(){
@@ -272,7 +276,8 @@
    rows.push([e.date,nightRow(e.id,e.date,s,list.length+(list.length===1?' match':' matcher'),(e.tournaments||[]).filter(t=>t.won).map(t=>cupOf(t.type)),box=>{
     html(box,statTable(s,s.map(v=>v[2])));
     for(const t of [...(e.tournaments||[])])box.append(tournamentBox(e,t));
-    if(state.admin)box.append(button('btn',e.closed?'🔓 Lås upp / korrigera':'✏️ Korrigera kväll',()=>editEvening(e.id)),button('btn red','🗑️ Ta bort spelkväll',()=>deleteEvening(e.id)));
+    if(state.admin&&nightLocked(e))box.append(lockNote());
+    else if(state.admin)box.append(button('btn',e.closed?'🔓 Lås upp / korrigera':'✏️ Korrigera kväll',()=>editEvening(e.id)),button('btn red','🗑️ Ta bort spelkväll',()=>deleteEvening(e.id)));
    })]);
   }
   HIST.forEach(([date,label,original,reds],i)=>{
@@ -280,7 +285,7 @@
    rows.push([date,nightRow('h'+i,date,s,label.replace('🏆','').trim(),old.filter(t=>t.date===date&&label.includes('🏆')).map(t=>t.cup),box=>{
     html(box,statTable(s,o?.reds||reds||[0,0,0]));
     box.append(el('p','muted','Matcherna sparades inte på den här tiden.'));
-    if(state.admin)box.append(button('btn','✏️ Korrigera statistik',()=>editOldHistory(i)));
+    if(state.admin)box.append(nightLocked({date})?lockNote():button('btn','✏️ Korrigera statistik',()=>editOldHistory(i)));
    })]);
   });
   rows.sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0);

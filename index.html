@@ -759,6 +759,7 @@ function finishTournament(eid,tid){
  const e=eid?state.evenings.find(x=>x.id===eid):activeE();
  const t=tid?e?.tournaments.find(x=>x.id===tid):activeT();
  if(!e||!t)return notify('Turneringen hittades inte');
+ if(stopIfLocked(e))return;
  if(!tid&&e.closed)return notify('Spelkvällen är låst');
  if(t.matches.some(m=>!m.finished))return notify('Avsluta pågående matcher först');
  const winner=t.outcome==='winner'||(!t.outcome&&t.won);
@@ -784,7 +785,7 @@ async function uploadVictoryVideo(file,eid,tid){
 async function saveTournamentResult(eid,tid){
  if(!state.admin||!cloudReady)return;
  const e=state.evenings.find(x=>x.id===eid),t=e?.tournaments.find(x=>x.id===tid);
- if(!t)return;
+ if(!t||stopIfLocked(e))return;
  if(t.matches.some(m=>!m.finished))return notify('Avsluta matcherna först');
  const btn=$('tourSaveBtn'),status=$('tourUploadStatus');
  if(btn.disabled)return;
@@ -969,8 +970,11 @@ function subtractStat(i,kind){
  if(m.s[i][j]<1){notify('Finns inget att ta bort.');return}
  m.s[i][j]--;if(m.acts){const n=m.acts.lastIndexOf(kind+i);if(n>=0)m.acts.splice(n,1);}if(kind==='g'&&m.goalLog){const n=m.goalLog.lastIndexOf(i);if(n>=0){m.goalLog.splice(n,1);m.assistLog?.splice(n,1);}}if(kind==='a'&&m.assistLog){const n=m.assistLog.lastIndexOf(i);if(n>=0)m.assistLog[n]=null;}save();render();notify('Korrigerade '+PEOPLE[i]+' – '+(j===0?'mål':'assist'));
 }
+// Den pågående kvällen går alltid att ändra, annars bara de senaste (pokaler.js).
+function nightLocked(ev){return !(ev.id&&ev.id===state.activeEvening)&&!window.BB_POKALER.isOpenNight(ev.date,state.evenings,HIST);}
+function stopIfLocked(ev){const locked=nightLocked(ev);if(locked)notify('🔒 Spelkvällen är låst. Bara de senaste kan ändras.');return locked;}
 function editEvening(eid){
- if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev)return;
+ if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev||stopIfLocked(ev))return;
  if(ev.closed){if(!confirm('Lås upp den avslutade spelkvällen för korrigering?'))return;ev.closed=false;save();notify('Spelkvällen upplåst');}
  const items=ev.tournaments.flatMap(t=>t.matches.map(m=>({t,m})));
  modal('✏️ Korrigera spelkväll '+ev.date,`<p class="muted">Kvällen är upplåst. Välj match för att korrigera.</p>${items.map(({t,m})=>`<button class="btn" style="display:block;width:100%;margin:6px 0" onclick="editMatchStats('${eid}','${t.id}','${m.id}')">${t.type} · ${m.phase} · ${m.opponent||'Match'}</button>`).join('')||'<p>Inga matcher.</p>'}<button class="btn red" onclick="relockEvening('${eid}')">🔒 Lås spelkvällen</button>`);
@@ -978,7 +982,7 @@ function editEvening(eid){
 function deleteEvening(eid){
  if(!state.admin||!cloudReady)return notify('Admin krävs');
  const ev=state.evenings.find(e=>e.id===eid);
- if(!ev)return;
+ if(!ev||stopIfLocked(ev))return;
  const matches=ev.tournaments.reduce((n,t)=>n+t.matches.length,0);
  if(!confirm('Ta bort spelkvällen '+ev.date+' med '+ev.tournaments.length+' turnering(ar) och '+matches+' match(er)?\\n\\nAlla mål, assist, kort och resultat från den här kvällen försvinner ur statistiken. Detta går inte att ångra.'))return;
  state.evenings=state.evenings.filter(e=>e.id!==eid);
@@ -987,12 +991,12 @@ function deleteEvening(eid){
 }
 function relockEvening(eid){const ev=state.evenings.find(e=>e.id===eid);if(!state.admin||!ev)return;ev.closed=true;if(state.activeEvening===eid){state.activeEvening=null;state.activeTournament=null;state.activeMatch=null;}save();closeModal();go('history');}
 function editMatchStats(eid,tid,mid){
- if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev||ev.closed)return notify('Kvällen är låst');
+ if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev||ev.closed)return notify('Kvällen är låst');if(stopIfLocked(ev))return;
  const m=ev.tournaments.find(t=>t.id===tid)?.matches.find(x=>x.id===mid);if(!m)return;
  modal('⚽ Korrigera match',`<p class="muted">Ändra siffror och spara.</p>${PEOPLE.map((name,i)=>`<h3>${name}</h3><div class="row">${['Mål','Assist','Rött kort'].map((label,j)=>`<label>${label}<input type="number" min="0" id="edit_${i}_${j}" value="${m.s[i][j]}" style="width:85px"></label>`).join('')}</div>`).join('')}<label>Motståndarnas mål</label><input type="number" min="0" id="edit_opp" value="${m.oppGoals??0}"><button class="btn green" onclick="saveEditedMatch('${eid}','${tid}','${mid}')">Spara korrigering</button>`);
 }
 function saveEditedMatch(eid,tid,mid){
- if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev||ev.closed)return notify('Kvällen är låst');
+ if(!state.admin)return;const ev=state.evenings.find(e=>e.id===eid);if(!ev||ev.closed)return notify('Kvällen är låst');if(stopIfLocked(ev))return;
  const m=ev.tournaments.find(t=>t.id===tid)?.matches.find(x=>x.id===mid);if(!m)return;
  for(let i=0;i<3;i++)for(let j=0;j<3;j++){let n=Number($('edit_'+i+'_'+j).value);if(!Number.isSafeInteger(n)||n<0)return notify('Ange heltal från 0.');m.s[i][j]=n}
  let opp=Number($('edit_opp').value);if(!Number.isSafeInteger(opp)||opp<0)return notify('Ogiltigt resultat');
@@ -1000,11 +1004,11 @@ function saveEditedMatch(eid,tid,mid){
 }
 function importHistoric2025(){if(!state.admin||state.historyImported)return;if(!confirm('Lägg till de 24 historiska spelkvällarna från originalversionen?'))return;state.historyImported=true;save();renderHistory();notify('Historiken 2025–2026 tillagd');}
 function editOldHistory(hi){
- if(!state.admin)return;const h=HIST[hi],o=state.histOverrides?.[hi],s=o?.s||h[2],reds=o?.reds||h[3]||[0,0,0];
+ if(!state.admin||stopIfLocked({date:HIST[hi][0]}))return;const h=HIST[hi],o=state.histOverrides?.[hi],s=o?.s||h[2],reds=o?.reds||h[3]||[0,0,0];
  modal('✏️ Historik '+h[0],`${PEOPLE.map((name,i)=>`<h3>${name}</h3><div class="row">${['Mål','Assist','Rött kort'].map((label,j)=>`<label>${label}<input type="number" min="0" id="old_${i}_${j}" value="${j===2?(reds[i]||0):s[i][j]}" style="width:85px"></label>`).join('')}</div>`).join('')}<button class="btn green" onclick="saveOldHistory(${hi})">Spara historik</button>`);
 }
 function saveOldHistory(hi){
- if(!state.admin)return;const s=[],reds=[];
+ if(!state.admin||stopIfLocked({date:HIST[hi][0]}))return;const s=[],reds=[];
  for(let i=0;i<3;i++){const v=[];for(let j=0;j<3;j++){const n=Number($('old_'+i+'_'+j).value);if(!Number.isSafeInteger(n)||n<0)return notify('Ange heltal från 0.');v.push(n)}s.push(v.slice(0,2));reds.push(v[2])}
  state.histOverrides=state.histOverrides||{};state.histOverrides[hi]={s,reds};save();closeModal();go('history');notify('Historiken uppdaterad');
 }
