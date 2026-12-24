@@ -28,7 +28,7 @@ window.BB_TEAMS=[
  // Andra länder
  'AEK Aten','Olympiakos','Panathinaikos','PAOK','Slavia Prag','Sparta Prag','Viktoria Plzeň','Dinamo Zagreb','Hajduk Split','Dynamo Kiev','Shakhtar Donetsk','APOEL','Omonia Nicosia','Ferencváros','HJK Helsingfors','Ludogorets','Qarabağ','Sabah','Slovan Bratislava','Leicester','Röda Stjärnan',
  // Skottland
- 'Aberdeen','Celtic','Dundee','Dundee United','Falkirk','Hearts','Hibernian','Kilmarnock','Motherwell','Rangers','St Johnstone','St Mirren',
+ 'Aberdeen','Celtic','Dundee FC','Dundee United','Falkirk','Hearts','Hibernian','Kilmarnock','Motherwell','Rangers','St Johnstone','St Mirren',
  // Sverige
  'AIK','Brommapojkarna','Degerfors','Djurgården','Elfsborg','GAIS','Halmstad','Hammarby','Häcken','IFK Göteborg','Kalmar FF','Malmö FF','Mjällby','Sirius','Västerås SK','Örgryte',
  // Norge
@@ -47,4 +47,4 @@ window.BB_TEAMS=[
  'Bohemians','Derry City','Drogheda','Dundalk','Galway United','Shamrock Rovers','Shelbourne','Sligo Rovers',"St Patrick's Athletic",'Waterford',
 ];
 // Andra namn man kan tänkas söka på.
-window.BB_TEAM_ALIASES={'PSG':'Paris Saint-Germain','Dortmund':'Borussia Dortmund','Mönchengladbach':'Borussia Gladbach','Manchester United':'Man Utd','Tottenham':'Spurs','AEK Aten':'AEK Athens','Shakhtar Donetsk':'Sjachtar'};
+window.BB_TEAM_ALIASES={'Dundee FC':'Dundee','PSG':'Paris Saint-Germain','Dortmund':'Borussia Dortmund','Mönchengladbach':'Borussia Gladbach','Manchester United':'Man Utd','Tottenham':'Spurs','AEK Aten':'AEK Athens','Shakhtar Donetsk':'Sjachtar'};

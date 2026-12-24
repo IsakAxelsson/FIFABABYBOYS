@@ -42,7 +42,8 @@
  }
  // Känt lag får listans stavning; nya namn sparas som de skrevs, utan extra mellanslag.
  function spelling(evenings,text){
-  return teams(evenings).find(t=>t.key===key(text))?.name||clean(text);
+  const k=key(text),alias=Object.entries(root.BB_TEAM_ALIASES||{}).find(([,other])=>key(other)===k)?.[0];
+  return alias||teams(evenings).find(t=>t.key===k)?.name||clean(text);
  }
  // Dubbelmöte (Marlin 2026-12-23): bara i Champions League, aldrig i VM. Slutspelsfaserna före finalen är två
  // matcher mot samma lag, så efter en första match i vald fas är nästa match returen.
