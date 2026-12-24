@@ -90,13 +90,15 @@
 
  /* ---------- VS-skärmen, bara på datorn ----------
     Ligger under scenerna. Breaking News väntar tills den är klar. Klick eller Escape stänger direkt. */
- const VS_ON=false; // avstängd tills motståndarna har lagens riktiga matchställ och Marlin har sagt ja
- const SHOW_MS=5000,FRESH_MS=180000;
+
+ const SHOW_MS=4000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
  let vs=null,timer=null,seen;
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
- function showVersus(t,m){
+ async function showVersus(t,m){
   closeVersus();
+  try{await root.BB_KITS.load();}catch(e){return console.error('Matchställen:',e);}
+  if(seen!==m.id||vs)return; // matchen hann avslutas
   const v=versus(t,m);
   vs=el('div','bb-vs'+(m.phase==='Final'?' final':''));vs.onclick=closeVersus;
   vs.setAttribute('role','img');vs.setAttribute('aria-label',v.own+' mot '+v.rival+', '+v.phase);
@@ -104,10 +106,12 @@
    const x=el('div','bb-vs-side '+cls),label=el('div','bb-vs-name'),b=el('b','bb-px',name);
    // Långa namn får mindre text: längsta ordet ska rymmas på en rad och hela namnet på två.
    b.style.setProperty('--n',Math.max(8,...name.split(/[\s-]+/).map(w=>w.length),Math.ceil(name.length*.6)));
+   // Bakgrunden får lagets färger
+   const k=root.BB_KITS.kit(name);x.style.setProperty('--a','rgb('+k.main+')');x.style.setProperty('--b','rgb('+k.second+')');
    label.append(b,...extra);x.append(crew,label);return x;
   };
   const crew=el('div','bb-vs-crew');for(const p of ['isak','jonatan','august'])crew.append(picture('','/ai/'+p+'-hoodie-stangd.webp'));
-  const them=el('div','bb-vs-crew');them.append(picture('','/ikoner/motstandare.png'));
+  const them=el('div','bb-vs-crew');them.append(...root.BB_KITS.squad(v.rival).map(i=>root.BB_KITS.player(i,v.rival)));
   const stars=v.stars?[root.BB_POKALER.starTag(v.stars)]:[];
   const head=el('div','bb-vs-head');head.append(picture('','/ikoner/pokal-'+v.cup+'.png'),el('span','bb-px',v.phase),el('small','',v.type));
   vs.append(side('us',v.own,crew,stars),side('them',v.rival,them,[]),el('div','bb-vs-mark bb-px','VS'),head);
@@ -121,7 +125,7 @@
   if(!now)return closeVersus();
   // En dator som varit utan nät länge visar inte en match som redan har pågått ett tag.
   const onArena=!document.getElementById('sceneWrap').classList.contains('hide');
-  if(VS_ON&&started&&bigScreen.matches&&onArena&&Math.abs(Date.now()-Date.parse(m.date))<FRESH_MS)showVersus(activeT(),m);
+  if(started&&bigScreen.matches&&onArena&&Math.abs(Date.now()-Date.parse(m.date))<FRESH_MS)showVersus(activeT(),m);
  }
  const drawAll=root.render;
  root.render=function(...a){const r=drawAll.apply(this,a);for(const f of [follow,followMatch])try{f();}catch(e){console.error('Startsidan:',e);}return r;};
