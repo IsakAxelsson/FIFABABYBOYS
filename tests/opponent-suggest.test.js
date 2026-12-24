@@ -39,3 +39,15 @@ test('vårt eget handskrivna lag föreslås nästa gång, men inte från gamla t
  assert.deepStrictEqual(list('wre',own('Wrexham','2026-12-26')),['Wrexham']);
  assert.deepStrictEqual(list('wre',own('Wrexham','2026-12-18')),[]);
 });
+test('VM föreslår bara landslag, Champions League bara klubblag',()=>{
+ const N=new Set(ctx.window.BB_NATIONAL_TEAMS),names=(q,type,e=[])=>[...O.suggest(e,q,'',type)];
+ for(const q of 'abcdefghijklmnopqrstuvwxyzåäö'){
+  assert.ok(names(q,'VM').every(n=>N.has(n)),q);assert.ok(names(q,'Champions League').every(n=>!N.has(n)),q);
+ }
+ assert.deepStrictEqual(names('sver','VM'),['Sverige']);assert.deepStrictEqual(names('sver','Champions League'),[]);
+ assert.deepStrictEqual(names('juv','VM'),[]);assert.deepStrictEqual(names('juv','Champions League'),['Juventus']);
+});
+test('handskrivet lag följer turneringen det skrevs in i',()=>{
+ const e=[{tournaments:[{type:'VM',team:'Sverige',matches:[{opponent:'Wakanda',date:NEW}]}]}];
+ assert.deepStrictEqual([...O.suggest(e,'waka','','VM')],['Wakanda']);assert.deepStrictEqual([...O.suggest(e,'waka','','Champions League')],[]);
+});

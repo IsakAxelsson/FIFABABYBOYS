@@ -9,17 +9,20 @@
  const key=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[øłıæß]/g,c=>LETTERS[c]).replace(/['’.]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
 
+ // VM spelas med landslag, Champions League med klubblag (Marlin 2026-12-24). Okänd turnering ger undefined = alla lag.
+ const isNational=type=>/^vm/i.test(type||'')?true:/^(champions league|cl)/i.test(type||'')?false:undefined;
  // Laglistan först, sedan nya handskrivna lag med stavningen från första gången de lades in.
  function teams(evenings){
   const found=new Map();
-  const add=name=>{const k=key(name);if(k&&!found.has(k))found.set(k,name);};
-  (root.BB_TEAMS||[]).forEach(add);
+  const nations=new Set(root.BB_NATIONAL_TEAMS||[]);
+  const add=(name,national)=>{const k=key(name);if(k&&!found.has(k))found.set(k,{key:k,name,national});};
+  (root.BB_TEAMS||[]).forEach(name=>add(name,nations.has(name)));
   (evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>{
-    const matches=t.matches||[];
-    return [{name:t.team,at:String(matches[0]?.date||e.date||'')},...matches.map(m=>({name:m.opponent,at:String(m.date||'')}))];
+    const matches=t.matches||[],national=isNational(t.type);
+    return [{name:t.team,at:String(matches[0]?.date||e.date||''),national},...matches.map(m=>({name:m.opponent,at:String(m.date||''),national}))];
    })).filter(x=>x.at>=NEW_FROM).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0)
-   .forEach(x=>add(clean(x.name)));
-  return [...found].map(([k,name])=>({key:k,name}));
+   .forEach(x=>add(clean(x.name),x.national));
+  return [...found.values()];
  }
  // 0 = namnet börjar på texten, 1 = ett senare ord gör det ("united"), 2 = ingen träff. "man c" hittar Manchester City.
  function rank(name,q){
@@ -28,10 +31,12 @@
   return at<0?2:at?1:0;
  }
  // first = lag som ska ligga först (förra motståndaren vid dubbelmöte), även innan man har skrivit något.
- function suggest(evenings,text,first=''){
+ // type = turneringen, så att bara landslag eller bara klubblag föreslås.
+ function suggest(evenings,text,first='',type=''){
   const q=key(text);if(!q)return first?[first]:[];
   const aliases=root.BB_TEAM_ALIASES||{};
-  const hits=teams(evenings).map(t=>({name:t.name,rank:Math.min(rank(t.name,q),rank(aliases[t.name]||'',q)<2?1:2)}))
+  const national=isNational(type);
+  const hits=teams(evenings).filter(t=>national===undefined||t.national===undefined||t.national===national).map(t=>({name:t.name,rank:Math.min(rank(t.name,q),rank(aliases[t.name]||'',q)<2?1:2)}))
    .filter(t=>t.rank<2).sort((a,b)=>(b.name===first)-(a.name===first)||a.rank-b.rank).slice(0,MAX).map(t=>t.name);
   return hits.length===1&&hits[0]===clean(text)?[]:hits;
  }
@@ -58,14 +63,15 @@
  function show(id){
   const input=document.getElementById(id),box=document.getElementById(FIELDS[id]);if(!input||!box)return;
   const back=id==='opponent'?returnOpponent(state.evenings,activeT(),document.getElementById('phase')?.value):'';
-  box.replaceChildren(...suggest(state.evenings,input.value,back).map(name=>{
+  const type=id==='tteam'?document.getElementById('ttype')?.value:activeT()?.type;
+  box.replaceChildren(...suggest(state.evenings,input.value,back,type).map(name=>{
    const b=document.createElement('button');b.type='button';b.textContent=name===back?'Returmöte: '+name:name;
    b.onclick=()=>{input.value=name;box.replaceChildren();};
    return b;
   }));
  }
  document.addEventListener('input',e=>{if(Object.hasOwn(FIELDS,e.target.id))show(e.target.id);});
- document.addEventListener('change',e=>{if(e.target.id==='phase')show('opponent');});
+ document.addEventListener('change',e=>{if(e.target.id==='phase')show('opponent');if(e.target.id==='ttype')show('tteam');});
  // Rätta stavningen precis innan matchen eller turneringen skapas.
  function spellBefore(fn,id){
   const original=root[fn];

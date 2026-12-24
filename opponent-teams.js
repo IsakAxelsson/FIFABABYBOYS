@@ -1,5 +1,9 @@
 /* Lagen som föreslås som motståndare i "Ny match". Ordningen avgör vad som visas först.
    Källor: fifplay.com/fc-27-clubs och /fc-27-national-teams, fifauteam.com (hämtat 2026-12-23). */
+// Landslagen för sig: de föreslås bara i VM, klubblagen bara i Champions League.
+window.BB_NATIONAL_TEAMS=[
+ 'Argentina','Australien','Belgien','Brasilien','Chile','Colombia','Danmark','DR Kongo','Egypten','England','Finland','Frankrike','Ghana','Grekland','Indien','Indonesien','Irland','Island','Italien','Japan','Kamerun','Kroatien','Marocko','Mexiko','Nederländerna','Nordirland','Norge','Nya Zeeland','Paraguay','Peru','Polen','Portugal','Qatar','Rumänien','Saudiarabien','Schweiz','Skottland','Spanien','Sverige','Sydkorea','Tjeckien','Turkiet','Tyskland','Ukraina','Ungern','Uruguay','USA','Venezuela','Vietnam','Wales','Österrike',
+];
 window.BB_TEAMS=[
  // England
  'Arsenal','Aston Villa','Bournemouth','Brentford','Brighton','Chelsea','Coventry','Crystal Palace','Everton','Fulham','Hull City','Ipswich','Leeds','Liverpool','Manchester City','Manchester United','Newcastle','Nottingham Forest','Sunderland','Tottenham',
@@ -12,7 +16,7 @@ window.BB_TEAMS=[
  // Frankrike
  'Angers','Auxerre','Brest','Le Havre','Le Mans','Lens','Lille','Lorient','Lyon','Marseille','Monaco','Nice','Paris FC','PSG','Rennes','Strasbourg','Toulouse','Troyes',
  // Landslag
- 'Argentina','Australien','Belgien','Brasilien','Chile','Colombia','Danmark','DR Kongo','Egypten','England','Finland','Frankrike','Ghana','Grekland','Indien','Indonesien','Irland','Island','Italien','Japan','Kamerun','Kroatien','Marocko','Mexiko','Nederländerna','Nordirland','Norge','Nya Zeeland','Paraguay','Peru','Polen','Portugal','Qatar','Rumänien','Saudiarabien','Schweiz','Skottland','Spanien','Sverige','Sydkorea','Tjeckien','Turkiet','Tyskland','Ukraina','Ungern','Uruguay','USA','Venezuela','Vietnam','Wales','Österrike',
+ ...window.BB_NATIONAL_TEAMS,
  // Portugal
  'Académico de Viseu','Alverca','Arouca','Benfica','Braga','Casa Pia','Estoril','Estrela da Amadora','Famalicão','Gil Vicente','Marítimo','Moreirense','Nacional','Porto','Rio Ave','Santa Clara','Sporting Lissabon','Vitória Guimarães',
  // Nederländerna
