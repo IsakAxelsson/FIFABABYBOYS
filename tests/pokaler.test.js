@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
 for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler'])require('../'+f+'.js');
-const {kings,matchList,rounds,road,trophies,nights,playerCard}=window.BB_POKALER;
+const {kings,matchList,rounds,road,trophies,nights,playerCard,isOpenNight}=window.BB_POKALER;
 const m=(phase,opponent,our,opp)=>({phase,opponent,oppGoals:opp??null,finished:opp!=null,s:[[our,0,0],[0,1,0],[0,0,0]]});
 const cl=(matches,x={})=>({type:'Champions League',team:'SPORTING Lissabon',matches,...x}),vm=(matches,x={})=>({type:'VM',team:'Sverige',matches,...x});
 const status=t=>rounds(t).map(r=>r.status);
@@ -50,4 +50,10 @@ test('spelarkort: rättade kvällar, samma datum ihop, delad bästa kväll',()=>
  assert.deepEqual(N.map(n=>n.date),['2025-04-25','2025-05-09','2026-12-18']);
  const p=playerCard(N,0);assert.deepEqual([p.total,p.night.n,p.night.date,p.goals.n,p.assists.n,p.tops,p.curve],[21,13,'2025-04-25',8,5,2,[13,4,4]]);
  assert.equal(playerCard(N,1).tops,2);
+});
+test('bara de fem senaste spelkvällarna får rättas',()=>{
+ const H=['2026-07-19','2026-08-29','2026-08-29','2026-09-12'].map(d=>[d]),E=['2026-12-18','2026-11-07','2026-10-23'].map(date=>({date}));
+ const open=e=>['2026-07-19','2026-08-29','2026-09-12','2026-10-23','2026-11-07','2026-12-18'].filter(d=>isOpenNight(d,e,H));
+ assert.deepEqual(open(E),['2026-08-29','2026-09-12','2026-10-23','2026-11-07','2026-12-18']);
+ assert.deepEqual(open([{date:'2026-12-30'},...E]),['2026-09-12','2026-10-23','2026-11-07','2026-12-18']); // en ny kväll låser den äldsta
 });
