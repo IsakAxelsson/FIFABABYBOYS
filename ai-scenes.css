@@ -91,3 +91,14 @@
 /* Väntar på slutlig kommentar (AI eller bank) + röst */
 #quote.bb-quote-wait{animation:bbQuoteWait 1s ease-in-out infinite}
 @keyframes bbQuoteWait{50%{opacity:.45}}
+
+/* Galan som scenshow (gala-scen.js) */
+.ai-stage .gala-figur{width:30.667%;height:auto}
+.ai-stage .gala-pelare{left:76.172%;top:38.672%;width:11.719%;transition:opacity .2s}
+.gala-konfetti{position:absolute;top:-3%;z-index:9;width:.9%;height:1.6%;pointer-events:none;animation:galaKonfetti 2.4s linear forwards}
+@keyframes galaKonfetti{to{transform:translate(2cqw,64cqw) rotate(540deg)}}
+.ai-scene.gala .ai-bubble{width:62%}
+.ai-scene.gala .ai-reveal{top:auto;bottom:3%;transform:translateX(-50%);width:56%;padding:.6em 1em;font-size:clamp(11px,2.1cqw,30px)}
+.gala-varde{display:block;font-size:.7em;color:#cfe3ff;margin-top:.2em}
+@media(max-width:600px){.ai-scene.gala .ai-bubble{width:94%}.ai-scene.gala .ai-reveal{width:84%;border-width:2px;padding:.35em .6em}}
+@media(prefers-reduced-motion:reduce){.gala-konfetti{display:none}}

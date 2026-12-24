@@ -39,3 +39,8 @@ test('galan: AI-replik som avslöjar vinnaren byts mot reservmanuset',()=>{
  assert.strictEqual(galaText({cue:'name',winners:[0,2],text:'reserv'},'Isak!'),'reserv');
  assert.strictEqual(galaText({cue:'name',winners:[0,2],text:'reserv'},'Isak and August!'),'Isak and August!');
 });
+test('galan: varje vinnare går upp, håller tal och går ner, även vid delat pris',()=>{
+ const seq=L.galaLines(2026,L.galaAwards([[5,5,0],[5,5,0],[1,1,2]])).filter(l=>['enter','exit'].includes(l.type)||l.cue==='speech');
+ assert.strictEqual(seq.length,8*3);
+ for(let i=0;i<seq.length;i+=3){assert.deepStrictEqual([seq[i].type,seq[i+1].cue,seq[i+2].type],['enter','speech','exit']);assert.strictEqual(seq[i].winners[0],seq[i+1].who);assert.strictEqual(seq[i+2].winners[0],seq[i+1].who);}
+});

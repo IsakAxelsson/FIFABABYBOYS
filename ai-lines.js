@@ -218,7 +218,7 @@ const SPEECH={
 // Presentationen (intro) avslöjar aldrig vinnaren: namnet kommer först efter trumvirveln.
 const and=(list,w)=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' '+w+' '+list.at(-1);
 const EN_UNITS={fairplay:['red card','red cards'],assists:['assist','assists'],goals:['goal','goals'],main:['point','points']};
-const enCount=a=>a.value+' '+EN_UNITS[a.key][a.value===1?0:1];
+const enCount=a=>(a.value||'zero')+' '+EN_UNITS[a.key][a.value===1?0:1];
 const HINTS={
  0:['He is the vice captain. He is very loyal to the captain. Very, very loyal.','He wears his cap also in the evening. I respect this. My head is cold too.'],
  1:['He takes care of the shirts. He would like, maybe, one day, to take care of something more.','When he does not get the ball, he goes to bed. This is discipline.'],
@@ -248,9 +248,8 @@ function galaLines(year,awards){
   lines.push({who:'zidane',cue:'intro',winners:a.winners,text:ZIDANE.intro[a.key](a)+' '+(shared?'And this time, we have more than one winner.':one(HINTS[a.winners[0]]))});
   lines.push({type:'drum',...base});
   lines.push({who:'zidane',cue:'name',winners:a.winners,text:ZIDANE.name[i%ZIDANE.name.length](and(a.winners.map(w=>N[w]),'and'))});
-  lines.push({type:'enter',...base});
-  for(const w of a.winners)lines.push({who:w,cue:'speech',award:a.key,text:one(SPEECH[w])({value:a.value,unit:a.key==='fairplay'&&a.value===1?'rött kort':units[a.key]})});
-  lines.push({type:'exit',...base});
+  // Delat pris: vinnarna går upp en i taget.
+  for(const w of a.winners)lines.push({type:'enter',...base,winners:[w]},{who:w,cue:'speech',award:a.key,text:one(SPEECH[w])({value:a.value,unit:a.key==='fairplay'&&a.value===1?'rött kort':units[a.key]})},{type:'exit',...base,winners:[w]});
  });
  lines.push({who:'zidane',cue:'bye',text:one(ZIDANE.bye)()});
  return lines;
