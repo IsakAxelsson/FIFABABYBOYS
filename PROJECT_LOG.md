@@ -130,7 +130,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-24 – Claude (efter Marlins test av nya mobilvyn)
 - Testläget sparas i en egen tabell, `babyboys_test_state` (sql/test-state.sql, måste köras innan sidan publiceras). Mobil och dator läser samma testmatch. Läget avgörs när sidan laddas, och `save()` vägrar blanda testdata och riktig statistik. AI, röster och nyheter anropas aldrig i testläge. "Avsluta testläge" gäller alla enheter; ett test äldre än 12 timmar börjar om.
-- Mobilen: hela matchen på en skärm. På låga skärmar ligger Ångra och Avsluta match bredvid varandra.
+- Mobilen: hela matchen på en skärm. Tidigare matchers rutor visas bara på datorn (Marlin), kommentatorerna får platsen. På låga skärmar ligger Ångra och Avsluta match bredvid varandra.
 - Ångra mål tar även bort assisten till målet.
 - Statistik: alla matcher (vinst/oavgjort/förlust) och Rekordboken, räknade i `BB_ARENA.games/records`. Två halvlekar som sparats var för sig räknas som en match.
 - Storbilden: admin har mål, assist och Ångra direkt i bilden.

@@ -159,7 +159,7 @@
  function fitQuotes(){
   for(const q of bubbles?.querySelectorAll('.holm-quote')||[]){
    q.style.removeProperty('--fs');
-   if(document.body.classList.contains('bb-mobil'))for(let px=13;px>8&&q.scrollHeight>q.clientHeight+1;px-=.5)q.style.setProperty('--fs',px+'px');
+   if(document.body.classList.contains('bb-mobil'))for(let px=18;px>8&&q.scrollHeight>q.clientHeight+1;px-=.5)q.style.setProperty('--fs',px+'px');
   }
  }
  if(bubbles)new MutationObserver(fitQuotes).observe(bubbles,{childList:true,characterData:true,subtree:true});
