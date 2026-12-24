@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
 for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena'])require('../'+f+'.js');
-const {teamName,meetings,record,passes,passEvening,undoLast}=window.BB_ARENA;
+const {teamName,games,meetings,record,records,lastAct,passes,passEvening,undoLast}=window.BB_ARENA;
 const match=(id,opponent,our,oppGoals,extra={})=>({id,opponent,oppGoals,finished:true,phase:'Gruppspel',date:'2026-11-07T12:00:0'+id+'Z',s:[[our,0,0],[0,0,0],[0,0,0]],...extra});
 const evening=(date,team,matches)=>({id:date,date,tournaments:[{type:'Champions League',team,matches}]});
 
@@ -21,13 +21,26 @@ test('möten: senaste först, med vårt lag, utan pågående match och 2+2 halvl
  assert.deepEqual(meetings(E,''),[]);
  assert.deepEqual(record(meetings(E,'Manchester United')),{win:0,draw:0,loss:2,our:3,opp:7});
 });
-test('ångra tar bort senaste trycket och behåller vem som passade',()=>{
- const m={s:[[1,0,1],[0,1,0],[0,0,0]],goalLog:[0],assistLog:[1],acts:['a1','g0','r0']};
+test('ångra mål tar även bort assisten till just det målet',()=>{
+ const m={s:[[1,0,1],[0,2,0],[1,0,0]],goalLog:[0,2],assistLog:[1,1],acts:['a1','g0','a1','g2','r0']};
  assert.deepEqual(undoLast(m),{kind:'r',player:0,assister:null});
- assert.deepEqual(undoLast(m),{kind:'g',player:0,assister:1});
- assert.deepEqual(undoLast(m),{kind:'a',player:1,assister:null});
+ assert.deepEqual(lastAct(m),{kind:'g',player:2,assister:1});
+ undoLast(m);assert.deepEqual([m.s,m.goalLog,m.assistLog,m.acts],[[[1,0,0],[0,1,0],[0,0,0]],[0],[1],['a1','g0']]);
+ undoLast(m);assert.deepEqual([m.s,m.acts],[[[0,0,0],[0,0,0],[0,0,0]],[]]);
  assert.equal(undoLast(m),null);assert.equal(undoLast({s:[]}),null);
- assert.deepEqual([m.s,m.goalLog,m.assistLog],[[[0,0,0],[0,0,0],[0,0,0]],[],[]]);
+});
+test('ångra mål utan assist rör inte en assist som väntar',()=>{
+ const m={s:[[1,0,0],[0,1,0],[0,0,0]],goalLog:[0],assistLog:[null],acts:['a1','g0']};
+ undoLast(m);assert.deepEqual([m.s,m.acts],[[[0,0,0],[0,1,0],[0,0,0]],['a1']]);
+});
+test('rekordboken: största seger, flest mål, finaler och ärkefiende',()=>{
+ const E=[{...evening('2026-11-07','Celtic',[match('1','Roma',5,1),match('2','Barcelona',3,0),match('3','Barcelona (andra halvlek)',2,0),match('4','Juventus',0,1),match('5','Juventus',1,2),{...match('6','Lyon',1,1),phase:'Final'}])}];
+ E[0].tournaments[0].won=true;const r=records(games(E));
+ assert.deepEqual([r.win.our,r.win.opp,r.win.rival],[5,0,'Barcelona']);
+ assert.deepEqual([r.most.n,r.most.player],[5,0]);
+ assert.deepEqual(r.finals,{played:1,won:1}); // vunnen på straffar
+ assert.deepEqual([r.foe.name,r.foe.win,r.foe.games],['Juventus',0,2]);
+ assert.deepEqual(records([]),{win:null,most:null,finals:{played:0,won:0},foe:null});
 });
 test('vem passar vem: flest först, och senaste kvällen när ingen pågår',()=>{
  const m={goalLog:[1,1,0,2],assistLog:[0,0,1,null]};

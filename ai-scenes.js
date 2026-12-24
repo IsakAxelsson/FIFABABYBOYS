@@ -188,6 +188,7 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 const LIVE_TIMEOUT=35000;
 let liveWarned=false,lastLiveReason='';
 async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
+ if(window.bbTestMode?.()){lastLiveReason='testläge';return null;} // testläget får aldrig kosta något
  try{if(typeof writeQueue!=='undefined')await writeQueue.catch(()=>{});}catch{} // servern läser spelkvällen ur databasen
  const auth=authHeadersAI();if(!auth)return null;const tok=auth.Authorization?sessionToken():null;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeout);
@@ -473,6 +474,7 @@ function commentLines(text){
  return String(text||'').split('\n').map(r=>r.trim()).map(r=>{const m=r.match(/^(HOLMGREN|GLENN):\s*(.+)$/);return m?{who:m[1]==='GLENN'?'glenn':'holmgren',text:m[2]}:null;}).filter(Boolean).slice(0,4);
 }
 async function apiVoice(body,timeout=45000){
+ if(window.bbTestMode?.()&&!/status$/.test(body.action))return{error:true,detail:'testläge'}; // statusfrågor är gratis
  try{if(typeof writeQueue!=='undefined')await writeQueue.catch(()=>{});}catch{} // servern läser spelkvällen ur databasen
  const auth=authHeadersAI();if(!auth)return{error:true,detail:'Logga in som admin eller skriv in testkoden först'};
  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),timeout);
