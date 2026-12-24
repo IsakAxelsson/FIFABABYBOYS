@@ -367,7 +367,7 @@ const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/publ
 let chantAudio=null;
 function showChant(p,assister,h){
  document.querySelector('.ai-chant')?.remove();
- // Den sjungna versionen spelas om den finns (skapas i Inställningar). Annars bara texten.
+ // Den sjungna versionen spelas om den finns. Annars bara texten.
  if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+L.chantKey(p,assister,h)+'.mp3');chantAudio.volume=commentPlaying?.35:.9;chantAudio.play().catch(()=>{});}
  const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[p]);
  const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chant(p,assister,h)+' ♪';
@@ -578,62 +578,16 @@ function installCommentatorVoices(){
  };
 }
 // Marlin 2026-12-23: testknapparna och möjligheten att lyssna på rösterna är borttagna från Inställningar
-// (de kostade varje gång). Kvar: status för de låsta rösterna, av/på-knappar och inspelning av ramsor.
+// (de kostade varje gång). Kvar: status för de låsta rösterna och av/på-knappar.
+// Marlin 2026-12-24: även inspelningen av ramsor och röster före Breaking News är borta. De sparade filerna spelas som vanligt.
 function commentatorVoiceSection(){
  const box=el('div','history-card ai-voice-setup');const h=el('h2','',box);h.textContent='🎙️ Glenn & Holmgren och AI-karaktärerna';
  if(!isAdmin()){box.style.display='none';return box;}
  const status=el('p','muted',box);status.textContent='Kollar rösterna…';
  box.appendChild(sceneToggles());
  box.appendChild(commentaryToggles());
- box.appendChild(chantSetup());
- if(window.BB_NEWS_INTRO)box.appendChild(newsIntroSetup());
  apiVoice({action:'status'}).then(d=>{status.textContent=d.error?'Rösterna: kunde inte kollas ('+(d.detail||d.reason)+')':'Röster (låsta): '+d.voices.map(v=>v.name+' '+(v.ready?'✅ '+(v.label||'vald'):'saknas')).join(' · ');});
  return box;
-}
-function chantSetup(){
- const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📣 Sjungna ramsor (publikkör)';
- const msg=el('p','muted',card);msg.textContent='Kollar…';const row=el('div','ai-test-grid',card);
- const tryOne=el('button','btn gold',row);tryOne.textContent='🎯 Prova en ramsa först';tryOne.style.display='none'; // borttagen 2026-12-23 (kostar)
- const make=el('button','btn',row);make.textContent='📣 Spela in alla ramsor';
- if(!isAdmin()){make.style.display='none';}
- const play=el('button','btn',row);play.textContent='▶ Lyssna på en ramsa';
- let have=[];const all=L.chantKeys();
- const listen=k=>{msg.textContent='♪ '+L.chantText(k)+' ♪';chantAudio?.pause();chantAudio=new Audio(CHANT_URL+k+'.mp3?v='+Date.now());chantAudio.play().catch(()=>askForSound());};
- // ElevenLabs svarar ibland 429 "system_busy" vid hög belastning: vänta och försök igen (max 4 gånger).
- const record=async k=>{for(let n=0;n<4;n++){const d=await apiVoice({action:'chant_make',key:k,text:L.chantText(k)},70000);if(!d.error)return true;
-   const busy=/429|busy|rate/i.test(String(d.detail||d.reason));if(!busy||n===3){msg.textContent='Fel: '+(d.detail||d.reason)+(busy?' Tryck på knappen igen om en stund, den fortsätter där den slutade.':'');return false;}
-   const w=15*(n+1);msg.textContent=`ElevenLabs är överbelastat just nu. Försöker igen om ${w} sekunder…`;await new Promise(r=>setTimeout(r,w*1000));}return false;};
- const refresh=async()=>{const d=await apiVoice({action:'chant_status'});if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>all.includes(k));
-  msg.textContent=`${have.length} av ${all.length} ramsor är inspelade. Saknas några, tryck på "Spela in alla ramsor" (ungefär en halv minut per ramsa, låt sidan vara öppen). Bara de som saknas spelas in.`;play.disabled=!have.length;};
- tryOne.onclick=async()=>{tryOne.disabled=true;const k=all[Math.floor(Math.random()*all.length)];msg.textContent=`Spelar in "${L.chantText(k)}"…`;try{if(await record(k)){if(!have.includes(k))have.push(k);listen(k);}}finally{tryOne.disabled=false;play.disabled=!have.length;}};
- // Fortsätter där förra omgången stannade (sparas på den här datorn).
- make.onclick=async()=>{make.disabled=true;let start=Number(localStorage.getItem('bb-chant-resume')||0);if(!(start>0&&start<all.length))start=0;
-  try{for(let n=start;n<all.length;n++){const k=all[n];if(have.includes(k))continue;localStorage.setItem('bb-chant-resume',String(n));msg.textContent=`Spelar in ${n+1} av ${all.length}: "${L.chantText(k)}"… (låt sidan vara öppen)`;if(!await record(k))return;have.push(k);}
-   localStorage.removeItem('bb-chant-resume');msg.textContent='✅ Alla ramsor är inspelade.';}finally{make.disabled=false;}};
- play.onclick=()=>{const k=have[Math.floor(Math.random()*have.length)];if(k)listen(k);};
- refresh();return card;
-}
-// Röster före Breaking News (Marlin 2026-12-23): spelas in en gång, sedan spelas bara de sparade filerna upp (gratis).
-function newsIntroSetup(){
- const {LINES,url}=window.BB_NEWS_INTRO;
- const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='📰 Röster före Breaking News';
- const msg=el('p','muted',card);msg.textContent='Kollar…';
- const make=el('button','btn gold',el('div','ai-test-grid',card));make.textContent='🎙️ Spela in rösterna';make.style.display='none';
- let have=[],audio=null;
- const rows=LINES.map((l,i)=>{const r=el('div','ai-voice-option',card);const b=el('button','btn',r);b.type='button';b.textContent='▶ Lyssna';b.disabled=true;
-  const s=el('span','',r);s.textContent=` ${i+1}. ${l.who==='glenn'?'Glenn':'Niklas'}: ”${l.text}”`;
-  b.onclick=()=>{audio?.pause();audio=new Audio(url(l.key));audio.play().catch(e=>{if(e?.name!=='AbortError')msg.textContent='Ljudet gick inte att spela upp. Försök igen.';});};
-  return{l,b};});
- const paint=()=>{const missing=LINES.length-have.length;rows.forEach(({l,b})=>{b.disabled=!have.includes(l.key);});make.style.display=missing?'':'none';
-  msg.textContent=missing?`${have.length} av ${LINES.length} är inspelade. Inspelningen kostar lite krediter en enda gång.`:`✅ Alla ${LINES.length} är inspelade. Att lyssna är gratis.`;};
- make.onclick=async()=>{make.disabled=true;
-  try{for(const l of LINES){if(have.includes(l.key))continue;msg.textContent=`Spelar in ${have.length+1} av ${LINES.length}… (låt sidan vara öppen)`;
-    const d=await apiVoice({action:'news_intro_make',key:l.key},60000);
-    if(d.error){paint();msg.textContent='Fel: '+(d.detail||d.reason||d.error)+'. Tryck på knappen igen, den fortsätter där den slutade.';return;}
-    have.push(l.key);paint();}
-  }finally{make.disabled=false;}};
- apiVoice({action:'news_intro_status'}).then(d=>{if(d.error){msg.textContent='Fel: '+(d.detail||d.reason);return;}have=d.have.filter(k=>LINES.some(l=>l.key===k));paint();});
- return card;
 }
 function voicePicker(v,refresh){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent=v.name;
