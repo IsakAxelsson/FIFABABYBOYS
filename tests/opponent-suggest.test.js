@@ -67,3 +67,8 @@ test('ny turnering och gruppspel ger Gruppspel, Annat räknas inte',()=>{
  assert.strictEqual(next('VM','Kvartsfinal','Annat'),'Semifinal');
  assert.strictEqual(O.nextPhase(null),'Gruppspel');
 });
+test('Dundee FC och Dundee United är två lag, och "Dundee" sparas som Dundee FC',()=>{
+ assert.deepStrictEqual(list('dund').filter(n=>n.startsWith('Dundee')),['Dundee FC','Dundee United']);
+ assert.strictEqual(O.spelling([],'dundee'),'Dundee FC');assert.strictEqual(O.spelling([],'Dundee United'),'Dundee United');
+ assert.strictEqual(O.spelling([],'Paris Saint-Germain'),'PSG');
+});
