@@ -1,0 +1,53 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+global.window=global;
+for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler'])require('../'+f+'.js');
+const {kings,matchList,rounds,road,trophies,nights,playerCard}=window.BB_POKALER;
+const m=(phase,opponent,our,opp)=>({phase,opponent,oppGoals:opp??null,finished:opp!=null,s:[[our,0,0],[0,1,0],[0,0,0]]});
+const cl=(matches,x={})=>({type:'Champions League',team:'SPORTING Lissabon',matches,...x}),vm=(matches,x={})=>({type:'VM',team:'Sverige',matches,...x});
+const status=t=>rounds(t).map(r=>r.status);
+
+test('halvlekar blir en match, pågående match saknar resultat',()=>{
+ assert.deepEqual(matchList(cl([m('Gruppspel','Barcelona',2,0),m('Gruppspel','Barcelona (andra halvlek)',1,1),m('Final','Roma',1)])).map(x=>[x.rival,x.our,x.opp]),[['Barcelona',3,1],['Roma',1,null]]);
+});
+test('dubbelmöten räknas ihop, och returen kan återstå',()=>{
+ const t=cl([m('Gruppspel','Roma',1,0),m('Kvartsfinal','Psg',1,1),m('Kvartsfinal','PSG',3,1),m('Semifinal','Arsenal',3,1)]);
+ assert.deepEqual(rounds(t).map(r=>[r.phase,r.rival,r.our,r.opp,r.legs,r.status]),[['Kvartsfinal','PSG',4,2,2,'won'],['Semifinal','Arsenal',3,1,1,'half']]);
+});
+test('förlust, oavgjort och straffar',()=>{
+ assert.deepEqual(status(vm([m('Kvartsfinal','Italien',0,1)])),['lost']);
+ assert.deepEqual(status(vm([m('Kvartsfinal','Italien',1,1)])),['even']);
+ assert.deepEqual(status(vm([m('Kvartsfinal','Italien',1,1),m('Semifinal','Spanien',1)])),['won','live']); // vidare på straffar
+ assert.deepEqual(status(cl([m('Semifinal','Roma',0,2),m('Semifinal','Roma',1,1)])),['lost']);
+ assert.deepEqual(status(vm([m('Final','Italien',1,1)],{won:true,closed:true})),['won']);
+});
+test('banan börjar vid första slutspelsmatchen och visar var ni står',()=>{
+ assert.equal(road(vm([m('Gruppspel','Italien',1,0)])),null);
+ const a=road(vm([m('Kvartsfinal','Italien',2,0)]));
+ assert.deepEqual([a.steps.map(s=>s.status),a.at],[['won','next','todo'],1]);
+ const b=road(cl([m('Semifinal','Roma',2,0)]));assert.deepEqual([b.steps.map(s=>s.status),b.at],[['half','todo'],0]);
+ const c=road(vm([m('Semifinal','Italien',2,0),m('Final','Spanien',3,1)]));assert.deepEqual([c.champions,c.at],[true,1]);
+ assert.equal(road(vm([m('Semifinal','Italien',0,2)])).lost,true);
+});
+test('prisskåpet: nya och gamla vinster, senaste först',()=>{
+ const E=[{date:'2026-12-18',tournaments:[cl([m('Semifinal','Arsenal',3,1),m('Final','Barcelona',3,1)],{won:true,closed:true}),vm([],{closed:true})]},{date:'2026-10-23',tournaments:[cl([m('Gruppspel','Real Madrid',3,2)],{won:true,closed:true})]}];
+ const H=[['2025-08-15','CL 3,5 – Nantes 🏆',[]],['2025-12-06','CL 4 / VM 3,5 – Brighton & Ungern 🏆',[]],['2026-01-10','CL 3,5',[]]];
+ const T=trophies(E,H);
+ assert.deepEqual(T.map(t=>[t.cup,t.team,t.date]),[['cl','Sporting Lissabon','2026-12-18'],['cl','Sporting Lissabon','2026-10-23'],['cl','Brighton','2025-12-06'],['vm','Ungern','2025-12-06'],['cl','Nantes','2025-08-15']]);
+ assert.equal(T[0].final.rival,'Barcelona');assert.equal(T[0].way[0].rival,'Arsenal');
+ assert.equal(T[1].final.rival,'Real Madrid'); // ingen final sparad: sista matchen räknas
+});
+test('prisskåpet: stjärnor och kungar, delat vid lika och hela kvällen för gamla vinster',()=>{
+ const H=[['2025-12-06','CL 4 / VM 3,5 – Brighton & Ungern 🏆',[[9,1],[2,8],[0,0]]]];
+ const T=trophies([{date:'2026-12-18',tournaments:[cl([m('Semifinal','Roma',2,0),m('Final','Roma',1,0)],{won:true,stars:'4,5'})]}],H,{0:{s:[[1,1],[5,8],[0,0]]}});
+ assert.deepEqual(T.map(t=>t.stars),[4.5,4,3.5]);
+ assert.deepEqual(T[0].kings,{goals:{n:3,players:[0]},assists:{n:2,players:[1]},points:{n:3,players:[0]}});
+ assert.deepEqual(T[1].kings.goals,{n:5,players:[1]}); // rättad kväll
+ assert.deepEqual(kings([[2,0],[2,0],[0,0]]),{goals:{n:2,players:[0,1]},assists:{n:0,players:[]},points:{n:2,players:[0,1]}});
+});
+test('spelarkort: rättade kvällar, samma datum ihop, delad bästa kväll',()=>{
+ const H=[['2025-04-25','CL',[[7,5],[1,1],[0,0]]],['2025-04-25','VM',[[1,0],[9,3],[0,0]]],['2025-05-09','CL',[[1,1],[1,1],[1,1]]]];
+ const N=nights([{date:'2026-12-18',tournaments:[cl([m('Final','Roma',4,1)])]},{date:'2026-12-20',tournaments:[]}],H,{2:{s:[[2,2],[2,2],[1,1]]}});
+ assert.deepEqual(N.map(n=>n.date),['2025-04-25','2025-05-09','2026-12-18']);
+ const p=playerCard(N,0);assert.deepEqual([p.total,p.night.n,p.night.date,p.goals.n,p.assists.n,p.tops,p.curve],[21,13,'2025-04-25',8,5,2,[13,4,4]]);
+ assert.equal(playerCard(N,1).tops,2);
+});
