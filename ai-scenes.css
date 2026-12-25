@@ -102,3 +102,4 @@
 .gala-varde{display:block;font-size:.7em;color:#cfe3ff;margin-top:.2em}
 @media(max-width:600px){.ai-scene.gala .ai-bubble{width:94%}.ai-scene.gala .ai-reveal{width:84%;border-width:2px;padding:.35em .6em}}
 @media(prefers-reduced-motion:reduce){.gala-konfetti{display:none}}
+.ai-gala-lista{margin:10px 0;padding-left:1.2em;line-height:1.5}

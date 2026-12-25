@@ -155,6 +155,24 @@ async function nightActive(){
   return Date.now()-d<36*3600*1000&&d-Date.now()<36*3600*1000;
  }catch{return false;}
 }
+// Marlin 2026-12-25: enda undantaget. Admin får visa årets gala i förväg när året är färdigspelat.
+// Gäller bara en gala som varken har visats eller sparats, för i år eller förra året, och högst EARLY_MAX försök per år.
+const EARLY_MAX=8;
+const earlyYear=(body,now=new Date())=>{const y=String(body?.scene?.year||''),n=now.getFullYear();return body?.early===true&&!body.bank&&body.scene?.type==='gala'&&[String(n),String(n-1)].includes(y)?y:null;};
+const earlyOpen=(y,row)=>!!row&&!row.shown?.[y]&&!row.saved?.[y]?.live;
+async function earlyGala(body){
+ const y=earlyYear(body);if(!y)return 'no_night';
+ const [state,tries]=await Promise.all([
+  db('/rest/v1/babyboys_state?id=eq.1&select=shown:data->aiGalaShown,saved:data->aiGalaScenes'),
+  db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.gala_early')
+ ]);
+ if(!earlyOpen(y,state?.[0]))return 'gala_done';
+ let t={};try{t=JSON.parse(tries?.[0]?.content||'{}');}catch{}
+ if((t[y]||0)>=EARLY_MAX)return 'early_limit';
+ t[y]=(t[y]||0)+1;
+ await db('/rest/v1/babyboys_ai_profiles?on_conflict=key',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({key:'gala_early',content:JSON.stringify(t)})});
+ return null;
+}
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  try{
@@ -170,8 +188,11 @@ module.exports=async(req,res)=>{
   if(admins.length!==1)return send(res,403,{error:'Endast admin'});
   }
   if(!process.env.ANTHROPIC_API_KEY)return send(res,503,{error:'ANTHROPIC_API_KEY saknas'});
-  if(!await nightActive())return send(res,200,{lines:null,sets:null,reason:'no_night',detail:'Ingen pågående spelkväll'});
   if(await overBudget())return send(res,200,{lines:null,sets:null,reason:'budget'});
+  if(!await nightActive()){
+   const stop=await earlyGala(req.body);
+   if(stop)return send(res,200,{lines:null,sets:null,reason:stop,detail:stop==='no_night'?'Ingen pågående spelkväll':''});
+  }
 
   // Marlin 2026-12-21: nya bankrepliker inför varje turnering (en omgång per turnering, bara admin).
   if(req.body?.bank){
@@ -272,3 +293,4 @@ module.exports=async(req,res)=>{
 module.exports.config={maxDuration:60};
 module.exports.galaText=galaText;module.exports.ownFacts=ownFacts;
 module.exports.galaRepeats=galaRepeats;module.exports.cueText=cueText;
+module.exports.earlyYear=earlyYear;module.exports.earlyOpen=earlyOpen;
