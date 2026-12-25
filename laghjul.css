@@ -1,0 +1,33 @@
+/* Laghjulet (Marlin 2026-12-25). Hör ihop med laghjul.js. Ligger ovanpå rutan där turneringen startas och mobilens menyrad (900). */
+.popup .bb-wheel-open{width:100%;min-height:48px;margin-top:10px;background:linear-gradient(180deg,#8b3bd1,#5a1d96)!important;color:#fff;font-size:17px;font-weight:800}
+.bb-wheel{position:fixed;inset:0;z-index:950;display:grid;place-items:center;overflow-y:auto;padding:16px;background:#020b23e6;color:#fff}
+.bb-wheel section{box-sizing:border-box;position:relative;display:grid;grid-template:"top top" auto "stage picks" auto "stage end" 1fr/minmax(0,1.25fr) minmax(0,1fr);gap:16px 26px;width:min(1060px,100%);padding:20px;border:4px solid #ffdb42;border-radius:16px;background:linear-gradient(180deg,#123172,#071531);box-shadow:0 12px 40px #000c}
+.bb-wheel header{grid-area:top;min-height:44px;display:flex;align-items:center}
+.bb-wheel h2{margin:0;font-size:28px;color:#ffdb42}
+.bb-wheel-picks{grid-area:picks;display:grid;gap:14px;align-content:start}
+.bb-wheel-cups{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bb-wheel-cups button,.bb-wheel-stars button{border:2px solid #54719e;border-radius:10px;background:#0a1c46;color:#fff;font:inherit;font-weight:800;cursor:pointer;touch-action:manipulation}
+.bb-wheel-cups button{min-height:60px;padding:6px;font-size:17px}.bb-wheel-cups small{display:block;font-size:14px;font-weight:600;color:#bcd6ff}
+.bb-wheel-stars{display:flex;flex-wrap:wrap;gap:7px}
+.bb-wheel-stars button{min-height:44px;min-width:58px;padding:4px 10px;font-size:16px}.bb-wheel-stars small{margin-left:6px;font-size:13px;font-weight:600;color:#bcd6ff}
+.bb-wheel [aria-pressed=true]{border-color:#ffdb42;background:#ffdb42;color:#111}.bb-wheel [aria-pressed=true] small{color:#4b3a00}
+.bb-wheel button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.bb-wheel-fresh{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;font-weight:700;cursor:pointer}.bb-wheel-fresh input{width:24px;height:24px;margin:0;accent-color:#ffdb42}
+.bb-wheel-stage{grid-area:stage;position:relative;align-self:center;aspect-ratio:1;width:100%;max-width:min(560px,74vh);margin:0 auto}
+.bb-wheel-stage canvas{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 26px #ffdb4255}
+.bb-wheel-stage.empty{border:5px dashed #54719e;border-radius:50%;box-sizing:border-box}
+.bb-wheel-arrow{position:absolute;z-index:1;left:50%;top:-16px;width:0;height:0;translate:-50% 0;border:18px solid transparent;border-top:34px solid #fff;border-bottom:0;filter:drop-shadow(0 3px 0 #c7211c) drop-shadow(0 3px 4px #000)}
+.bb-wheel-end{grid-area:end;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.bb-wheel-result{display:grid;align-items:center;min-height:112px}.bb-wheel-result p{margin:0;font-size:17px;font-weight:700;color:#cfe2ff}
+.bb-wheel-winner{display:flex;align-items:center;gap:16px;padding:12px 14px;border:3px solid #ffdb42;border-radius:12px;background:#071531}
+.bb-wheel-winner .bb-shirt{flex:none}.bb-wheel-winner div{min-width:0}.bb-wheel-winner span{font-weight:700}
+.bb-wheel-winner h3{margin:4px 0 8px;font-size:21px;line-height:1.35;color:#ffdb42;overflow-wrap:anywhere}.bb-wheel-winner .bb-star{justify-content:flex-start}
+.bb-wheel-go{display:flex;gap:10px}.bb-wheel-go .btn{flex:1;min-height:56px;font-size:15px}
+@media(max-width:760px){
+ .bb-wheel{padding:8px;place-items:start center}
+ .bb-wheel section{grid-template:"top" auto "picks" auto "stage" auto "end" auto/minmax(0,1fr);gap:10px;padding:12px}
+ .bb-wheel h2{font-size:21px}.bb-wheel-picks{gap:8px}.bb-wheel-cups button{min-height:52px;font-size:15px}.bb-wheel-cups small{font-size:13px}
+ .bb-wheel-stars{gap:5px}.bb-wheel-stars button{min-width:0;padding:4px 7px;font-size:14px}.bb-wheel-stars small{margin-left:4px;font-size:12px}
+ .bb-wheel-fresh{min-height:36px;font-size:15px}
+ .bb-wheel-stage{max-width:min(300px,40vh);margin-top:6px}.bb-wheel-result{min-height:96px}.bb-wheel-winner{padding:8px 12px}.bb-wheel-winner h3{font-size:17px}
+}

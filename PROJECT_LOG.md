@@ -190,6 +190,13 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Årets roligaste nyhet kräver inloggning, som nyhetsarkivet. Sex slumpade nyheter, valet sparas inte.
 - Spelartyperna: sex typer i `TYPES`/`TYPE_TEXT`, de tre får alltid var sin.
 
+## 2026-12-25 – Laghjulet (Marlins önskemål)
+- laghjul.js + laghjul.css: knappen "Slumpa lag med laghjulet" i rutan Turnering. Man måste välja Champions League (klubblag) eller VM (landslag) först, sedan stjärnnivå och om bara lag ni inte har varit ska vara med. När hjulet stannar fylls turnering, lag och stjärnnivå i. Inget sparas förrän turneringen startas.
+- Laget lottas först bland alla som passar valen, så att chansen är lika stor. Hjulet visar sedan högst 12 av dem.
+- lag-styrka.js: lagens helhetsbetyg i FC27 från cmtracker.net (databasen 16 december 2026). Arka Gdynia, Polonia Warszawa, Röda Stjärnan, Sabah och Slovan Bratislava saknas där och är inte med i hjulet.
+- `STARS` i laghjul.js räknar om betyg till stjärnor. 3,5 och uppåt stämmer med lagen Marlin har skrivit in från spelet och med EA:s lista. Gränserna under 3,5 är en gissning. Marlin ville lägga ut hjulet ändå och kollar tio lag i spelet senare.
+- "Stars" på cmtracker och listan på fifagamenews.com är INTE stjärnorna från lagvalet i spelet (de säger emot EA), så använd dem inte.
+
 ## 2026-12-25 – Ballon d'Baby-sidan, Inställningar, Historik och Våra lag (Marlins önskemål)
 - Ballon d'Baby (`galaSection` i ai-scenes.js): alla tre på scenen med sina priser. Före galan är de skuggor och inget om vinnarna finns i sidan. Efter galan ligger vinnarna bakom knappen "Visa vinnarna", så att den som missade galan kan se den först.
 - Inställningar: `renderSettings` i index.html bygger grupper, och `settingCard(grupp, rubrik, ...innehåll)` lägger till en ruta (används av arena.js och ai-scenes.js). `settingSwitch` är reglaget PÅ/AV. Besökare ser bara det de kan använda, plus kostnadsvakten.
