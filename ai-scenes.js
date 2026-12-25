@@ -304,7 +304,32 @@ function makeInterview(m,e){
 }
 function returnNote(m,t){const prev=(t?.matches||[]).filter(x=>x.finished&&x!==m).at(-1);if(!prev||prev.phase!==m.phase||String(prev.opponent||'').trim().toLowerCase()!==String(m.opponent||'').trim().toLowerCase())return '';return ` Det är RETURMÖTET i dubbelmötet: första matchen slutade ${goalsOf(prev)}–${prev.oppGoals??0}, så laget ${goalsOf(prev)>(prev.oppGoals??0)?'leder':goalsOf(prev)<(prev.oppGoals??0)?'ligger under':'står lika'} inför returen.`;}
 function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`+returnNote(m,t)})};}
-function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än. Analysera vägen hit och vem som kan avgöra.'})};}
+// Marlin 2026-12-25: studion får inte bli likadan varje gång. Varje final får en egen vinkel (aldrig någon av de
+// senaste), men avslutningen där experterna tippar vem som steppar upp i finalen är alltid kvar.
+const STUDIO_ANGLES=[
+ 'Två av experterna hamnar i ett ordentligt bråk om en sak i statistiken och vägrar ge sig; Wenström får medla.',
+ 'Hela studion fastnar på EN enda siffra från vägen hit (välj den mest märkliga i faktan) och vrider och vänder på den.',
+ 'Vägen till finalen gås igenom match för match som en berättelse: vändpunkten, det jobbigaste dubbelmötet, när det höll på att gå åt skogen.',
+ 'Historiskt perspektiv: hur står sig de här tre i Babyboys historia (karriärsiffrorna), och vad betyder en final till för var och en?',
+ 'Gamla finaler: den som har mest historik i panelen (Niva om han är med) gräver i trions tidigare finaler och slutspel i faktan, och de andra tycker att det räcker med historia.',
+ 'En gammal skandal eller ett internt skämt från spelarnas profiler kommer upp och experterna diskuterar om det påverkar finalen.',
+ 'Formkurvan: vem är het och vem är kall just nu (kvällens och turneringens siffror)? Experterna är oense om vad som väger tyngst.',
+ 'Assistkedjorna: vem hittar vem, och vad händer om den kopplingen stängs av i finalen? Experterna ritar upp det.',
+ 'Titlarna och hierarkin i laget (kapten, assisterande, materialare) – hur påverkar den interna maktkampen finalen?',
+ 'Motståndaren och matchbilden: vad krävs mot just finalmotståndaren, och vem i trion passar bäst för det?',
+ 'Wenström utmanar experterna med en obekväm siffra direkt i början, och de får försvara sina förhandstips hela inslaget.'
+];
+function studioVariety(){
+ const recent=Array.isArray(state.studioAngles)?state.studioAngles:[];
+ const pool=STUDIO_ANGLES.map((_,i)=>i).filter(i=>!recent.includes(i));
+ const k=rnd(pool.length?pool:STUDIO_ANGLES.map((_,i)=>i));
+ state.studioAngles=[...recent,k].slice(-5);
+ const prev=(state.aiLog||[]).filter(x=>x&&x.type==='studio').slice(-3).map(x=>String(x.lines?.[0]?.[1]||'').slice(0,90)).filter(Boolean);
+ return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+
+  'Börja på ett nytt sätt, inte med samma hälsning eller fras som förut'+(prev.length?'. Tidigare studior började så här (gör INTE likadant): '+prev.map(x=>'"'+x+'"').join(' / '):'')+'.\n'+
+  'AVSLUTNINGEN ÄR ALLTID DENSAMMA: varje expert tippar vem som steppar upp och avgör finalen, och Wenström lämnar över till finalen. Personligheterna är exakt som i beskrivningarna.';
+}
+function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än.\n'+studioVariety()})};}
 function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
 function yearTotals(year){
  const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
