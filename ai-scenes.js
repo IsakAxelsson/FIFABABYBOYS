@@ -243,7 +243,7 @@ async function broadcast(sc){
  if(!isAdmin()){playScene(sc);return;}
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await(sc.type==='gala'?galaLive:liveLines)(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
- if(sc.type==='gala'&&sc.year&&sc.year!=='TEST')saveGala(sc);
+ if(sc.type==='gala'&&!saveGala(sc)&&!window.bbTestMode?.())notify('AI:n kunde inte skriva galan ('+(lastLiveReason||'okänt fel')+'). Reservmanuset visas men sparas inte. AI:n försöker igen nästa gång galan spelas upp under en spelkväll.');
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
  logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{eventId:ev.id});
 }
@@ -344,9 +344,10 @@ function install(){
  // Podden när en turnering avslutas första gången.
  hook('saveTournamentResult',Object.assign(function(before,_r,args){if(!isAdmin()||!before)return;const t=state.evenings.find(x=>x.id===args[0])?.tournaments.find(x=>x.id===args[1]);if(t?.closed)broadcast(makePodcast(t));},{before(eid,tid){const t=state.evenings.find(x=>x.id===eid)?.tournaments.find(x=>x.id===tid);return t&&!t.closed?true:null;}}));
  // Galan vid årets första spelkväll (gäller föregående år).
- hook('createEvening',Object.assign(function(before){if(!isAdmin())return;const e=activeE();if(!e||e.id===before?.prev)return;const y=String(e.date).slice(0,4);
-  if((state.evenings||[]).some(x=>x.id!==e.id&&String(x.date).startsWith(y)))return;const prev=String(Number(y)-1);
-  state.aiGalaShown=state.aiGalaShown||{};if(state.aiGalaShown[prev])return;const g=makeGala(prev);if(!g)return;state.aiGalaShown[prev]=Date.now();broadcast(g);},{before(){return{prev:state.activeEvening};}}));
+ hook('createEvening',Object.assign(function(before){if(!isAdmin())return;const e=activeE();if(!e||e.id===before?.prev)return;const y=String(e.date).slice(0,4),prev=String(Number(y)-1);
+  const first=!(state.evenings||[]).some(x=>x.id!==e.id&&String(x.date).startsWith(y))&&!state.aiGalaShown?.[prev],g=first?makeGala(prev):null;
+  if(g)state.aiGalaShown={...(state.aiGalaShown||{}),[prev]:Date.now()};
+  Promise.resolve(g&&broadcast(g)).then(writeMissingGalas).catch(err=>console.warn('AI-scener: galan',err));},{before(){return{prev:state.activeEvening};}}));
  // Mottagande skärmar: scener, hoppa-över och ramsor.
  const show=window.showLiveEvent;
  window.showLiveEvent=function(ev){
@@ -410,21 +411,32 @@ function swapNavButton(tries=0){
  if(!b){if(tries<40)setTimeout(()=>swapNavButton(tries+1),250);return;}
  b.textContent="Ballon d'Baby";b.onclick=()=>go('gala');
 }
-// Marlin 2026-12-21: tacktalen skrivs av AI en gång när galan körs och sparas, så att galan
-// ser likadan ut varje gång den spelas upp igen (ljudfiler sparas inte, de raderas efter 2 h).
+// Marlin 2026-12-25: bara en gala som AI:n har skrivit sparas, och den skrivs sedan aldrig om. Reservmanuset sparas inte.
+const savedGala=y=>{const g=state.aiGalaScenes?.[String(y)];return g?.live&&g.lines?.length?g:null;};
 function saveGala(sc){
- if(state.aiGalaScenes?.[String(sc.year)])return; // en gala skrivs aldrig om
- state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:!!sc.live,lines:sc.lines.map(({audio,...l})=>l)}};
+ if(!sc.live||!/^\d{4}$/.test(String(sc.year)))return false;
+ if(!savedGala(sc.year))state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:true,lines:sc.lines.map(({audio,...l})=>l)}};
+ return true;
+}
+// AI:n kostar och får bara köras av admin under en pågående spelkväll (servern kontrollerar samma sak).
+const galaNight=()=>isAdmin()&&!window.bbTestMode?.()&&!!activeE()&&!activeE().closed;
+const galaJobs={};
+function writeGala(y){
+ return galaJobs[y]=galaJobs[y]||(async()=>{
+  const g=makeGala(y);if(!g)return;const facts=g.facts;delete g.facts;
+  const lines=await galaLive(g,facts);
+  if(lines&&!savedGala(y)){g.lines=lines;g.live=true;saveGala(g);save();}
+ })().catch(e=>console.warn('AI-scener: galan '+y,e)).finally(()=>{delete galaJobs[y];});
+}
+// Avslöjade galor som AI:n inte har skrivit än skrivs i bakgrunden när en spelkväll startar.
+async function writeMissingGalas(){
+ for(let y=new Date().getFullYear();y>=2025;y--)if(galaNight()&&galaRevealed(y)&&!savedGala(y)&&yearTotals(String(y)))await writeGala(y);
 }
 async function replayGala(y){
- const saved=state.aiGalaScenes?.[String(y)];
- if(saved?.lines?.length){playScene({type:'gala',year:String(y),lines:JSON.parse(JSON.stringify(saved.lines))});return;}
- const g=makeGala(y);if(!g)return;
- // Ingen sparad gala (t.ex. år innan galan fanns): admin låter AI skriva talen en gång och sparar dem.
- if(isAdmin()&&!window.bbTestMode?.()){const facts=g.facts;delete g.facts;const done=loadingCard(g);
-  try{const lines=await galaLive(g,facts);if(lines){g.lines=lines;g.live=true;saveGala(g);save();}}finally{done();}}
- else delete g.facts;
- playScene(g);
+ if(!savedGala(y)&&(galaJobs[y]||galaNight())){const done=loadingCard({type:'gala'});try{await writeGala(y);}finally{done();}}
+ const saved=savedGala(y);
+ if(saved){playScene({type:'gala',year:String(y),lines:JSON.parse(JSON.stringify(saved.lines))});return;}
+ const g=makeGala(y);if(!g)return;delete g.facts;playScene(g);
 }
 function galaRevealed(y){
  if(state.aiGalaShown?.[String(y)])return true;
@@ -451,7 +463,8 @@ function galaSection(){
   for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
   const tb=el('table','table',card);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
   [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
-  {const btn=el('button','btn gold',card);btn.textContent='▶ Spela upp galan '+y;btn.onclick=()=>replayGala(y);}
+  {const ready=savedGala(y);if(!ready)el('p','muted',card).textContent='✍️ Provversion. AI:n skriver den riktiga galan under nästa spelkväll. Sedan är den sparad och alltid likadan.';
+   const btn=el('button','btn gold',card);btn.textContent=(ready?'▶ Spela upp galan ':'▶ Se provversionen av galan ')+y;btn.onclick=()=>replayGala(y);}
  }
  if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
  return box;

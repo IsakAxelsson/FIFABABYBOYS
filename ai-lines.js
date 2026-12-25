@@ -209,28 +209,63 @@ function galaAwards(s){
  add('main',"Årets Ballon d'Baby",pts);
  return out;
 }
+// Reservtalen: ett eget tal per spelare och pris, i två årgångar (jämna och udda år). Samma tal kan därför
+// aldrig komma två gånger på en gala, även om någon vinner allt (Marlin 2026-12-25).
 const SPEECH={
- 0:[a=>`Det här är historiskt. Jag vill tacka kaptenen, ledningen och Bamse korv. Det här måste vi dokumentera.`,a=>`${a.value} ${a.unit}. Siffrorna ljuger inte. Jag har fullt förtroende för kaptenen, och nu även för mig själv.`],
- 1:[a=>`${a.value} ${a.unit}. Och fortfarande materialare. Jag tar emot priset under protest.`,a=>`Jag vill tacka ingen, för ingen passade mig. Nej, skämt. Lite. Ni kommer sakna mig när jag slutar.`],
- 2:[a=>`En kapten måste visa vägen. Det här är ett kvitto på organisationen.`,a=>`Det finns en anledning till att jag är kapten. Den står på det här priset.`]
+ 0:{
+  fairplay:[a=>`Jag vill tacka domarna, som inte ser allt. ${cards(a)} på ett helt år. Det är inte snällhet, det är teknik.`,a=>`${cards(a)}. Som vice kapten går man före med gott exempel, och gör resten bakom ryggen på domaren.`],
+  assists:[a=>`${a.value} assist. Jag har alltså gjort halva jobbet åt de andra, och hela jobbet åt Jonatan. Varsågod.`,a=>`${a.value} gånger har jag gett bort bollen med flit. Jag vill att det förs till protokollet.`],
+  goals:[a=>`${a.value} mål. Jag vill tacka kaptenen, ledningen och Bamse korv. Mest korven.`,a=>`${a.value} mål. Kepsen har varit på vid varenda ett. Den ska in på museum, men inte tvättas.`],
+  main:[a=>`Det här är historiskt. ${a.value} poäng. Kapten, jag har fullt förtroende för dig, men titta gärna en gång till på vem som håller i bollen.`,a=>`${a.value} poäng. Jag beställer härmed en dokumentär om mig själv. Jag har redan skrivit manus och valt musik.`]
+ },
+ 1:{
+  fairplay:[a=>`${cards(a)}. Ni ser. Jag blir inte arg, jag blir besviken. Sen går jag och lägger mig.`,a=>`Renast i laget, och det är ändå jag som tvättar era tröjor. ${cards(a)}. Skriv upp det.`],
+  assists:[a=>`${a.value} assist. Jag passar er, ni passar inte mig. Nu finns det statistik på det. Jag kräver ett möte.`,a=>`Jag vill tacka mig själv, för det är jag som har passat. ${a.value} gånger. Och ändå fick jag inte sitta fram i bilen.`],
+  goals:[a=>`${a.value} mål, och fortfarande måste jag be om bollen. Tänk vad det blir när ni passar mig med flit.`,a=>`${a.value} mål av materialaren. Det är som om vaktmästaren skulle vinna skolans matteprov. Varje år.`],
+  main:[a=>`${a.value} poäng. Bäst av alla. Om inte det här räcker till en befordran vet jag inte vad ni vill ha. Pengar?`,a=>`Årets bästa. Jag tar med mig bollen hem, och den får sova på min sida av sängen. ${a.value} poäng, gubbar.`]
+ },
+ 2:{
+  fairplay:[a=>`${cards(a)}. En kapten höjer inte rösten. Han höjer ett ögonbryn, och sen får Isak springa.`,a=>`Disciplin. Jag har pratat med mig själv i enrum hela året, och det har gett resultat. ${cards(a)}.`],
+  assists:[a=>`${a.value} assist. En ledare gör andra bättre. Det har varit ett jävla slit, men titta på dem nu.`,a=>`Jag gav bort ${a.value} mål i år. Ni är välkomna. Fakturan kommer i januari.`],
+  goals:[a=>`${a.value} mål. Jag hittade skottknappen, och sen vägrade jag lämna tillbaka den.`,a=>`${a.value} mål. Jag beslutade att göra mål, och ledningsgruppen höll med. Ledningsgruppen är jag.`],
+  main:[a=>`Det finns en anledning till att jag är kapten. Den väger fyra kilo och är av guld. ${a.value} poäng.`,a=>`${a.value} poäng. Vi hade en öppen omröstning om vem som var bäst. Jag räknade rösterna själv.`]
+ }
 };
+const cards=a=>a.value===0?'Noll röda kort':a.value===1?'Ett rött kort':a.value+' röda kort';
 // Pixel-Zidane leder galan på engelska (Marlin 2026-12-24). Det här är reservmanuset om AI:n inte svarar.
 // Presentationen (intro) avslöjar aldrig vinnaren: namnet kommer först efter trumvirveln.
 const and=(list,w)=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' '+w+' '+list.at(-1);
 const EN_UNITS={fairplay:['red card','red cards'],assists:['assist','assists'],goals:['goal','goals'],main:['point','points']};
 const enCount=a=>(a.value||'zero')+' '+EN_UNITS[a.key][a.value===1?0:1];
+// Zidanes beskrivning av vinnaren: en egen per spelare och pris, i två årgångar, så att han aldrig säger samma sak två gånger.
 const HINTS={
- 0:['He is the vice captain. He is very loyal to the captain. Very, very loyal.','He wears his cap also in the evening. I respect this. My head is cold too.'],
- 1:['He takes care of the shirts. He would like, maybe, one day, to take care of something more.','When he does not get the ball, he goes to bed. This is discipline.'],
- 2:['He says he is a democratic captain. The other two did not vote.','He finds the pass. Then he explains the pass. For a long time.']
+ 0:{
+  fairplay:['He is polite with the referee. Too polite. I was a player. I know this trick.','He wears his cap also in the evening. I respect this. My head is cold too.'],
+  assists:['He gives the ball to the captain. Always the captain. This is not tactics. This is a career plan.','He makes the pass, and then he looks at the captain. Like a small dog with a stick.'],
+  goals:['After the goal he celebrates a long time. A very long time. I had to sit down.','I asked him the secret. He said: sausages. I did not ask more.'],
+  main:['He is number two in the hierarchy. Tonight, nobody told the ball.','He already has a speech in the pocket. I saw it. It is four pages.']
+ },
+ 1:{
+  fairplay:['When he is angry, he does not kick people. He goes to bed. This is discipline.','He says life is not fair. But he is fair. It is beautiful, and a little sad.'],
+  assists:['He passes the ball. Then he waits for it to come back. Sometimes he waits until spring.','He gives, and he remembers. Every pass. He has a list. I have seen the list.'],
+  goals:['He takes care of the shirts. This year, he also took care of the goalkeepers.','He asks for the ball with the arms, the voice and the eyes. When he gets it, I understand why.'],
+  main:['He would like a promotion. I looked at the numbers. Me, I would call him tomorrow.','On paper he washes the clothes. On the pitch, the others need the washing.']
+ },
+ 2:{
+  fairplay:['He never screams. He only looks at you. I had a coach like this. I still dream about him.','He says he is a democratic man. The other two did not vote. But no violence. Good.'],
+  assists:['He finds the pass. Then he explains the pass. For a long time.','He sees everything on the pitch. At home he does not find the remote control.'],
+  goals:['Somebody showed him the button to shoot. This was a big day for football.','He has hair for three persons, and he shoots for three persons. For me, it is too much hair.'],
+  main:['He gives orders all year. Tonight I give him something back, and he must be quiet for one minute.','I had great captains. This is also a captain.']
+ }
 };
+const SHARED={fairplay:'And this time, more than one man was nice.',assists:'They gave so much that I must share it.',goals:'I counted two times. It is equal. So, no fighting.',main:'I have only one envelope, but more than one name.'};
 const ZIDANE={
  welcome:[y=>`Good evening. Welcome to the Ballon d'Baby ${y}. I don't speak a lot. The football speaks. Tonight, unfortunately, also these three.`,y=>`Good evening, everybody. This is the Ballon d'Baby ${y}. I won one like this in 1998. That one was a little bigger. But this one is beautiful.`],
  intro:{
-  fairplay:a=>`The Fair Play award. Me, I had fourteen red cards. So I am the expert. The winner has ${enCount(a)}.`,
-  assists:a=>`The best passer of the year. ${enCount(a)}. To give the ball, it is a beautiful thing. Not everybody here knows this.`,
-  goals:a=>`The top scorer. ${enCount(a)}. I was a number ten. I like goals. Simple as that.`,
-  main:a=>`And now, the big one. Goals and assists together, ${enCount(a)}. When you have it, you have it.`
+  fairplay:[a=>`The Fair Play award. Me, I had fourteen red cards. So I am the expert. The winner has ${enCount(a)}.`,a=>`Fair Play. For me, this one was always difficult to win. This man took ${enCount(a)} in one year. Incredible.`],
+  assists:[a=>`The best passer of the year. ${enCount(a)}. To give the ball, it is a beautiful thing.`,a=>`${enCount(a)}. For me, the pass is more beautiful than the goal. The goal is only the end.`],
+  goals:[a=>`The top scorer. ${enCount(a)}. I was a number ten. I like goals. Simple as that.`,a=>`Now, the goals. ${enCount(a)}. You can talk a lot about football. Or you can do this.`],
+  main:[a=>`And now, the big one. Goals and assists together, ${enCount(a)}. When you have it, you have it.`,a=>`The Ballon d'Baby. ${enCount(a)}. A whole year of work, on one small sofa.`]
  },
  name:[n=>`The winner is... ${n}!`,n=>`I open the envelope. Voilà. ${n}!`,n=>`I already knew this. I said nothing. ${n}!`,n=>`It is... ${n}. Come, come.`],
  bye:[()=>`Thank you. It was beautiful. Now you go and work. That's it. Good night.`,()=>`Voilà. Finished. Enjoy tonight, because tomorrow it is zero goals for everybody. Good night.`]
@@ -238,18 +273,18 @@ const ZIDANE={
 // rng: samma år ger alltid samma reservmanus, så att även en gala utan AI-repliker är likadan varje gång.
 function seeded(text){let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h=Math.imul(h^h>>>15,h|1);h^=h+Math.imul(h^h>>>7,h|61);return((h^h>>>14)>>>0)/4294967296;};}
 function galaLines(year,awards){
- const rng=seeded('gala '+year+' '+awards.map(a=>a.key+a.value+a.winners.join('')).join(' ')),one=list=>list[Math.floor(rng()*list.length)];
+ const rng=seeded('gala '+year+' '+awards.map(a=>a.key+a.value+a.winners.join('')).join(' ')),one=list=>list[Math.floor(rng()*list.length)],turn=list=>list[(Number(year)||0)%list.length];
  const units={fairplay:'röda kort',assists:'assist',goals:'mål',main:'poäng'};
  const lines=[{who:'zidane',cue:'welcome',text:one(ZIDANE.welcome)(year)}];
  awards.forEach((a,i)=>{
   const base={key:a.key,title:a.title,winners:a.winners};
   lines.push({type:'award',...base,value:a.value,unit:units[a.key]});
   const shared=a.winners.length>1;
-  lines.push({who:'zidane',cue:'intro',winners:a.winners,text:ZIDANE.intro[a.key](a)+' '+(shared?'And this time, we have more than one winner.':one(HINTS[a.winners[0]]))});
+  lines.push({who:'zidane',cue:'intro',winners:a.winners,award:a.key,text:turn(ZIDANE.intro[a.key])(a)+' '+(shared?SHARED[a.key]:turn(HINTS[a.winners[0]][a.key]))});
   lines.push({type:'drum',...base});
   lines.push({who:'zidane',cue:'name',winners:a.winners,text:ZIDANE.name[i%ZIDANE.name.length](and(a.winners.map(w=>N[w]),'and'))});
   // Delat pris: vinnarna går upp en i taget.
-  for(const w of a.winners)lines.push({type:'enter',...base,winners:[w]},{who:w,cue:'speech',award:a.key,text:one(SPEECH[w])({value:a.value,unit:a.key==='fairplay'&&a.value===1?'rött kort':units[a.key]})},{type:'exit',...base,winners:[w]});
+  for(const w of a.winners)lines.push({type:'enter',...base,winners:[w]},{who:w,cue:'speech',award:a.key,text:turn(SPEECH[w][a.key])(a)},{type:'exit',...base,winners:[w]});
  });
  lines.push({who:'zidane',cue:'bye',text:one(ZIDANE.bye)()});
  return lines;

@@ -57,7 +57,25 @@ const GALA_CUES={
  speech:'på svenska: tacktal, 2–3 meningar, vänd mot kameran med priset i händerna',
  bye:'på engelska: avslutar galan kort och torrt'
 };
-const cueText=l=>Object.hasOwn(GALA_CUES,l.cue)?` [${GALA_CUES[l.cue]}${Array.isArray(l.winners)&&l.winners.length?'; vinnare: '+l.winners.map(w=>N[w]).filter(Boolean).join(' och '):''}]`:'';
+const AWARDS={fairplay:'Fair Play-priset (minst röda kort)',assists:'assistkungen (flest assist)',goals:'målkungen (flest mål)',main:"Ballon d'Baby, huvudpriset (flest poäng)"};
+const NTH=['','','ANDRA','TREDJE','FJÄRDE'];
+// Vinner någon flera priser måste varje presentation och tal bli nytt (Marlin 2026-12-25).
+function cueText(l,lines){
+ if(!Object.hasOwn(GALA_CUES,l.cue))return '';
+ const who=l.cue==='speech'?[l.who]:l.cue==='intro'?l.winners||[]:[];
+ const before=lines.slice(0,lines.indexOf(l)).filter(x=>x&&x.cue===l.cue);
+ const again=who.map(w=>[w,1+before.filter(x=>l.cue==='speech'?x.who===w:(x.winners||[]).includes(w)).length]).filter(([,n])=>n>1).map(([w,n])=>`${N[w]}s ${NTH[n]||n+':e'} pris i kväll: ta upp en helt annan sida av personen än förut och låtsas om att det är samma vinnare igen`+(l.cue==='intro'?' utan att säga namnet':'')).join('; ');
+ return ` [${GALA_CUES[l.cue]}${Object.hasOwn(AWARDS,l.award)?'; PRIS: '+AWARDS[l.award]+', repliken ska handla om just det':''}${Array.isArray(l.winners)&&l.winners.length?'; vinnare: '+l.winners.map(w=>N[w]).filter(Boolean).join(' och '):''}${again?'; '+again:''}]`;
+}
+// Upprepning = minst fem ord i rad som redan sagts av samma person, i kväll eller på en tidigare gala.
+const wordsOf=t=>String(t||'').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+const runsOf=t=>{const w=wordsOf(t),out=[];for(let i=0;i+5<=w.length;i++)out.push(w.slice(i,i+5).join(' '));return out;};
+function galaRepeats(lines,earlier=[]){
+ const said=new Map(),bad=[];const add=l=>{const k=String(l.who);if(!said.has(k))said.set(k,new Set());runsOf(l.text).forEach(r=>said.get(k).add(r));};
+ earlier.filter(l=>l&&l.who!==undefined).forEach(add);
+ lines.forEach((l,i)=>{if(!l||l.who===undefined||l.cue==='name')return;if(runsOf(l.text).some(r=>said.get(String(l.who))?.has(r)))bad.push(i);else add(l);});
+ return bad;
+}
 // Går AI:n ändå fel (namnet för tidigt, eller inget namn alls) används reservmanusets replik på den platsen.
 function galaText(line,text){
  const says=w=>new RegExp('(^|[^\\p{L}])'+N[w]+'(?!\\p{L})','iu').test(text.replace(/['’]s\b/g,' '));
@@ -180,7 +198,7 @@ module.exports=async(req,res)=>{
   const {scene,facts}=req.body||{};
   if(!scene||!Object.hasOwn(TYPES,scene.type)||!Array.isArray(scene.lines)||scene.lines.length>40)return send(res,400,{error:'Ogiltig scen'});
   const slots=[];
-  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s+(l.who==='kukkasslan'&&/^[0-2]$/.test(String(l.to))?' (frågar '+N[l.to]+')':'')+(scene.type==='gala'?cueText(l):''),draft:clip(l.text,400)});}});
+  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s+(l.who==='kukkasslan'&&/^[0-2]$/.test(String(l.to))?' (frågar '+N[l.to]+')':'')+(scene.type==='gala'?cueText(l,scene.lines):''),draft:clip(l.text,400)});}});
   if(!slots.length)return send(res,400,{error:'Inga repliker'});
 
   const short=scene.type==='commentary';
@@ -189,6 +207,9 @@ module.exports=async(req,res)=>{
    db('/rest/v1/babyboys_state?id=eq.1&select=data').then(r=>r?.[0]?.data||{}),
    db('/rest/v1/babyboys_news?select=headline,created_at&is_active=eq.true&order=created_at.desc&limit=12').catch(()=>[])
   ]);
+  // Tidigare galor sparas ordagrant, så AI:n får se dem och får inte återanvända något.
+  const oldGalas=scene.type==='gala'?Object.entries(state.aiGalaScenes||{}).filter(([y])=>y!==String(scene.year)).flatMap(([,g])=>(g?.lines||[]).filter(l=>l&&l.who!==undefined)).slice(-60):[];
+  let earlierText='';
   const cast=[...new Set(slots.map(s=>speaker(scene.lines[s.i].who,scene)))].join(', ');
   const user_msg=[
    `SCEN: ${TYPES[scene.type]}${scene.phase?' Rond: '+clip(scene.phase,30)+'.':''}`,
@@ -199,9 +220,10 @@ module.exports=async(req,res)=>{
    `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`]),
    `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny och MYCKET roligare replik för varje plats, i karaktär (komedi först: varje fråga har en pik eller absurd vinkel, varje svar en punchline eller ett oväntat utspel), så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}${scene.type==='commentary'?' KOMMENTERING: replikerna läses upp direkt efter händelsen, så håll dem KORTA: 1–2 meningar per replik (Holmgren max ca 20 ord, Glenn max ca 25 ord), ingen inledning. Behåll utkastets intensitet (vanligt mål ≠ hattrick ≠ final). Hitta inte på skott, räddningar, minuter eller detaljer i spelet; använd bara registrerade händelser och siffrorna ovan. Variera utropen.':''}`,
    slots.map((s,k)=>`${k+1}. ${s.who}: ${s.draft}`).join('\n'),
-   `${scene.type==='gala'?'Pratbubblorna på galan är små: max 220 tecken per replik. ':''}Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
+   `${scene.type==='gala'?'Pratbubblorna på galan är små: max 220 tecken per replik. INGA UPPREPNINGAR: varje presentation och varje tacktal ska vara unikt och handla om just det priset. Vinner samma person flera priser får inget skämt, personlighetsdrag eller formulering komma tillbaka, varken från Zidane eller i tacktalen. Kontrollera det innan du svarar. ':''}Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
   ].join('\n\n');
 
+  if(oldGalas.length)earlierText=`\n\nREPLIKER FRÅN TIDIGARE GALOR (får inte återanvändas):\n${oldGalas.map(l=>'- '+clip(l.text,220)).join('\n')}`;
   // Tål mellanslag, radbrytningar och citattecken runt nyckeln (vanligt när den klistras in i Vercel).
   const apiKey=String(process.env.ANTHROPIC_API_KEY).trim().replace(/^["']|["']$/g,'').trim();
   if(!apiKey.startsWith('sk-ant-'))return send(res,200,{lines:null,reason:'key',detail:'ANTHROPIC_API_KEY har fel format (ska börja med sk-ant-, börjar med '+apiKey.slice(0,4)+'…, längd '+apiKey.length+')'});
@@ -213,7 +235,7 @@ module.exports=async(req,res)=>{
    fallbacks:'default',
    output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{lines:{type:'array',items:{type:'string'}}},required:['lines'],additionalProperties:false}}},
    system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],
-   messages:[{role:'user',content:user_msg}]
+   messages:[{role:'user',content:user_msg+earlierText}]
   });
   await logUsage(response.usage);
   if(response.stop_reason==='refusal')return send(res,200,{lines:null,reason:'refusal'});
@@ -223,6 +245,8 @@ module.exports=async(req,res)=>{
   if(!Array.isArray(out)||out.length!==slots.length||out.some(t=>typeof t!=='string'||!t.trim()))return send(res,200,{lines:null,reason:'shape'});
   const lines=scene.lines.map(l=>l);
   slots.forEach((s,k)=>{lines[s.i]={...scene.lines[s.i],text:clip(scene.type==='gala'?galaText(scene.lines[s.i],out[k].trim()):out[k].trim(),500)};});
+  // Sista kontrollen innan galan sparas: en upprepad replik byts mot reservmanusets, som är skrivet för just det priset.
+  if(scene.type==='gala')for(const i of galaRepeats(lines,oldGalas)){console.warn('ai-scene gala: upprepning på rad',i);lines[i]={...scene.lines[i]};}
   console.log('ai-scene',scene.type,JSON.stringify(response.usage||{}));
   return send(res,200,{lines});
  }catch(e){
@@ -237,3 +261,4 @@ module.exports=async(req,res)=>{
 };
 module.exports.config={maxDuration:60};
 module.exports.galaText=galaText;
+module.exports.galaRepeats=galaRepeats;module.exports.cueText=cueText;

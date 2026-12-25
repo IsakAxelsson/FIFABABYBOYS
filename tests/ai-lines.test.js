@@ -30,9 +30,10 @@ test('galan: Pixel-Zidane avslöjar inte vinnaren före trumvirveln',()=>{
  }
 });
 test('galan: samma år och siffror ger alltid samma reservmanus',()=>{const a=L.galaAwards([[90,40,1],[80,70,0],[60,90,2]]);assert.strictEqual(JSON.stringify(L.galaLines(2026,a)),JSON.stringify(L.galaLines(2026,a)));});
+let api;
 test('galan: AI-replik som avslöjar vinnaren byts mot reservmanuset',()=>{
  const Module=require('module'),load=Module._load;Module._load=(r,...a)=>r==='@anthropic-ai/sdk'?class{}:load(r,...a);
- const {galaText}=require('../api/ai-scene.js');Module._load=load;
+ const {galaText,galaRepeats,cueText}=require('../api/ai-scene.js');Module._load=load;api={galaRepeats,cueText};
  assert.strictEqual(galaText({cue:'intro',winners:[1],text:'reserv'},"Jonatan's year was good."),'reserv');
  assert.strictEqual(galaText({cue:'intro',winners:[1],text:'reserv'},'He carries the shirts.'),'He carries the shirts.');
  assert.strictEqual(galaText({cue:'intro',winners:[2],text:'reserv'},'In august he slept.'),'reserv');
@@ -43,4 +44,27 @@ test('galan: varje vinnare går upp, håller tal och går ner, även vid delat p
  const seq=L.galaLines(2026,L.galaAwards([[5,5,0],[5,5,0],[1,1,2]])).filter(l=>['enter','exit'].includes(l.type)||l.cue==='speech');
  assert.strictEqual(seq.length,8*3);
  for(let i=0;i<seq.length;i+=3){assert.deepStrictEqual([seq[i].type,seq[i+1].cue,seq[i+2].type],['enter','speech','exit']);assert.strictEqual(seq[i].winners[0],seq[i+1].who);assert.strictEqual(seq[i+2].winners[0],seq[i+1].who);}
+});
+test('galan: reservmanuset upprepar aldrig en beskrivning eller ett tal, vem som än vinner',()=>{
+ for(const year of [2025,2026])for(let w=1;w<8;w++){
+  const winners=[0,1,2].filter(i=>w>>i&1),awards=['fairplay','assists','goals','main'].map(key=>({key,title:key,value:12,winners}));
+  const lines=L.galaLines(year,awards);
+  assert.deepStrictEqual(api.galaRepeats(lines),[],JSON.stringify(api.galaRepeats(lines).map(i=>lines[i].text)));
+  for(const l of lines)if(l.text)assert.ok(l.text.length<=260&&!/undefined|NaN/.test(l.text),l.text);
+ }
+});
+test('galan: jämna och udda år har olika presentationer och tal',()=>{
+ const a=L.galaAwards([[90,40,1],[95,70,0],[60,30,2]]),pick=y=>L.galaLines(y,a).filter(l=>l.cue==='intro'||l.cue==='speech').map(l=>l.text);
+ const x=pick(2025),y=pick(2026);x.forEach((t,i)=>assert.notStrictEqual(t,y[i]));
+});
+test('galan: upprepningar från AI:n hittas, även från tidigare galor',()=>{
+ const l=(who,text)=>({who,text});
+ assert.deepStrictEqual(api.galaRepeats([l('zidane','He takes care of the shirts. Good.'),l(1,'Tack allihop.'),l('zidane','Goals. He takes care of the shirts!')]),[2]);
+ assert.deepStrictEqual(api.galaRepeats([l(1,'Jag vill tacka mig själv.'),l(2,'Jag vill tacka mig själv.')]),[]);
+ assert.deepStrictEqual(api.galaRepeats([l(1,'Ni kommer sakna mig när jag slutar.')],[l(1,'Ni kommer sakna mig när jag slutar.')]),[0]);
+});
+test('galan: AI:n får veta vilket pris det gäller och att vinnaren redan har vunnit',()=>{
+ const lines=L.galaLines(2026,L.galaAwards([[1,1,1],[9,9,0],[2,2,1]])),sp=lines.filter(l=>l.cue==='speech');
+ assert.match(api.cueText(sp[0],lines),/Fair Play/);assert.doesNotMatch(api.cueText(sp[0],lines),/ANDRA/);
+ assert.match(api.cueText(sp[1],lines),/flest assist.*ANDRA/);assert.match(api.cueText(sp[3],lines),/FJÄRDE/);
 });
