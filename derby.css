@@ -1,0 +1,89 @@
+/* Derbyt (Marlin 2026-12-25). Hör ihop med derby.js. Samma stil som VS-skärmen i hem.css. */
+.bb-derby{display:grid;gap:16px;max-width:1130px;margin:0 auto}
+.bb-derby>*{margin:0!important;min-width:0}
+/* --u är en hundradel av bildens bredd */
+.bb-derby{container-type:inline-size}
+.bb-derby-hero{--u:1cqw;position:relative;overflow:hidden;height:calc(var(--u)*42);border:4px solid #ffdb42;border-radius:18px;background:#050d24;box-shadow:0 0 14px #ffb70066;color:#fff}
+.bb-derby-side{position:absolute;inset:0;background:linear-gradient(#0002,#0000 25% 70%,#0003),repeating-linear-gradient(104deg,#0000 0 9cqw,var(--b) 0 12cqw),var(--a)}
+.bb-derby-side.ifk{--a:#1450c8;--b:#f4f7fa;clip-path:polygon(0 0,55% 0,45% 100%,0 100%)}
+.bb-derby-side.hacken{--a:#ffcd14;--b:#17181b;clip-path:polygon(55.6% 0,100% 0,100% 100%,45.6% 100%)}
+.bb-derby-crew{position:absolute;bottom:calc(var(--u)*10.4);display:flex;align-items:flex-end}
+.ifk .bb-derby-crew{left:0}.hacken .bb-derby-crew{right:5%}
+.bb-derby-crew img{display:block;width:calc(var(--u)*24)}
+.bb-derby-crew img+img{margin-left:calc(var(--u)*-8)}
+.hacken .bb-derby-crew img{transform:scaleX(-1)}
+.bb-derby-side.lost{filter:saturate(.75) brightness(.8)}
+.bb-derby-rain{position:absolute;inset:-60% -10% 0;background:repeating-linear-gradient(100deg,#0000 0 2.1cqw,#d8ecff 0 2.45cqw);-webkit-mask:repeating-linear-gradient(#000 0 1.6cqw,#0000 0 4cqw);mask:repeating-linear-gradient(#000 0 1.6cqw,#0000 0 4cqw);opacity:.75}
+.bb-derby-name{position:absolute;bottom:0;box-sizing:border-box;width:55%;height:calc(var(--u)*10.4);display:flex;align-items:center;gap:calc(var(--u)*1.4);background:#04102bf5;border-top:3px solid #ffdb42}
+.ifk .bb-derby-name{left:0;padding:0 9% 0 2%}.hacken .bb-derby-name{right:0;flex-direction:row-reverse;padding:0 2% 0 9%;text-align:right}
+.bb-derby-name .bb-derby-badge{height:calc(var(--u)*8.4)}
+.bb-derby-name b,.bb-derby-name span{display:block}
+.bb-derby-name b{font-size:calc(var(--u)*2.5);line-height:1.2}
+.bb-derby-name span{font-size:calc(var(--u)*1.7);font-weight:800;color:#ffdb42}
+.bb-derby-board{position:absolute;top:calc(var(--u)*2.2);left:50%;transform:translateX(-50%);padding:calc(var(--u)*1.2) calc(var(--u)*2.4);border:calc(var(--u)*.4) solid #ffdb42;border-radius:6px;background:#070b18;box-shadow:calc(var(--u)*.6) calc(var(--u)*.6) #0008;text-align:center;white-space:nowrap}
+.bb-derby-board small{display:block;font-size:calc(var(--u)*1.55);font-weight:800;color:#dce9ff}
+.bb-derby-board strong{display:block;margin:calc(var(--u)*.9) 0 calc(var(--u)*.7);font-size:calc(var(--u)*8);line-height:1;color:#ffdb42;text-shadow:calc(var(--u)*.45) calc(var(--u)*.45) #b3261e}
+.bb-derby-side .bb-confetti{position:absolute;inset:0;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.bb-derby-rain{animation:bbDerbyRain .5s linear infinite}}
+@keyframes bbDerbyRain{to{-webkit-mask-position:0 4cqw;mask-position:0 4cqw}}
+.bb-derby-new{min-height:56px;font-size:18px!important;touch-action:manipulation}
+.bb-derby-badge{display:block;width:auto;flex:none}
+
+.bb-derby-quotes{gap:16px}
+.bb-derby-quotes .bb-quote{border-color:#ffdb42}
+
+#side .bb-derby-brag{padding:18px}
+.bb-derby-holder{display:flex;align-items:center;gap:20px}
+.bb-derby-holder .bb-derby-badge{height:104px;filter:drop-shadow(0 0 12px #ffdb4288)}
+.bb-derby-holder small{font-size:15px;font-weight:800;color:#9fc8ff}
+#side .bb-derby-holder h2{margin:8px 0;font-size:30px;line-height:1.25;color:#ffdb42}
+.bb-derby-holder p{margin:0;font-size:17px;font-weight:700}
+.bb-derby-bar{display:flex;gap:4px;height:26px;margin:18px 0 12px;padding:4px;border:2px solid #57a6e8;border-radius:8px;background:#071531}
+.bb-derby-bar i{min-width:10px;border-radius:3px}
+.bb-derby-bar .ifk{background:repeating-linear-gradient(90deg,#1f63e6 0 14px,#f4f7fa 14px 20px)}
+.bb-derby-bar .draws{background:#7d8fb0}
+.bb-derby-bar .hacken{background:repeating-linear-gradient(90deg,#ffcd14 0 14px,#17181b 14px 20px)}
+.bb-derby-key,.bb-derby-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.bb-derby-key b,.bb-derby-facts b{display:block;font-size:26px;line-height:1.3;color:#ffdb42}
+.bb-derby-key .ifk{text-align:left}.bb-derby-key .hacken{text-align:right}
+.bb-derby-key span,.bb-derby-facts span{font-size:15px;font-weight:700;color:#cfe2ff}
+.bb-derby-facts{gap:16px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none}
+.bb-derby-facts div{padding:14px 6px;border:1px solid #57c7ff;border-radius:16px;background:linear-gradient(180deg,#0a1c46f2,#050d24f2);box-shadow:0 0 10px #2aa5ff44}
+
+#side .bb-derby-history{padding:18px}
+#side .bb-derby-history h2{margin:0 0 14px;font-size:22px;color:#ffdb42}
+.bb-derby-history ol{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.bb-derby-history li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:10px 14px;border:2px solid #7d8fb0;border-radius:12px;background:#142d61;text-align:center}
+.bb-derby-history li.ifk{border-color:#3f8cff;background:linear-gradient(90deg,#1450c8,#142d61 60%)}
+.bb-derby-history li.hacken{border-color:#ffcd14;background:linear-gradient(270deg,#8a6d00,#142d61 60%)}
+.bb-derby-history .bb-derby-badge{height:62px}.bb-derby-history .dim{filter:grayscale(.8) brightness(.55)}
+.bb-derby-history li strong,.bb-derby-history li span,.bb-derby-history li em{display:block}
+.bb-derby-history li strong{font-size:26px;line-height:1.3}
+.bb-derby-history li span{font-size:15px;font-weight:700;color:#cfe2ff}
+.bb-derby-history li em{margin-top:3px;font-size:15px;font-style:normal;overflow-wrap:anywhere}
+.bb-derby-history li .btn{grid-column:1/-1;justify-self:center;min-height:40px}
+
+.bb-derby-pick p{display:flex;align-items:center;gap:12px;margin:12px 0 0}
+.bb-derby-pick p img{height:48px}.bb-derby-pick p b{display:block;font-size:18px}
+
+@media(max-width:700px){
+ .bb-derby,.bb-derby-quotes,.bb-derby-facts{gap:10px}
+ .bb-derby-hero{height:calc(var(--u)*92);border-width:3px}
+ .bb-derby-side{background:linear-gradient(#0002,#0000 25% 70%,#0003),repeating-linear-gradient(104deg,#0000 0 15cqw,var(--b) 0 20cqw),var(--a)}
+ .bb-derby-crew{bottom:calc(var(--u)*24)}
+ .ifk .bb-derby-crew{left:-3%}.hacken .bb-derby-crew{right:-2%}
+ .bb-derby-crew img{width:calc(var(--u)*36)}.bb-derby-crew img+img{margin-left:calc(var(--u)*-14)}
+ .ifk .bb-derby-name,.hacken .bb-derby-name{flex-direction:column;justify-content:center;gap:calc(var(--u)*.8);width:55%;height:calc(var(--u)*24);padding:0 7% 0 1%;text-align:center}.hacken .bb-derby-name{padding:0 1% 0 7%}
+ .bb-derby-name .bb-derby-badge{height:calc(var(--u)*11)}
+ .bb-derby-name b{font-size:calc(var(--u)*3.5)}.bb-derby-name span{font-size:calc(var(--u)*3.4)}
+ .bb-derby-board{top:calc(var(--u)*3);padding:calc(var(--u)*1.8) calc(var(--u)*3.5)}
+ .bb-derby-board small{font-size:calc(var(--u)*3.4)}.bb-derby-board strong{font-size:calc(var(--u)*13)}
+ #side .bb-derby-brag,#side .bb-derby-history{padding:14px}
+ .bb-derby-holder{gap:14px}.bb-derby-holder .bb-derby-badge{height:82px}
+ #side .bb-derby-holder h2{font-size:20px}.bb-derby-holder p{font-size:15px}
+ .bb-derby-key span,.bb-derby-facts span{font-size:13px}.bb-derby-key b,.bb-derby-facts b{font-size:21px}
+ .bb-derby-history .bb-derby-badge{height:50px}.bb-derby-history li{padding:9px 10px}
+}
+/* Två lag att välja mål för: lägre knappar så att allt ryms på mobilen */
+.bb-derby-pick .opp-picker{gap:8px;margin-bottom:0}.bb-derby-pick .opp-picker button{min-height:50px;font-size:24px}
+.bb-derby-pick p{margin-top:8px}.bb-derby-pick p img{height:42px}
