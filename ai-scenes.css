@@ -112,8 +112,12 @@
 .gs-year header span{font-size:17px;font-weight:700}
 .gs-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:3px solid #ffdb42;border-radius:12px;background:linear-gradient(#0a0f2e00 60%,#0a0f2e 96%) top/100% auto no-repeat,url(/ai/bg-gala.webp) top/100% auto no-repeat #0a0f2e}
 .gs-who{display:flex;flex-direction:column;min-width:0;text-align:center}
-.gs-art{position:relative;height:310px;margin-top:220px}
+.gs-art{--h:310px;position:relative;height:var(--h);margin-top:220px}
 .gs-art img{position:absolute;left:50%;bottom:0;height:100%;translate:-50%;filter:drop-shadow(0 4px 5px #000a)}
+/* Prisen på golvet: första till höger, andra till vänster, tredje längst till höger */
+.gs-art .gs-floor{left:calc(50% + var(--h)*.29);bottom:1%;height:calc(var(--h)*.21)}
+.gs-floor[style*="--n:1"],.gs-floor[style*="--n: 1"]{left:calc(50% - var(--h)*.29)}
+.gs-floor[style*="--n:2"],.gs-floor[style*="--n: 2"]{left:calc(50% + var(--h)*.47)}
 .gs-stage.hemlig img{filter:brightness(0) drop-shadow(0 0 3px #ffdb42)}
 .gs-art b{position:absolute;left:0;right:0;top:38%;font-size:54px;line-height:1;color:#ffdb42}
 .gs-text{flex:1;margin:0 8px 12px;padding:12px 8px;border:2px solid var(--accent);border-radius:10px;background:#071531e8}
@@ -129,7 +133,7 @@
 .gs-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 @media(max-width:700px){
  #side .gs-year{padding:12px!important}.gs-year header h2{font-size:26px}.gs-year header span{font-size:15px}
- .gs-art{height:165px;margin-top:74px}.gs-art b{font-size:34px}
+ .gs-art{--h:165px;margin-top:74px}.gs-art b{font-size:34px}
  .gs-text{margin:0 3px 6px;padding:8px 3px;border-width:1px}.gs-text h3{font-size:12px}.gs-text li{padding:6px 3px}.gs-text li b{font-size:13px;overflow-wrap:anywhere}.gs-text li span,.gs-none{font-size:12px}
  .gs-buttons .btn{width:100%}
 }

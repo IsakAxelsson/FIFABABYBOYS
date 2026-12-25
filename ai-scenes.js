@@ -519,6 +519,8 @@ function galaStage(awards){
   const who=el('div','gs-who',stage);who.style.setProperty('--accent',COLOR[i]);
   const pose=!awards?'haller':mine.some(a=>a.key==='main')?'jublar':mine.length?'haller':'tar';
   const art=el('div','gs-art',who),img=el('img','',art);img.src='/ai/gala/'+SLUG[i]+'-'+pose+'.webp';img.alt='';
+  // En boll i händerna och resten på golvet, en per pris (Marlin 2026-12-25).
+  mine.slice(1).forEach((_,n)=>{const b=el('img','gs-floor',art);b.src='/ai/gala/pris-golv.webp';b.alt='';b.style.setProperty('--n',n);});
   if(!awards)el('b','bb-px',art).textContent='?';
   const text=el('div','gs-text',who);el('h3','bb-px',text).textContent=N[i];
   if(!awards){el('p','gs-none',text).textContent='Hemligt';continue;}
