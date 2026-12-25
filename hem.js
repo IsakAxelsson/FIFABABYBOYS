@@ -93,7 +93,7 @@
 
  const SHOW_MS=4000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
- const MATCH_POSES={isak:4,jonatan:8,august:8}; // antal bilder i ai/pos/ per person
+ const MATCH_POSES={isak:8,jonatan:8,august:8}; // antal bilder i ai/pos/ per person
  let vs=null,timer=null,seen;
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
  async function showVersus(t,m){
