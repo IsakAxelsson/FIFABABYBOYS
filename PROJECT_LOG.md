@@ -167,3 +167,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - "Håll mig inloggad" är förvalt på mobilen men inte på datorn. Då sparas inloggningen i localStorage.
 - Nyhetsredaktionen och arkivet öppnas av inlogget. Det gamla gemensamma lösenordet fungerar tills vidare också (`BREAKING_NEWS_PASSWORD`).
 - Min karaktär: tillägg sparas som egna rader i `babyboys_ai_profiles` med nyckeln `eget:<namn>:<tid>`. De kan bara läggas till, visas bara för den som skrev dem och skickas till AI:n som citat (`ownFacts` i api/ai-scene.js), högst 3000 tecken per person.
+
+## 2026-12-25 – Derbyt i sidans nya stil (Marlins önskemål)
+- derby.js + derby.css ersätter den gamla derbykoden i index.html (och dess tre inbäddade banners). Resultaten ligger kvar i `state.derbyMatches` i samma form och räknas aldrig in i statistiken. Första derbyt (2026-10-23, 2-1) står i koden.
+- Överst visas senaste derbyt i VS-skärmens stil: vinnaren jublar med konfetti, förloraren står i regnet. Figurerna i matchtröjor ligger i `ai/derby/<namn>-<1-4>.webp` (Marlins ChatGPT-bilder), valda i `POSES_FOR`. Klubbmärkena (`ikoner/derby-*.png`) är utklippta ur den gamla bannern.
+- Skryträtten tas av den som vinner och behålls vid oavgjort.
+- Resultat läggs in med målknappar som i Avsluta match, bara av admin. `addDerby` anropas av breaking-news-bridge.js som förut.
