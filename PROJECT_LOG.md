@@ -210,4 +210,5 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-25 – Matchställ för Volendam och Nantes (Marlins bilder)
 - De var grå för att de inte finns i FC27 och därför saknas i laglistan. Nu har de egna ställ sist i ikoner/matchstall.png (`EXTRA` i matchstall.js, två rutor var: tröja och ärm). De föreslås inte som motståndare och räknas inte i albumet.
-- Byggs bilden om från början måste de två lagen läggas till igen. Testet i lagalbum.test.js säger till om en gammal pokal har ett lag utan ställ.
+- Örgryte, Fortuna Sittard, Beveren, Cracovia och Argeș Pitești är också ritade efter Marlins foton (`ARMS` pekar ut ärmrutan). De andra 155 lagen som hade förenklade tröjor har nu ställen från Wikipedia.
+- Byggs bilden om från början: först matchstall.py, sedan foton.py (projektmappen, designforslag/vs/). Testet i lagalbum.test.js säger till om en gammal pokal har ett lag utan ställ.

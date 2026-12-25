@@ -16,8 +16,10 @@
   return used.sort(()=>random()-.5);
  }
  const order=new Map(root.BB_ALBUM_PAGES.flatMap(p=>p.teams).map((t,i)=>[t.name,i]));
- // Lag som ni har varit men som inte finns i FC27. De har ställ sist i bilden (två rutor var: tröja och ärm) men räknas inte i albumet.
- const EXTRA=new Map(['Volendam','Nantes'].map((name,i)=>[name,364+i*2]));
+ // Lag som ni har varit men som inte finns i FC27. De har ställ sist i bilden men räknas inte i albumet.
+ const EXTRA=new Map([['Volendam',364],['Nantes',366]]);
+ // Ställ ritade efter Marlins foton har en egen ruta för ärmen. Kolumn 0-13 är tröjan, från 14 spelaren (där syns inte ärmslutet).
+ const ARMS=new Map([['Volendam',365],['Nantes',367],['Örgryte',368],['Fortuna Sittard',369],['Argeș Pitești',370],['Beveren',371],['Cracovia',372]]);
  root.BB_KITS={squad,order,extra:EXTRA,looks:LOOKS};
  if(typeof document==='undefined')return;
 
@@ -26,12 +28,12 @@
  const load=()=>loading||=read('/ikoner/matchstall.png').then(a=>{kits=a;}).catch(e=>{loading=null;throw e;});
  // Lagets tröja: tyg(x,y) och huvudfärgerna. Egna lag som inte finns i listan får ett neutralt ställ.
  function kit(team){
-  const own=EXTRA.get(team),i=order.get(team)??own;
+  const armTile=ARMS.get(team),i=order.get(team)??EXTRA.get(team);
   if(i===undefined||!kits)return {main:[70,84,120],second:[225,230,240],sleeve:[70,84,120],collar:[225,230,240],cloth:()=>[70,84,120],arm:()=>[70,84,120]};
   const tile=i=>{const d=kits.getImageData(i%COLS*W,Math.floor(i/COLS)*(H+1),W,H+1).data;return (x,y)=>{const k=(y*W+x)*4;return [d[k],d[k+1],d[k+2]];};};
   const at=tile(i),inside=at=>(x,y)=>at(Math.max(0,Math.min(W-1,x)),1+Math.max(0,Math.min(H-1,y))),sleeve=at(9,0);
   // arm(x,y): x räknas från axeln och utåt.
-  return {main:at(1,0),second:at(5,0),sleeve,collar:at(13,0),cloth:inside(at),arm:own===undefined?()=>sleeve:inside(tile(own+1))};
+  return {main:at(1,0),second:at(5,0),sleeve,collar:at(13,0),cloth:inside(at),arm:armTile===undefined?()=>sleeve:inside(tile(armTile))};
  }
  const dim=(c,f)=>c.map(v=>Math.round(Math.max(v,26)*f)); // helt svarta tröjor blir mörkgrå så att konturen syns
  function canvas(w,h,zoom,paint){
@@ -47,7 +49,7 @@
    for(let y=0;y<TALL;y++)for(let x=0;x<SIZE;x++){
     const p=(y*SIZE+x)*4;if(!d[p+3]||d[p]!==255||d[p+2]!==255||d[p+1]>230)continue;
     const part=Math.floor(d[p+1]/80);
-    const c=part===0?k.cloth(Math.floor((x-200)/7+W/2),Math.floor((y-355)/7)):part===1?k.arm(Math.floor(Math.abs(x-200)/7-W/2+6),Math.floor((y-355)/7)):k.collar;
+    const c=part===0?k.cloth(Math.floor((x-200)/7+W/2),Math.floor((y-355)/7)):part===1?k.arm(14+Math.max(0,Math.floor(Math.abs(x-200)/7-W/2+6)),Math.floor((y-355)/7)):k.collar;
     [d[p],d[p+1],d[p+2]]=dim(c,d[p+1]%80/70);
    }
    g.putImageData(img,0,0);
