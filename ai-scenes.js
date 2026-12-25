@@ -71,7 +71,7 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
 // Webbläsare spelar inte ljud förrän någon klickat på sidan. Då visas en knapp en gång.
 function askForSound(){
@@ -181,13 +181,13 @@ function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.p
 // Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
 const LIVE_TIMEOUT=35000,GALA_TIMEOUT=58000;
 let liveWarned=false,lastLiveReason='';
-async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
+async function liveLines(sc,facts,timeout=LIVE_TIMEOUT,extra={}){
  if(window.bbTestMode?.()){lastLiveReason='testläge';return null;} // testläget får aldrig kosta något
  try{if(typeof writeQueue!=='undefined')await writeQueue.catch(()=>{});}catch{} // servern läser spelkvällen ur databasen
  const auth=authHeadersAI();if(!auth)return null;const tok=auth.Authorization?sessionToken():null;
  const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),timeout);
  try{
-  const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:auth)},body:JSON.stringify({scene:sc,facts})});
+  const post=t=>fetch('/api/ai-scene',{method:'POST',signal:ctl.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:auth)},body:JSON.stringify({scene:sc,facts,...extra})});
   let r=await post(tok);
   if(tok&&r.status===401&&typeof refreshSession==='function'&&await refreshSession())r=await post(sessionToken());
   if(!r.ok){let t='';try{t=(await r.text()).slice(0,160)}catch{}lastLiveReason='HTTP '+r.status+(t?' '+t:'');return null;}
@@ -219,9 +219,9 @@ async function voiceLines(sc){
  finally{clearTimeout(timer);}
 }
 // Galan spelas en enda gång och sparas för alltid, så ett tillfälligt fel hos AI:n får ett försök till.
-async function galaLive(sc,facts){
- const lines=await liveLines(sc,facts,GALA_TIMEOUT);
- return lines||(/^(timeout|nätverk|rate|error|parse|shape|HTTP 5)/.test(lastLiveReason)?liveLines(sc,facts,GALA_TIMEOUT):null);
+async function galaLive(sc,facts,extra){
+ const lines=await liveLines(sc,facts,GALA_TIMEOUT,extra);
+ return lines||(/^(timeout|nätverk|rate|error|parse|shape|HTTP 5)/.test(lastLiveReason)?liveLines(sc,facts,GALA_TIMEOUT,extra):null);
 }
 async function previewScene(sc){
  // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
@@ -244,8 +244,11 @@ async function broadcast(sc){
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await(sc.type==='gala'?galaLive:liveLines)(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
  if(sc.type==='gala'&&!saveGala(sc)&&!window.bbTestMode?.())notify('AI:n kunde inte skriva galan ('+(lastLiveReason||'okänt fel')+'). Reservmanuset visas men sparas inte. AI:n försöker igen nästa gång galan spelas upp under en spelkväll.');
+ sendScene(sc);
+}
+function sendScene(sc,opts={}){
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
- logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{eventId:ev.id});
+ logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{...opts,eventId:ev.id});
 }
 function broadcastSkip(sceneEventId){const ev={id:Date.now()+'-aiskip-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiSceneSkip',target:sceneEventId};state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();}
 
@@ -354,8 +357,9 @@ function galaFacts(year,s,awards){
  out.push(titleFacts(),careerTotals());
  return out.filter(Boolean).join('\n');
 }
-function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:galaFacts(year,s,awards)};}
-window.bbAiYearAwards=year=>{const s=yearTotals(String(year));return s?{s,awards:L.galaAwards(s)}:null;};
+function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),totals:s,lines:L.galaLines(year,awards),facts:galaFacts(year,s,awards)};}
+// När galan är sparad gäller siffrorna som de var då, så att vinnarna på sidan alltid stämmer med galan.
+window.bbAiYearAwards=year=>{const s=savedGala(year)?.totals||yearTotals(String(year));return s?{s,awards:L.galaAwards(s)}:null;};
 
 // ---------- Krokar i befintliga funktioner ----------
 function hook(name,after){const orig=window[name];if(typeof orig!=='function'){console.warn('AI-scener: saknar '+name);return;}window[name]=function(...args){const before=after.before?after.before.apply(this,args):undefined;const r=orig.apply(this,args);const done=v=>{try{after(before,v,args)}catch(e){console.error('AI-scener:',e)}return v;};return r&&typeof r.then==='function'?r.then(done):done(r);};}
@@ -373,6 +377,13 @@ function install(){
   const first=!(state.evenings||[]).some(x=>x.id!==e.id&&String(x.date).startsWith(y))&&!state.aiGalaShown?.[prev],g=first?makeGala(prev):null;
   if(g)state.aiGalaShown={...(state.aiGalaShown||{}),[prev]:Date.now()};
   Promise.resolve(g&&broadcast(g)).then(writeMissingGalas).catch(err=>console.warn('AI-scener: galan',err));},{before(){return{prev:state.activeEvening};}}));
+ // En kväll till efter att årets gala har visats räknas i statistiken men ändrar inte galan.
+ const start=window.createEvening;
+ window.createEvening=function(){
+  const y=(document.getElementById('eveningDate')?.value||new Date().toISOString()).slice(0,4);
+  if(isAdmin()&&!window.bbTestMode?.()&&state.aiGalaShown?.[y]&&!confirm(`Galan för ${y} har redan visats. Kvällen räknas i statistiken, men vinnarna på galan ändras inte. Starta ändå?`))return;
+  return start.apply(this,arguments);
+ };
  // Mottagande skärmar: scener, hoppa-över och ramsor.
  const show=window.showLiveEvent;
  window.showLiveEvent=function(ev){
@@ -440,7 +451,7 @@ function swapNavButton(tries=0){
 const savedGala=y=>{const g=state.aiGalaScenes?.[String(y)];return g?.live&&g.lines?.length?g:null;};
 function saveGala(sc){
  if(!sc.live||!/^\d{4}$/.test(String(sc.year)))return false;
- if(!savedGala(sc.year))state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:true,lines:sc.lines.map(({audio,...l})=>l)}};
+ if(!savedGala(sc.year))state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:true,totals:sc.totals,lines:sc.lines.map(({audio,...l})=>l)}};
  return true;
 }
 // AI:n kostar och får bara köras av admin under en pågående spelkväll (servern kontrollerar samma sak).
@@ -463,6 +474,29 @@ async function replayGala(y){
  if(saved){playScene({type:'gala',year:String(y),lines:JSON.parse(JSON.stringify(saved.lines))});return;}
  const g=makeGala(y);if(!g)return;delete g.facts;playScene(g);
 }
+// Marlin 2026-12-25: vet ni att året är färdigspelat kan admin visa galan i förväg. Då stängs året.
+// Undantag från regeln att AI bara körs under en spelkväll: servern tillåter det bara för en gala som inte har visats.
+const canGoEarly=y=>isAdmin()&&!window.bbTestMode?.()&&!galaRevealed(y);
+function askEarlyGala(y){
+ if(!canGoEarly(y))return;
+ if(activeE())return notify('Avsluta spelkvällen först, så att alla mål kommer med i galan.');
+ modal('🏆 Avsluta året och starta galan '+y+'?',`<p><b>Tryck bara om ni är säkra på att ni inte spelar mer ${y}.</b></p><ul class="ai-gala-lista"><li>AI:n skriver galan med årets siffror som de är nu.</li><li>Galan spelas upp på alla skärmar som har sidan öppen.</li><li>Den sparas och går inte att göra om.</li><li>Statistiken för ${y} slutar vara hemlig.</li><li>Galan visas inte igen vid första spelkvällen ${y+1}.</li></ul><div class="row" style="margin-top:16px"><button class="btn gold" id="aiGalaYes">🏆 Ja, starta galan ${y}</button><button class="btn" id="aiGalaNo">Nej, vänta</button></div>`);
+ document.getElementById('aiGalaNo').onclick=()=>closeModal();
+ document.getElementById('aiGalaYes').onclick=()=>{closeModal();startEarlyGala(y);};
+}
+let earlyRunning=false;
+async function startEarlyGala(y){
+ if(earlyRunning||!canGoEarly(y)||activeE())return;
+ const g=makeGala(y);if(!g)return;
+ earlyRunning=true;const facts=g.facts;delete g.facts;const done=loadingCard(g);let lines=null;
+ try{lines=await galaLive(g,facts,{early:true});}finally{done();earlyRunning=false;}
+ // Utan AI händer ingenting: inget visas, inget sparas och året är fortfarande hemligt.
+ if(!lines)return notify(lastLiveReason.startsWith('early_limit')?'Galan har redan försökt skrivas många gånger. Den visas i stället när nästa spelkväll startar.':'AI:n kunde inte skriva galan ('+(lastLiveReason||'okänt fel')+'). Inget har visats eller sparats, så du kan försöka igen.');
+ if(!canGoEarly(y))return;
+ g.lines=lines;g.live=true;saveGala(g);
+ state.aiGalaShown={...(state.aiGalaShown||{}),[String(y)]:Date.now()};
+ sendScene(g,{onEnd:()=>{if(document.querySelector('.ai-gala-early'))go('gala');}});
+}
 function galaRevealed(y){
  if(state.aiGalaShown?.[String(y)])return true;
  return (state.evenings||[]).some(e=>Number(String(e.date).slice(0,4))>y);
@@ -482,7 +516,9 @@ function galaSection(){
  for(const y of years){
   const card=el('div','ai-gala-card',box);const t=el('h4','',card);
   // Marlin 2026-12-21: vinnarna är hemliga tills galan körts (första spelkvällen året efter).
-  if(!galaRevealed(y)){t.textContent=y;el('p','muted',card).textContent=`🤫 Vinnarna avslöjas på galan när första spelkvällen ${y+1} startar.`;continue;}
+  if(!galaRevealed(y)){t.textContent=y;el('p','muted',card).textContent=`🤫 Vinnarna avslöjas på galan när första spelkvällen ${y+1} startar.`;
+   if(canGoEarly(y)){el('p','muted',card).textContent=`Spelar ni inte mer ${y}? Då kan du avsluta året och starta galan redan nu.`;const b=el('button','btn gold ai-gala-early',card);b.textContent='🏆 Avsluta året och starta galan '+y;b.onclick=()=>askEarlyGala(y);}
+   continue;}
   const a=window.bbAiYearAwards(y);if(!a){card.remove();continue;}
   t.textContent=String(y);
   for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}

@@ -33,7 +33,7 @@ test('galan: samma år och siffror ger alltid samma reservmanus',()=>{const a=L.
 let api;
 test('galan: AI-replik som avslöjar vinnaren byts mot reservmanuset',()=>{
  const Module=require('module'),load=Module._load;Module._load=(r,...a)=>r==='@anthropic-ai/sdk'?class{}:load(r,...a);
- const {galaText,galaRepeats,cueText}=require('../api/ai-scene.js');Module._load=load;api={galaRepeats,cueText};
+ const {galaText,galaRepeats,cueText,earlyYear,earlyOpen}=require('../api/ai-scene.js');Module._load=load;api={galaRepeats,cueText,earlyYear,earlyOpen};
  assert.strictEqual(galaText({cue:'intro',winners:[1],text:'reserv'},"Jonatan's year was good."),'reserv');
  assert.strictEqual(galaText({cue:'intro',winners:[1],text:'reserv'},'He carries the shirts.'),'He carries the shirts.');
  assert.strictEqual(galaText({cue:'intro',winners:[2],text:'reserv'},'In august he slept.'),'reserv');
@@ -67,4 +67,12 @@ test('galan: AI:n får veta vilket pris det gäller och att vinnaren redan har v
  const lines=L.galaLines(2026,L.galaAwards([[1,1,1],[9,9,0],[2,2,1]])),sp=lines.filter(l=>l.cue==='speech');
  assert.match(api.cueText(sp[0],lines),/Fair Play/);assert.doesNotMatch(api.cueText(sp[0],lines),/ANDRA/);
  assert.match(api.cueText(sp[1],lines),/flest assist.*ANDRA/);assert.match(api.cueText(sp[3],lines),/FJÄRDE/);
+});
+test('gala i förväg: servern släpper bara igenom en ovisad gala för i år eller förra året',()=>{
+ const now=new Date('2026-12-28T12:00:00Z'),ok=(scene,extra={})=>api.earlyYear({early:true,scene,...extra},now);
+ assert.strictEqual(ok({type:'gala',year:'2026'}),'2026');assert.strictEqual(ok({type:'gala',year:'2025'}),'2025');
+ assert.strictEqual(ok({type:'gala',year:'2027'}),null);assert.strictEqual(ok({type:'gala',year:'TEST'}),null);
+ assert.strictEqual(ok({type:'podcast',year:'2026'}),null);assert.strictEqual(ok({type:'gala',year:'2026'},{early:'ja'}),null);assert.strictEqual(ok({type:'gala',year:'2026'},{bank:{}}),null);
+ assert.strictEqual(api.earlyOpen('2026',{shown:null,saved:null}),true);assert.strictEqual(api.earlyOpen('2026',null),false);
+ assert.strictEqual(api.earlyOpen('2026',{shown:{2026:1}}),false);assert.strictEqual(api.earlyOpen('2026',{saved:{2026:{live:true}}}),false);
 });
