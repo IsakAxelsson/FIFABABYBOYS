@@ -57,6 +57,8 @@
   const foe=top([...rivals].map(([name,l])=>({name,games:l.length,...record(l)})).filter(x=>x.loss>1),(x,y)=>x.loss-y.loss||y.win/y.games-x.win/x.games||(x.opp-x.our)-(y.opp-y.our));
   return {win,most,finals:{played:finals.length,won:finals.filter(x=>x.title||x.our>x.opp).length},foe};
  }
+ // Antal per spelare som text, flest först: "Isak 2, Jonatan 1".
+ const who=counts=>counts.map((n,i)=>[['Isak','Jonatan','August'][i],n]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).map(([name,n])=>name+' '+n).join(', ');
  // Antal assist per par: [vem som passade, vem som gjorde mål, antal], flest först.
  function passes(matches){
   const L=root.BB_AI_LINES.linkCounts(matches),out=[];
@@ -88,7 +90,7 @@
   }
   return x;
  }
- root.BB_ARENA={teamName,games,meetings,outcome,record,records,passes,passEvening,lastAct,undoLast};
+ root.BB_ARENA={teamName,games,meetings,outcome,record,records,who,passes,passEvening,lastAct,undoLast};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -291,17 +293,12 @@
  /* ---------- Inställningar: mobilens utseende och Vem passar vem ---------- */
  const drawSettings=root.renderSettings;
  root.renderSettings=function(...a){
-  const r=drawSettings.apply(this,a),card=document.querySelector('#sideBody .history-card');
-  if(card&&phone.matches){
-   const isNew=look()==='ny',box=el('div');
-   box.append(el('h2','','Mobilens utseende'),button('btn',isNew?'Byt till gamla utseendet':'Prova nya utseendet',()=>setLook(isNew?'gammal':'ny')),el('p','muted','Gäller bara den här telefonen.'));
-   card.prepend(box);
+  const r=drawSettings.apply(this,a);
+  if(phone.matches){
+   const isNew=look()==='ny';
+   settingCard('device','📱 Mobilens utseende',settingNote('Gäller bara den här telefonen.'),button('btn',isNew?'Byt till gamla utseendet':'Prova nya utseendet',()=>setLook(isNew?'gammal':'ny')));
   }
-  if(card&&state.admin){
-   const on=!!state.showPasses,box=el('div');
-   box.append(el('h2','','Vem passar vem'),button('btn',(on?'Dölj':'Visa')+' Vem passar vem på statistiksidan',()=>{state.showPasses=!on;save();go('settings');}),el('p','muted',on?'Syns för alla på statistiksidan.':'Dold för alla just nu.'));
-   card.append(box);
-  }
+  if(state.admin)settingCard('night','📊 Statistiksidan',settingSwitch('Vem passar vem',!!state.showPasses,on=>{state.showPasses=on;save();},'När det är på syns det för alla.'));
   return r;
  };
  render();

@@ -2,7 +2,7 @@
    Visar bara det som redan finns i statistiken. Utseendet ligger i pokaler.css. Laddas efter arena.js. */
 (function(root){
  'use strict';
- const {teamName}=root.BB_ARENA;
+ const {teamName,who}=root.BB_ARENA;
  const LADDER=['Sextondelsfinal','Åttondelsfinal','Kvartsfinal','Semifinal','Final'];
  const SECOND_HALF=/\(andra halvlek\)\s*$/i;
  const cupOf=type=>/^vm/i.test(type||'')?'vm':'cl';
@@ -13,8 +13,8 @@
   const out=[];
   for(const m of t?.matches||[]){
    const rival=teamName(m.opponent),known=!!m.finished&&Number.isInteger(m.oppGoals),last=out.at(-1);
-   if(known&&last?.known&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){last.our+=sum(m.s);last.opp+=m.oppGoals;continue;}
-   out.push({phase:m.phase,rival,our:sum(m.s),opp:known?m.oppGoals:null,known,finished:!!m.finished});
+   if(known&&last?.known&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){last.our+=sum(m.s);last.opp+=m.oppGoals;m.s.forEach((v,i)=>{last.scored[i]+=v[0];last.assists[i]+=v[1];last.reds[i]+=v[2]||0;});continue;}
+   out.push({phase:m.phase,rival,our:sum(m.s),opp:known?m.oppGoals:null,known,finished:!!m.finished,scored:m.s.map(v=>v[0]),assists:m.s.map(v=>v[1]),reds:m.s.map(v=>v[2]||0)});
   }
   // Vunnen turnering utan sparad final: sista matchen räknas som finalen (Marlin om Barcelona 23 oktober 2026).
   const end=out.at(-1);if(t?.won&&end?.known&&!out.some(m=>m.phase==='Final'))end.phase='Final';
@@ -253,17 +253,26 @@
  }
  const html=(box,text)=>box.insertAdjacentHTML('beforeend',text);
  const lockNote=()=>el('p','muted','🔒 Låst. Bara de '+OPEN_NIGHTS+' senaste spelkvällarna kan ändras.');
+ // Lagets tröja i miniatyr. Ritas när tröjorna har laddats (matchstall.js laddas efter den här filen).
+ function miniShirt(team){
+  const x=el('span','bb-mini');
+  root.BB_KITS.load().then(()=>x.append(root.BB_KITS.shirt(team))).catch(()=>{});
+  return x;
+ }
  function tournamentBox(e,t){
   const box=el('div','list-card bb-tour'),head=el('div','bb-tour-head'),name=el('div');
   name.append(el('b','',teamName(t.team)||'Okänt lag'),el('span','',(t.type||'')+' · '+t.stars+' ★ · '+(t.closed?t.won?'Vinnare':'Förlorare':'Pågående')));
-  if(t.won)head.append(cupImg(cupOf(t.type)));
-  head.append(name);box.append(head);
+  head.append(miniShirt(teamName(t.team)),name);if(t.won)head.append(cupImg(cupOf(t.type)));box.append(head);
   if(t.note)box.append(el('p','bb-tour-note',t.note));
   for(const m of matchList(t).reverse()){
-   const line=el('div','bb-line'),kind=!m.known?'':m.our>m.opp?'win':m.our<m.opp?'loss':'draw';
-   line.append(el('span','',m.phase),el('b','',m.rival||'Okänt lag'),el('b','bb-res '+kind,m.our+'–'+(m.known?m.opp:'?')));
+   // Tryck på matchen för mål och assist (Marlin 2026-12-25).
+   const match=el('details','bb-match'),line=el('summary','bb-line'),facts=el('div','bb-match-facts'),kind=!m.known?'':m.our>m.opp?'win':m.our<m.opp?'loss':'draw';
+   line.append(el('span','',m.phase),miniShirt(m.rival),el('b','',m.rival||'Okänt lag'),el('b','bb-res '+kind,m.our+'–'+(m.known?m.opp:'?')));
    if(!m.finished)line.append(el('small','','pågår'));
-   box.append(line);
+   for(const [label,counts] of [['Mål',m.scored],['Assist',m.assists],['Rött kort',m.reds]]){
+    const text=who(counts);if(text||label==='Mål'){const p=el('p');p.append(el('b','',label+': '),text||'Inga');facts.append(p);}
+   }
+   match.append(line,facts);box.append(match);
   }
   if(t.won&&t.video)box.append(film(t.video));
   if(state.admin&&!nightLocked(e))box.append(button('btn',t.closed?'✏️ Ändra turneringsresultat':'🏁 Avsluta turnering',()=>finishTournament(e.id,t.id)));
@@ -290,7 +299,7 @@
    })]);
   });
   rows.sort((a,b)=>a[0]<b[0]?1:a[0]>b[0]?-1:0);
-  const list=el('div','bb-nights');list.append(el('p','muted','Tryck på en kväll för att se matcherna.'));
+  const list=el('div','bb-nights');list.append(el('p','muted','Tryck på en kväll för att se matcherna, och på en match för att se mål och assist.'));
   let year='';
   for(const [date,row] of rows){if(date.slice(0,4)!==year){year=date.slice(0,4);list.append(el('h2','bb-px',year));}list.append(row);}
   list.append(el('p','muted','Dubbletten 13 april 2025 räknas en gång.'));

@@ -140,7 +140,6 @@
 .ar-rain i{position:absolute;top:-8%;width:calc(var(--u)*.5);height:calc(var(--u)*5);animation:arFall .8s linear infinite}
 .ar-rain i{animation-duration:.9s!important}
 
-.ai-gala-card .ar-play{margin:8px 0 0 8px}
 /* Rutan efter galan */
 .ar-invite{position:fixed;z-index:99970;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px);padding:16px 18px;border:4px solid #ffdb42;background:#04102b;color:#fff;box-shadow:6px 6px 0 #0008}
 .ar-invite div{display:grid;gap:6px}.ar-invite b{font-size:19px;color:#ffdb42}.ar-invite span{font-size:16px;font-weight:700}
