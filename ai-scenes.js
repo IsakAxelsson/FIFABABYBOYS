@@ -15,7 +15,6 @@ const el=(tag,cls,parent)=>{const e=document.createElement(tag);if(cls)e.classNa
 const isAdmin=()=>{try{return !!(state.admin&&cloudReady)}catch{return false}};
 // Testkod (Marlin 2026-12-21): kompisar kan förhandsvisa scener, röster och ramsor utan admin-lösenordet. Inget sparas.
 const guestCode=()=>{try{return localStorage.getItem('bb-guest-code')||''}catch{return''}};
-const canPreview=()=>isAdmin()||!!guestCode();
 try{const q=new URLSearchParams(location.search).get('testkod');if(q){localStorage.setItem('bb-guest-code',q.trim());history.replaceState(null,'',location.pathname);window.__bbOpenTest=true;}}catch{}
 function authHeadersAI(){const tok=isAdmin()&&typeof sessionToken==='function'?sessionToken():null;return tok?{Authorization:'Bearer '+tok}:guestCode()?{'x-bb-guest':guestCode()}:null;}
 const MUTE_KEY='bb-ai-muted';
@@ -141,9 +140,10 @@ async function run(sc,opts){
  };
  const stopMouth=(who,a)=>{clearInterval(mouth);if(!a)return;if(a.gala)gala.mouth(who,false);else if(a.frame)setFrame(cast.frames.closed);else if(a.call)nodes.caller.src=cast.call.closed;else if(nodes[who])nodes[who].src=a.closed;};
  const placeBubble=(a,kind)=>{
-  const w=a.gala?(innerWidth<=600?94:62):44;let left=Math.max(1.5,Math.min(98.5-w,a.anchor-w/2));
-  if(call&&call.classList.contains('show')&&kind!=='call')left=Math.min(left,20);
-  if(kind==='call')left=19.5;
+  const phone=innerWidth<=600,w=a.gala?(phone?94:62):phone?60:44; // samma bredd som i ai-scenes.css
+  let left=Math.max(1.5,Math.min(98.5-w,a.anchor-w/2));
+  if(call&&call.classList.contains('show')&&kind!=='call')left=Math.min(left,64-w);
+  if(kind==='call')left=Math.min(19.5,64-w);
   bubble.style.left=left+'%';bubble.style.setProperty('--tail',Math.max(8,Math.min(92,(a.anchor-left)/w*100))+'%');
  };
  for(const ln of sc.lines){
@@ -222,13 +222,6 @@ async function voiceLines(sc){
 async function galaLive(sc,facts,extra){
  const lines=await liveLines(sc,facts,GALA_TIMEOUT,extra);
  return lines||(/^(timeout|nätverk|rate|error|parse|shape|HTTP 5)/.test(lastLiveReason)?liveLines(sc,facts,GALA_TIMEOUT,extra):null);
-}
-async function previewScene(sc){
- // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
- const facts=sc.facts;delete sc.facts;
- if(facts&&canPreview()&&localStorage.getItem('bb-ai-preview-live')!=='0'){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines)sc.lines=lines;else notify('Claude svarade inte ('+(lastLiveReason||'ingen inloggning')+'), så du ser mallreplikerna.');
-  if(!window.bbVoicesMuted()&&!await voiceLines(sc)&&lastVoiceReason&&lastVoiceReason!=='no_voices')notify('Rösterna kom inte ('+lastVoiceReason+'), så scenen visas utan ljud.');}finally{done();}}
- playScene(sc);
 }
 function loadingCard(sc){
  const box=el('div','ai-loading',document.body);
@@ -402,7 +395,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
+ hook('renderSettings',function(){if(window.bbTestMode?.())settingCard('device','🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte. Galan har påhittade siffror.'),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -502,12 +495,11 @@ function galaRevealed(y){
  return (state.evenings||[]).some(e=>Number(String(e.date).slice(0,4))>y);
 }
 window.bbGalaRevealed=galaRevealed; // Statistik döljer året tills galan har visats
-// Testknappen visar påhittade siffror så att inga riktiga vinnare avslöjas i förväg.
+// Provgalan i testläget har påhittade siffror så att inga riktiga vinnare avslöjas i förväg.
 function makeGalaDemo(){
  const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  const s=[0,1,2].map(()=>[r(60,160),r(60,160),r(0,3)]);
- const awards=L.galaAwards(s);
- return{type:'gala',year:'TEST',lines:L.galaLines('TEST',awards),facts:`Ballon d'Baby TEST (påhittade siffror, bara för att prova galan). Statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.'};
+ return{type:'gala',year:'TEST',lines:L.galaLines('TEST',L.galaAwards(s))};
 }
 const UNIT={fairplay:n=>n===1?'rött kort':'röda kort',assists:()=>'assist',goals:()=>'mål',main:()=>'poäng'};
 const PRIZE={fairplay:'Fair Play-pris',assists:'Assistkung',goals:'Målkung',main:"Ballon d'Baby"};
@@ -568,31 +560,40 @@ function galaSection(){
  return box;
 }
 
-// ---------- Inställningar: förhandsvisa (bara på den här skärmen) ----------
+// ---------- Testläget: alla scener med färdiga repliker (Marlin 2026-12-25) ----------
+// Bara i testläget och bara på den här skärmen. Replikerna kommer från ai-lines.js, så AI och röster anropas aldrig.
+// Underlaget är en slumpad gammal match, så att det blir olika varje gång.
 function demoMatch(){
- const e=(state.evenings||[]).find(x=>allMatches(x).some(m=>m.finished));
- const m=e&&[...allMatches(e)].reverse().find(x=>x.finished);
- if(m)return{e,m,t:e.tournaments.find(t=>t.matches.includes(m))};
+ const all=(state.evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>(t.matches||[]).filter(m=>m.finished).map(m=>({e,m,t}))));
+ if(all.length)return rnd(all);
  const fm={id:'demo',phase:'Gruppspel',opponent:'Real Madrid',oppGoals:2,finished:true,s:[[2,1,0],[1,0,0],[1,2,0]],goalLog:[0,2,0,1],assistLog:[2,0,2,null]};
- const t={type:'CL',team:'Napoli',outcome:'winner',won:true,matches:[fm,{...fm,id:'demo2',oppGoals:1,s:[[1,0,0],[2,1,0],[0,1,0]],goalLog:[1,0,1],assistLog:[2,1,null]}]};
+ const t={type:'Champions League',team:'Napoli',matches:[fm,{...fm,id:'demo2',oppGoals:1,s:[[1,0,0],[2,1,0],[0,1,0]],goalLog:[1,0,1],assistLog:[2,1,null]}]};
  return{e:{tournaments:[t]},m:fm,t};
 }
-function testSection(){
- const box=el('div','history-card');const h=el('h2','',box);h.textContent='🎬 AI-karaktärerna (förhandsvisning)';
- const p=el('p','muted',box);p.textContent='Spelas bara upp på den här skärmen och sparas inte. Använder senaste avslutade matchen. Med rutan ikryssad skriver Claude replikerna live (tar 10–30 sekunder och kostar lite krediter). Scenerna visas med text. Röster finns bara för Glenn och Holmgren.';
- const lab=el('label','ai-live-toggle',box);const cb=el('input','',lab);cb.type='checkbox';cb.checked=localStorage.getItem('bb-ai-preview-live')!=='0';cb.onchange=()=>localStorage.setItem('bb-ai-preview-live',cb.checked?'1':'0');lab.appendChild(document.createTextNode(' Låt Claude skriva replikerna live'));
- if(!isAdmin()){const gw=el('p','',box);gw.append('Testkod: ');const gi=el('input','',gw);gi.type='password';gi.value=guestCode();gi.placeholder='koden du fått av Marlin';gi.style.maxWidth='200px';
-  const gb=el('button','btn',gw);gb.textContent='Spara';gb.onclick=()=>{try{localStorage.setItem('bb-guest-code',gi.value.trim());}catch{}go('settings');};}
- const g=el('div','ai-test-grid',box);
- const btn=(label,f)=>{const b=el('button','btn',g);b.textContent=label;b.onclick=f;};
- btn('🎤 Olof Pund-intervju',()=>{const d=demoMatch();previewScene(makeInterview(d.m,d.e));});
- btn('🗞️ Presskonferens',()=>{const d=demoMatch();previewScene(makePress({phase:rnd(PLAYOFF)},d.t,d.e));});
- btn('📺 Studion inför finalen',()=>{const d=demoMatch();previewScene(makeStudio(d.t));});
- btn('🎧 Curva Babyboys-podden',()=>{const d=demoMatch();previewScene(makePodcast({...d.t,outcome:Math.random()<.5?'winner':'loser'}));});
- btn("🏆 Ballon d'Baby-galan (påhittade siffror)",()=>{const s=makeGalaDemo();if(s)previewScene(s);});
- if(isAdmin())btn('📋 Befordringsmöte (test)',()=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);const d=demoMatch();const sc=makeMeeting(pr,d.e);sc.preview=true;previewScene(sc);});
- btn('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6)));
- return box;
+const TEST_SCENES=[
+ ['🎤 Olof Pund-intervjun',d=>makeInterview(d.m,d.e)],
+ ['🗞️ Presskonferensen',d=>makePress({phase:rnd(PLAYOFF)},d.t,d.e)],
+ ['📺 Studion inför finalen',d=>makeStudio(d.t)],
+ ['🎧 Podden efter vinst',d=>makePodcast({...d.t,outcome:'winner',won:true})],
+ ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})],
+ ["🏆 Ballon d'Baby-galan",()=>makeGalaDemo()]
+];
+function playTest(make){
+ if(!window.bbTestMode?.()||current)return;
+ const sc=make(demoMatch());delete sc.facts;
+ document.activeElement?.blur(); // annars trycker mellanslag på knappen igen under scenen
+ playScene(sc);
+}
+function testScenes(){
+ const grid=el('div','ai-test-grid');
+ for(const [label,make] of TEST_SCENES)grid.append(settingButton(label,()=>playTest(make)));
+ grid.append(settingButton('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6))));
+ // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
+ if(isAdmin())grid.append(settingButton('🤫 Hemlig scen',()=>{
+  if(!confirm('Den här scenen är hemlig. Är du ensam vid skärmen?'))return;
+  playTest(d=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);return{...makeMeeting(pr,d.e),preview:true};});
+ }));
+ return grid;
 }
 
 // ---------- Röster för Glenn och Holmgren ----------
@@ -831,8 +832,8 @@ function showPromo(pr,preview=false){
  const msg=el('p','ai-promo-msg',box);
  if(pr.status&&pr.status!=='pending'){msg.textContent=pr.status==='approved'?'✅ Kaptenen har GODKÄNT förslaget!':'❌ Kaptenen har AVSLAGIT förslaget. Jonatan går och lägger sig.';const c=el('button','btn',box);c.textContent='Stäng';c.onclick=()=>ov.remove();return;}
  if(!isAdmin()&&!preview){msg.textContent='Väntar på kaptenens beslut…';const c=el('button','btn',box);c.textContent='Stäng';c.onclick=()=>ov.remove();return;}
- const needNew=!state.captainPinHash;
- const lab=el('p','',box);lab.textContent=needNew?'August: välj en hemlig kaptenskod (4–8 siffror). Den behövs vid alla framtida möten.':'August: skriv kaptenskoden för att fatta beslut.';
+ const needNew=!preview&&!state.captainPinHash;
+ const lab=el('p','',box);lab.textContent=preview?'Test: skriv vilka 4–8 siffror som helst. Inget sparas.':needNew?'August: välj en hemlig kaptenskod (4–8 siffror). Den behövs vid alla framtida möten.':'August: skriv kaptenskoden för att fatta beslut.';
  const pin=el('input','',box);pin.type='password';pin.inputMode='numeric';pin.maxLength=8;pin.placeholder='Kaptenskod';pin.autocomplete='off';
  let pin2=null;if(needNew){pin2=el('input','',box);pin2.type='password';pin2.inputMode='numeric';pin2.maxLength=8;pin2.placeholder='Samma kod igen';pin2.autocomplete='off';}
  const row=el('div','ai-promo-row',box);const yes=el('button','btn gold',row);yes.textContent='✅ Godkänn';const no=el('button','btn',row);no.textContent='❌ Avslå';
@@ -841,7 +842,7 @@ function showPromo(pr,preview=false){
   const v=pin.value.trim();if(!/^\d{4,8}$/.test(v)){msg.textContent='Koden ska vara 4–8 siffror.';return;}
   if(needNew&&pin2.value.trim()!==v){msg.textContent='Koderna är inte likadana.';return;}
   const hash=await pinHash(v);
-  if(!needNew&&hash!==state.captainPinHash){msg.textContent='Fel kaptenskod. Är det verkligen August som trycker?';pin.value='';return;}
+  if(!preview&&!needNew&&hash!==state.captainPinHash){msg.textContent='Fel kaptenskod. Är det verkligen August som trycker?';pin.value='';return;}
   if(preview){msg.textContent='(Test) '+(ok?'Godkänt':'Avslaget')+' – inget sparades.';setTimeout(()=>ov.remove(),2500);return;}
   if(needNew)state.captainPinHash=hash;
   decidePromo(pr,ok);ov.remove();
