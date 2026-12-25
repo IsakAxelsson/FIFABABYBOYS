@@ -173,3 +173,11 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Överst visas senaste derbyt i VS-skärmens stil: vinnaren jublar med konfetti, förloraren står i regnet. Figurerna i matchtröjor ligger i `ai/derby/<namn>-<1-4>.webp` (Marlins ChatGPT-bilder), valda i `POSES_FOR`. Klubbmärkena (`ikoner/derby-*.png`) är utklippta ur den gamla bannern.
 - Skryträtten tas av den som vinner och behålls vid oavgjort.
 - Resultat läggs in med målknappar som i Avsluta match, bara av admin. `addDerby` anropas av breaking-news-bridge.js som förut.
+
+## 2026-12-25 – Året, återblicken efter galan (Marlins önskemål)
+- aret.js + aret.css: en återblick per år i stil med Spotify Wrapped, upp till 17 bilder. Räknas ur det som redan är sparat (`BB_ARET.recap`), utan AI och utan att spara något. Bilder utan underlag hoppas över, så 2025 blir kortare.
+- Låst tills galan för året har visats (`bbGalaRevealed`). Startas från Ballon d'Baby-sidan eller från rutan som kommer när galan är slut (`BB_ARET.invite`). Spelas bara upp på den skärm där man trycker.
+- Visas galan i förväg räknas inga senare kvällar samma år, precis som på galan.
+- Matcher, motståndare och passningar räknas bara från de datum då de började sparas; det står på bilderna.
+- Årets roligaste nyhet kräver inloggning, som nyhetsarkivet. Sex slumpade nyheter, valet sparas inte.
+- Spelartyperna: sex typer i `TYPES`/`TYPE_TEXT`, de tre får alltid var sin.
