@@ -311,6 +311,7 @@ const STUDIO_ANGLES=[
  'Hela studion fastnar på EN enda siffra från vägen hit (välj den mest märkliga i faktan) och vrider och vänder på den.',
  'Vägen till finalen gås igenom match för match som en berättelse: vändpunkten, det jobbigaste dubbelmötet, när det höll på att gå åt skogen.',
  'Historiskt perspektiv: hur står sig de här tre i Babyboys historia (karriärsiffrorna), och vad betyder en final till för var och en?',
+ 'Gamla finaler: den som har mest historik i panelen (Niva om han är med) gräver i trions tidigare finaler och slutspel i faktan, och de andra tycker att det räcker med historia.',
  'En gammal skandal eller ett internt skämt från spelarnas profiler kommer upp och experterna diskuterar om det påverkar finalen.',
  'Formkurvan: vem är het och vem är kall just nu (kvällens och turneringens siffror)? Experterna är oense om vad som väger tyngst.',
  'Assistkedjorna: vem hittar vem, och vad händer om den kopplingen stängs av i finalen? Experterna ritar upp det.',
