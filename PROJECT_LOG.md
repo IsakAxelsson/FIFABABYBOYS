@@ -189,3 +189,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Matcher, motståndare och passningar räknas bara från de datum då de började sparas; det står på bilderna.
 - Årets roligaste nyhet kräver inloggning, som nyhetsarkivet. Sex slumpade nyheter, valet sparas inte.
 - Spelartyperna: sex typer i `TYPES`/`TYPE_TEXT`, de tre får alltid var sin.
+
+## 2026-12-25 – Ballon d'Baby-sidan, Inställningar, Historik och Våra lag (Marlins önskemål)
+- Ballon d'Baby (`galaSection` i ai-scenes.js): alla tre på scenen med sina priser. Före galan är de skuggor och inget om vinnarna finns i sidan. Efter galan ligger vinnarna bakom knappen "Visa vinnarna", så att den som missade galan kan se den först.
+- Inställningar: `renderSettings` i index.html bygger grupper, och `settingCard(grupp, rubrik, ...innehåll)` lägger till en ruta (används av arena.js och ai-scenes.js). `settingSwitch` är reglaget PÅ/AV. Besökare ser bara det de kan använda, plus kostnadsvakten.
+- Historik: tröjor vid lagen, och mål, assist och röda kort när man trycker på en match.
+- Lagalbum: fliken Våra lag (`ownTeams` i lagalbum.js) med facit per eget lag. Pokaler från kvällar före 23 oktober 2026 är med, men inte matcherna.

@@ -71,7 +71,7 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala')window.BB_ARET?.invite(sc.year);if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
 // Webbläsare spelar inte ljud förrän någon klickat på sidan. Då visas en knapp en gång.
 function askForSound(){
@@ -402,7 +402,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){const body=document.getElementById('sideBody');if(body){body.appendChild(commentatorVoiceSection());const cg=el('div','history-card',body);cg.appendChild(costGuard());}});
+ hook('renderSettings',function(){if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -495,7 +495,7 @@ async function startEarlyGala(y){
  if(!canGoEarly(y))return;
  g.lines=lines;g.live=true;saveGala(g);
  state.aiGalaShown={...(state.aiGalaShown||{}),[String(y)]:Date.now()};
- sendScene(g,{onEnd:()=>{if(document.querySelector('.ai-gala-early'))go('gala');}});
+ sendScene(g);
 }
 function galaRevealed(y){
  if(state.aiGalaShown?.[String(y)])return true;
@@ -509,25 +509,58 @@ function makeGalaDemo(){
  const awards=L.galaAwards(s);
  return{type:'gala',year:'TEST',lines:L.galaLines('TEST',awards),facts:`Ballon d'Baby TEST (påhittade siffror, bara för att prova galan). Statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.'};
 }
+const UNIT={fairplay:n=>n===1?'rött kort':'röda kort',assists:()=>'assist',goals:()=>'mål',main:()=>'poäng'};
+const PRIZE={fairplay:'Fair Play-pris',assists:'Assistkung',goals:'Målkung',main:"Ballon d'Baby"};
+// Scenen med alla tre. Utan awards är de skuggor, och då finns inget om vinnarna på sidan.
+function galaStage(awards){
+ const stage=el('div','gs-stage'+(awards?'':' hemlig'));
+ for(const i of [1,0,2]){
+  const mine=awards?[...awards].reverse().filter(a=>a.winners.includes(i)):[];
+  const who=el('div','gs-who',stage);who.style.setProperty('--accent',COLOR[i]);
+  const pose=!awards?'haller':mine.some(a=>a.key==='main')?'jublar':mine.length?'haller':'tar';
+  const art=el('div','gs-art',who),img=el('img','',art);img.src='/ai/gala/'+SLUG[i]+'-'+pose+'.webp';img.alt='';
+  if(!awards)el('b','bb-px',art).textContent='?';
+  const text=el('div','gs-text',who);el('h3','bb-px',text).textContent=N[i];
+  if(!awards){el('p','gs-none',text).textContent='Hemligt';continue;}
+  const list=el('ul','',text);
+  for(const a of mine){
+   const li=el('li',a.key==='main'?'main':'',list),others=a.winners.filter(w=>w!==i).map(w=>N[w]);
+   el('b','',li).textContent=(a.key==='main'?'🏆 ':'')+PRIZE[a.key];
+   el('span','',li).textContent=a.value+' '+UNIT[a.key](a.value)+(others.length?', delat med '+others.join(' och '):'');
+  }
+  if(!mine.length){list.remove();el('p','gs-none',text).textContent='Inget pris i år';}
+ }
+ return stage;
+}
 function galaSection(){
- const box=el('div','history-card');const h=el('h2','',box);h.textContent="🏆 Ballon d'Baby – årets gala";
- const p=el('p','muted',box);p.textContent='Galan spelas upp när årets första spelkväll startar och gäller året innan. Delade priser vid lika.';
- const now=new Date().getFullYear();const years=[];for(let y=now;y>=2025;y--)if(yearTotals(String(y)))years.push(y);
+ const box=el('div','gs');
+ const years=[];for(let y=new Date().getFullYear();y>=2025;y--)if(yearTotals(String(y)))years.push(y);
  for(const y of years){
-  const card=el('div','ai-gala-card',box);const t=el('h4','',card);
-  // Marlin 2026-12-21: vinnarna är hemliga tills galan körts (första spelkvällen året efter).
-  if(!galaRevealed(y)){t.textContent=y;el('p','muted',card).textContent=`🤫 Vinnarna avslöjas på galan när första spelkvällen ${y+1} startar.`;
-   if(canGoEarly(y)){el('p','muted',card).textContent=`Spelar ni inte mer ${y}? Då kan du avsluta året och starta galan redan nu.`;const b=el('button','btn gold ai-gala-early',card);b.textContent='🏆 Avsluta året och starta galan '+y;b.onclick=()=>askEarlyGala(y);}
-   el('p','muted',card).textContent=`🔒 Återblicken Året ${y} öppnas när galan har visats.`;
+  const card=el('section','history-card gs-year',box),head=el('header','',card);
+  el('h2','bb-px',head).textContent=y;
+  const note=t=>{el('p','muted',card).textContent=t;};
+  const row=()=>el('div','gs-buttons',card);
+  if(!galaRevealed(y)){
+   el('span','',head).textContent='🤫 Vinnarna är hemliga till galan';
+   card.append(galaStage());
+   note(`Galan visas när första spelkvällen ${y+1} startar. Då öppnas också återblicken Året ${y}.`);
+   if(canGoEarly(y)){note(`Spelar ni inte mer ${y}? Då kan du avsluta året och starta galan redan nu.`);const b=el('button','btn gold ai-gala-early',row());b.textContent='🏆 Avsluta året och starta galan '+y;b.onclick=()=>askEarlyGala(y);}
    continue;}
-  const a=window.bbAiYearAwards(y);if(!a){card.remove();continue;}
-  t.textContent=String(y);
-  for(const aw of [...a.awards].reverse()){const row=el('p','',card);row.innerHTML='<strong></strong> ';row.firstChild.textContent=(aw.key==='main'?'🏆 ':'')+aw.title+': ';row.append(aw.winners.map(i=>N[i]).join(' & ')+' ('+aw.value+')');}
-  const tb=el('table','table',card);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
-  [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
-  {const ready=savedGala(y);if(!ready)el('p','muted',card).textContent='✍️ Provversion. AI:n skriver den riktiga galan under nästa spelkväll. Sedan är den sparad och alltid likadan.';
-   const btn=el('button','btn gold',card);btn.textContent=(ready?'▶ Spela upp galan ':'▶ Se provversionen av galan ')+y;btn.onclick=()=>replayGala(y);}
-  if(window.BB_ARET?.ready(y)){const b=el('button','btn green ar-play',card);b.textContent='▶ Spela upp Året '+y;b.onclick=()=>window.BB_ARET.open(y);}
+  // Efter galan ligger vinnarna bakom en pil, så att den som missade galan kan se den först (Marlin 2026-12-25).
+  const ready=savedGala(y),label=el('span','',head),place=el('div','',card);let shown=false;
+  const show=el('button','gs-show bb-px',card);show.type='button';show.onclick=()=>{shown=!shown;draw();};
+  const draw=()=>{
+   place.replaceChildren();show.setAttribute('aria-expanded',String(shown));show.textContent=shown?'▲ Dölj vinnarna':'▼ Visa vinnarna';label.textContent=shown?'Årets pristagare':'Har du inte sett galan? Se den först!';
+   if(!shown){place.append(galaStage());return;}
+   const a=window.bbAiYearAwards(y);place.append(galaStage(a.awards));
+   const more=el('details','gs-more',place);el('summary','',more).textContent='Visa alla siffror';
+   const tb=el('table','table',more);tb.innerHTML='<tr><th>Spelare</th><th>Mål</th><th>Assist</th><th>Poäng</th><th>Rött</th></tr>';
+   [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
+  };
+  draw();
+  const r=row(),btn=el('button','btn gold',r);btn.textContent=(ready?'▶ Spela upp galan ':'▶ Se provversionen av galan ')+y;btn.onclick=()=>replayGala(y);
+  if(window.BB_ARET?.ready(y)){const b=el('button','btn green',r);b.textContent='▶ Spela upp Året '+y;b.onclick=()=>window.BB_ARET.open(y);}
+  if(!ready)note('✍️ Provversion. AI:n skriver den riktiga galan under nästa spelkväll. Sedan är den sparad och alltid likadan.');
  }
  if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
  return box;
@@ -697,14 +730,10 @@ function installCommentatorVoices(){
 // Marlin 2026-12-23: testknapparna och möjligheten att lyssna på rösterna är borttagna från Inställningar
 // (de kostade varje gång). Kvar: status för de låsta rösterna och av/på-knappar.
 // Marlin 2026-12-24: även inspelningen av ramsor och röster före Breaking News är borta. De sparade filerna spelas som vanligt.
-function commentatorVoiceSection(){
- const box=el('div','history-card ai-voice-setup');const h=el('h2','',box);h.textContent='🎙️ Glenn & Holmgren och AI-karaktärerna';
- if(!isAdmin()){box.style.display='none';return box;}
- const status=el('p','muted',box);status.textContent='Kollar rösterna…';
- box.appendChild(sceneToggles());
- box.appendChild(commentaryToggles());
+function voiceStatus(){
+ const status=el('p','muted');status.textContent='Kollar rösterna…';
  apiVoice({action:'status'}).then(d=>{status.textContent=d.error?'Rösterna: kunde inte kollas ('+(d.detail||d.reason)+')':'Röster (låsta): '+d.voices.map(v=>v.name+' '+(v.ready?'✅ '+(v.label||'vald'):'saknas')).join(' · ');});
- return box;
+ return status;
 }
 function voicePicker(v,refresh){
  const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent=v.name;
@@ -872,28 +901,23 @@ function installFreshBank(){
  applyFresh();
 }
 function sceneToggles(){
- const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='🎬 Scener (av/på)';
- if(!isAdmin()){card.style.display='none';return card;}
- SCENE_SWITCHES.forEach(([k,label])=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state.aiScenesOff?.[k];l.append(' '+label);
-  c.onchange=()=>{state.aiScenesOff={...(state.aiScenesOff||{}),[k]:!c.checked};save();};});
- const p=el('p','muted',card);p.textContent='Bocka ur en scen för att stänga av den.';
- return card;
+ const box=el('div');
+ SCENE_SWITCHES.forEach(([k,label])=>box.append(settingSwitch(label,!state.aiScenesOff?.[k],on=>{state.aiScenesOff={...(state.aiScenesOff||{}),[k]:!on};save();})));
+ return box;
 }
 function commentaryToggles(){
- const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='💬 AI-repliker för Glenn & Holmgren';
- if(!isAdmin()){card.style.display='none';return card;}
- const row=(label,key)=>{const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=!state[key];l.append(' '+label);c.onchange=()=>{state[key]=!c.checked;save();};};
- row('AI skriver repliker live vid mål och röda kort (ca 25 öre per kommentar)','aiCommentaryOff');
- {const l=el('label','',card);l.style.cssText='display:block;margin:6px 0';const c=el('input','',l);c.type='checkbox';c.checked=state.aiBankAuto===true;
-  l.append(' Låt AI skriva nya bankrepliker inför varje turnering (ca 2–3 kr per turnering, av som standard)');c.onchange=()=>{state.aiBankAuto=c.checked;save();};}
- const info=el('p','muted',card);const C=window.BB_CLAUDE_LINES,S=state.freshLines;const f=(S?.at||0)>(C?.at||0)?S:C;
- info.textContent='Hälsningar, avspark och slutsignal tas alltid från banken. Nya bankrepliker skriver Claude gratis i chatten när du ber om det. '+(f?.at?'Senaste nya repliker: '+new Date(f.at).toLocaleString('sv-SE')+'.':'');
- return card;
+ const box=el('div');
+ box.append(
+  settingSwitch('AI skriver repliker vid mål och röda kort',!state.aiCommentaryOff,on=>{state.aiCommentaryOff=!on;save();},'Kostar ca 25 öre per kommentar.'),
+  settingSwitch('AI skriver nya bankrepliker inför varje turnering',state.aiBankAuto===true,on=>{state.aiBankAuto=on;save();},'Kostar ca 2–3 kr per turnering. Claude kan också skriva dem gratis i chatten när du ber om det.'));
+ const C=window.BB_CLAUDE_LINES,S=state.freshLines,f=(S?.at||0)>(C?.at||0)?S:C;
+ if(f?.at)el('p','muted',box).textContent='Senaste nya repliker: '+new Date(f.at).toLocaleDateString('sv-SE')+'.';
+ return box;
 }
 // Kostnadsvakt (Marlin 2026-12-21): vad Claude kostat den här månaden + ElevenLabs-krediter, och en budget
 // som kan stoppa nya AI-repliker (sajten använder då färdiga repliker).
 function costGuard(){
- const card=el('div','ai-gala-card');const t=el('h4','',card);t.textContent='💰 Kostnadsvakt';
+ const card=el('div');
  const admin=isAdmin();
  const out=el('div','',card);out.textContent='Hämtar…';
  const form=el('div','',card);form.style.marginTop='8px';

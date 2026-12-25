@@ -44,6 +44,21 @@ button.bb-sticker:hover{filter:brightness(1.1)}button.bb-sticker:focus-visible{o
 .bb-team-card li span{display:block;margin-top:3px;font-size:15px}
 .bb-team-card li>b{flex:none;font-size:20px}
 
+/* Våra lag (Marlin 2026-12-25) */
+.bb-album-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.bb-album-views button{min-height:52px;border:3px solid #54719e;border-radius:12px;background:#0a1c46;color:#fff;font-size:18px;cursor:pointer;touch-action:manipulation}
+.bb-album-views [aria-pressed=true]{border-color:#ffdb42;background:#ffdb42;color:#111}
+.bb-own-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+.bb-own{display:flex;align-items:center;gap:14px;min-width:0;padding:14px;border:2px solid #57a6e8;border-radius:14px;background:linear-gradient(#173a75,#0b1c46);color:#fff;font:inherit;text-align:left}
+button.bb-own{cursor:pointer;touch-action:manipulation}button.bb-own:hover{border-color:#ffdb42}button.bb-own:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.bb-own .bb-shirt{flex:none}.bb-own-text{flex:1;min-width:0}
+.bb-own strong{display:block;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.bb-own p{margin:5px 0;font-weight:700}.bb-own p b{font-size:20px;color:#ffdb42}
+.bb-own small{display:block;margin-top:4px;font-size:14px;line-height:1.35;color:#cfe2ff}
+.bb-own-bar{display:flex;gap:2px;height:10px;overflow:hidden;border-radius:5px}
+.bb-own-bar i{flex-basis:0}.bb-own-bar .win{background:#19d688}.bb-own-bar .draw{background:#8ea8d3}.bb-own-bar .loss{background:#ff5a4d}
+.bb-own-cups{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bb-own-cups img{height:38px;width:auto}
+
 /* Under scenerna och Breaking News, ovanför Vägen till pokalen */
 .bb-new-sticker{position:fixed;left:24px;top:calc(var(--top) + 22vh);z-index:96;display:flex;align-items:center;gap:20px;padding:16px 24px 16px 16px;border:3px solid #ffdb42;border-radius:16px;background:#071531f7;color:#fff;box-shadow:0 10px 34px #000b}
 .bb-new-sticker .bb-sticker{width:152px;transform:rotate(-4deg)}
@@ -53,6 +68,7 @@ button.bb-sticker:hover{filter:brightness(1.1)}button.bb-sticker:focus-visible{o
 
 @media(max-width:700px){
  .bb-album-tabs{flex-wrap:nowrap;overflow-x:auto;margin:10px -4px;padding:0 4px 6px}.bb-album-tabs button{flex:none}
+ .bb-album-views button{font-size:14px;min-height:48px}.bb-own-grid{grid-template-columns:minmax(0,1fr)}
  .bb-album-page{padding:10px 8px}.bb-album-page header h2{font-size:18px}
  .bb-album-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  .bb-sticker{min-height:148px;padding:7px 3px}.bb-sticker strong{font-size:12.5px}.bb-shirt{width:82px;height:72px}.bb-sticker-pic>b{top:27px;font-size:21px}
