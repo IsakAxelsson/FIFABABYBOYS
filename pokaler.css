@@ -64,12 +64,7 @@ button.bb-place:hover .bb-cup,button.bb-place:focus-visible .bb-cup{filter:drop-
 /* figuren kommer upp direkt ur namnbandet: bilden har 7 % luft och en svart kant nederst, som bandet täcker */
 .bb-card-top img{display:block;width:158px;max-width:52%;margin:0 0 0 -10px;transform:translateY(9%)}
 .bb-card-top div{padding-bottom:14px;text-align:right;font-weight:700}
-.bb-card-top div{flex:1;min-width:0}
-.bb-card-top strong{display:block;margin-bottom:5px;font-size:20px}
-.bb-form{display:flex;justify-content:flex-end;align-items:baseline;gap:7px;line-height:1.45;white-space:nowrap}
-.bb-form b{font-size:18px}.bb-form small{width:46px;text-align:left;font-size:14px}
-.bb-form.up b{color:#5dffa0}.bb-form.down b{color:#ff9aa8}
-.bb-form-note{display:block;text-wrap:balance;margin-top:5px;font-size:12px;line-height:1.25;color:#d5e3ff}
+.bb-card-top b{display:block;font-size:38px;line-height:1.25}
 .bb-card h2{position:relative;margin:0 -14px 14px;padding:10px;background:var(--c);color:#fff;font-size:24px;text-align:center;text-transform:uppercase}
 .bb-card.p1 h2{color:#111}
 .bb-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
@@ -77,6 +72,9 @@ button.bb-place:hover .bb-cup,button.bb-place:focus-visible .bb-cup{filter:drop-
 .bb-card-grid b{display:block;font-size:25px;color:#ffdb42}.bb-card-grid span{display:block;margin-top:4px;font-size:14px;font-weight:700;line-height:1.25}.bb-card-grid small{color:#b9cdf0;font-size:13px}
 .bb-card svg{display:block;width:100%;height:auto;margin-top:4px}
 .bb-card-span{display:flex;justify-content:space-between;font-size:13px;color:#b9cdf0}
+.bb-form{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}
+.bb-form b{display:block;font-size:17px;white-space:nowrap}.bb-form span{font-size:13px;color:#b9cdf0}
+.bb-form .up b{color:#5dffa0}.bb-form .down b{color:#ff9aa8}
 .bb-card-note{margin:6px 0 0;font-size:13px;color:#b9cdf0}
 
 /* ---------- Historik ---------- */
