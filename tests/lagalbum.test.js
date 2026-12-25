@@ -22,8 +22,9 @@ test('egna lag får en sida sist',()=>{
  assert.deepEqual([a.pages.at(-1).name,a.pages.at(-1).done,a.total],['Egna lag',1,BB_TEAMS.length+1]);
  assert.equal(album([]).pages.at(-1).name,'Landslag');
 });
-test('tre olika spelare per lag, alltid samma, och varje landslag är med',()=>{
- for(const t of BB_TEAMS){const s=BB_KITS.squad(t);assert.equal(new Set(s).size,3,t);assert.ok(s.every(i=>i>=0&&i<BB_KITS.looks.length));assert.deepEqual(BB_KITS.squad(t),s);}
- assert.ok(BB_KITS.squad('Japan').some(i=>BB_KITS.looks[i]==='g'));
+test('tre olika spelare per match, och varje landslag är med',()=>{
+ for(const t of BB_TEAMS)for(let n=0;n<20;n++){const s=BB_KITS.squad(t);assert.equal(new Set(s).size,3,t);assert.ok(s.every(i=>i>=0&&i<32),t);}
+ assert.ok(BB_KITS.squad('Japan').every(i=>BB_KITS.looks[i]==='g'));
+ assert.equal(BB_KITS.looks.length,32);
  assert.equal(BB_KITS.order.size,BB_TEAMS.length);
 });

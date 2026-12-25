@@ -98,7 +98,8 @@
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
  async function showVersus(t,m){
   closeVersus();
-  try{await root.BB_KITS.load();}catch(e){return console.error('Matchställen:',e);}
+  const rival=versus(t,m).rival;let rivals;
+  try{rivals=await Promise.all(root.BB_KITS.squad(rival).map(i=>root.BB_KITS.player(i,rival)));}catch(e){return console.error('Matchställen:',e);}
   if(seen!==m.id||vs)return; // matchen hann avslutas
   const v=versus(t,m);
   vs=el('div','bb-vs'+(m.phase==='Final'?' final':''));vs.onclick=closeVersus;
@@ -118,7 +119,7 @@
    const n=order.find(i=>i<=count);order.splice(order.indexOf(n),n?1:0);
    crew.append(n?picture('pose','/ai/pos/'+p+'-'+n+'.webp'):picture('','/ai/'+p+'-hoodie-stangd.webp'));
   }
-  const them=el('div','bb-vs-crew');them.append(...root.BB_KITS.squad(v.rival).map(i=>root.BB_KITS.player(i,v.rival)));
+  const them=el('div','bb-vs-crew');them.append(...rivals);
   const stars=v.stars?[root.BB_POKALER.starTag(v.stars)]:[];
   const head=el('div','bb-vs-head');head.append(picture('','/ikoner/pokal-'+v.cup+'.png'),el('span','bb-px',v.phase),el('small','',v.type));
   vs.append(side('us',v.own,crew,stars),side('them',v.rival,them,[]),el('div','bb-vs-mark bb-px','VS'),head);

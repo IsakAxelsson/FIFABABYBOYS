@@ -151,8 +151,8 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-24 – VS-skärmen i lagens riktiga färger (Marlins önskemål)
 - VS-skärmen visas i fyra sekunder på datorn när en match startar. Klick eller Escape stänger. Breaking News väntar tills den är klar.
-- matchstall.js ritar motståndarna och albumets tröjor. `ikoner/matchstall.png` har en ruta (38 x 55) per lag i samma ordning som lagalbum-lag.js: översta raden är bakgrundens två färger, ärm och krage, resten tröjans framsida. `ikoner/spelare.png` är påhittade spelare från ChatGPT med tröjan i markörfärger. Läggs fler till ska `LOOKS` i matchstall.js få en bokstav per spelare.
+- matchstall.js ritar motståndarna och albumets tröjor. `ikoner/matchstall.png` har en ruta (38 x 55) per lag i samma ordning som lagalbum-lag.js: översta raden är bakgrundens två färger, ärm och krage, resten tröjans framsida. `ikoner/spelare/1-32.webp` är påhittade spelare från ChatGPT med tröjan i markörfärger. Läggs fler till ska `LOOKS` i matchstall.js få en bokstav per spelare.
 - Ställen är förenklade efter hemmaställen på Wikipedia/Wikimedia Commons (CC BY-SA, källan står i albumet). Där mönsterbilden inte gått att hämta används lagets grundfärger och vanliga mönster.
-- Samma lag får alltid samma tre spelare. Landslagens blandning står i `NATIONS` i matchstall.js.
+- Tre av 32 spelare slumpas inför varje match. Landslagens blandning står i `NATIONS` i matchstall.js.
 - Egna lag utanför listan får ett neutralt ställ.
 - Isak, Jonatan och August har slumpade matchposer: `ai/pos/<namn>-<nr>.webp`, antal per person i `MATCH_POSES` i hem.js. Den som saknar poser får sin vanliga bild.
