@@ -71,7 +71,7 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala')window.BB_ARET?.invite(sc.year);if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
 // Webbläsare spelar inte ljud förrän någon klickat på sidan. Då visas en knapp en gång.
 function askForSound(){
@@ -518,6 +518,7 @@ function galaSection(){
   // Marlin 2026-12-21: vinnarna är hemliga tills galan körts (första spelkvällen året efter).
   if(!galaRevealed(y)){t.textContent=y;el('p','muted',card).textContent=`🤫 Vinnarna avslöjas på galan när första spelkvällen ${y+1} startar.`;
    if(canGoEarly(y)){el('p','muted',card).textContent=`Spelar ni inte mer ${y}? Då kan du avsluta året och starta galan redan nu.`;const b=el('button','btn gold ai-gala-early',card);b.textContent='🏆 Avsluta året och starta galan '+y;b.onclick=()=>askEarlyGala(y);}
+   el('p','muted',card).textContent=`🔒 Återblicken Året ${y} öppnas när galan har visats.`;
    continue;}
   const a=window.bbAiYearAwards(y);if(!a){card.remove();continue;}
   t.textContent=String(y);
@@ -526,6 +527,7 @@ function galaSection(){
   [0,1,2].sort((x,z)=>(a.s[z][0]+a.s[z][1])-(a.s[x][0]+a.s[x][1])).forEach(i=>{const r=el('tr','',tb);[N[i],a.s[i][0],a.s[i][1],a.s[i][0]+a.s[i][1],a.s[i][2]].forEach(v=>{el('td','',r).textContent=v;});});
   {const ready=savedGala(y);if(!ready)el('p','muted',card).textContent='✍️ Provversion. AI:n skriver den riktiga galan under nästa spelkväll. Sedan är den sparad och alltid likadan.';
    const btn=el('button','btn gold',card);btn.textContent=(ready?'▶ Spela upp galan ':'▶ Se provversionen av galan ')+y;btn.onclick=()=>replayGala(y);}
+  if(window.BB_ARET?.ready(y)){const b=el('button','btn green ar-play',card);b.textContent='▶ Spela upp Året '+y;b.onclick=()=>window.BB_ARET.open(y);}
  }
  if(!years.length)el('p','',box).textContent='Ingen statistik ännu.';
  return box;
