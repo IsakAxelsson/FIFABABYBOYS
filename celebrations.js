@@ -47,5 +47,5 @@
  window.bbDuoSrc=name=>DUOS.some(d=>d.bild===name)?DIR+name:null;
  window.BB_DUOS=DUOS;
  // Går en bild inte att hämta visas en av originalen i stället.
- window.bbPoseFallback=i=>POSES[i][Math.floor(Math.random()*POSES[i].length)];
+ window.bbPoseFallback=i=>POSES[i][0];
 })();

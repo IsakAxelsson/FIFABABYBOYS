@@ -28,7 +28,6 @@ const orderVoices=()=>IS_PHONE||!window.bbVoicesMuted();
 const STUDIO_SEATS=[{left:57.5,width:17,bottom:34},{left:73.1,width:17,bottom:34}];
 const STUDIO_FLIP={andersson:true,olsson:true};
 const POD_SEATS=[{left:10,width:27,bottom:20},{left:36,width:27,bottom:20},{left:63.3,width:27,bottom:20}];
-const INT_POS=[{left:50,width:41,bottom:-6},{left:50,width:41,bottom:-6},{left:50,width:41,bottom:-6}];
 const PRESS_ORDER={A:[1,2,0],B:[2,0,1],C:[0,1,2]};
 const PRESS_X=[60,74,88.5];
 
@@ -36,10 +35,10 @@ function sprite(name,pos,flip){return{closed:IMG+name+'-stangd.webp',open:IMG+na
 function buildCast(sc){
  const c={bg:null,fg:null,actors:{},frames:null,tag:['',''],names:{}};
  if(sc.type==='interview'){
-  const p=sc.player;c.bg=IMG+'bg-intervju.webp';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
-  c.actors.olof={closed:IMG+'olof-mick-stangd.webp',open:IMG+'olof-mick-oppen.webp',listen:IMG+'olof-mickut-stangd.webp',left:9,width:39,bottom:-4,anchor:28};
-  // Egna intervjubilder (Marlin 2026-12-20): vända mot Olof, samma inzoomning som han. Matchkläder sedan 2026-12-25.
-  c.actors.player=sprite('match/'+SLUG[p]+'-intervju',INT_POS[p]);c.actors.player.anchor=INT_POS[p].left+INT_POS[p].width/2;
+  // Helbilder (Marlin 2026-12-25): spelaren står nära och vänd mot Olof framför glasväggen. Bara den som pratar har öppen mun.
+  const p=sc.player,base=IMG+'match/intervju-'+SLUG[p]+'-';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
+  c.frames={closed:base+'stangd.webp',olof:base+'olof.webp',player:base+'spelare.webp'};c.bg=c.frames.closed;
+  c.actors.olof={frame:true,anchor:36};c.actors.player={frame:true,anchor:62};
   c.names={olof:'OLOF PUND',player:N[p].toUpperCase()};
  }else if(sc.type==='press'){
   const order=PRESS_ORDER[sc.letter]||PRESS_ORDER.A;const base=IMG+'presskonf-'+sc.letter+'-';
@@ -65,7 +64,7 @@ function buildCast(sc){
  }
  return c;
 }
-function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);if(a.listen)s.add(a.listen);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call){s.add(c.call.bg);s.add(c.call.closed);s.add(c.call.open);s.add(IMG+'ram-facetime.webp');}if(c.gala)window.BB_GALA_STAGE.images().forEach(x=>s.add(x));s.delete(null);return[...s];}
+function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call){s.add(c.call.bg);s.add(c.call.closed);s.add(c.call.open);s.add(IMG+'ram-facetime.webp');}if(c.gala)window.BB_GALA_STAGE.images().forEach(x=>s.add(x));s.delete(null);return[...s];}
 function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=u;}))),new Promise(r=>setTimeout(r,5000))]);}
 
 // ---------- Uppspelning ----------
@@ -153,7 +152,6 @@ async function run(sc,opts){
   if(ln.type){await gala?.step(ln);continue;}
   const who=ln.who;const a=cast.actors[who];if(!a){continue;}
   spoken++;prog.textContent=spoken+' / '+speakable;
-  if(sc.type==='interview'&&nodes.olof)nodes.olof.src=who==='olof'?cast.actors.olof.closed:cast.actors.olof.listen;
   const pl=typeof who==='number'||who==='player'||who==='caller';
   bubble.className='ai-bubble'+(who==='caller'?' call':pl?' player':'');
   bubble.innerHTML='<small></small><span></span>';bubble.children[0].textContent=cast.names[who]||'';bubble.children[1].textContent=ln.text.charAt(0).toUpperCase()+ln.text.slice(1);
