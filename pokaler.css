@@ -72,6 +72,10 @@ button.bb-place:hover .bb-cup,button.bb-place:focus-visible .bb-cup{filter:drop-
 .bb-card-grid b{display:block;font-size:25px;color:#ffdb42}.bb-card-grid span{display:block;margin-top:4px;font-size:14px;font-weight:700;line-height:1.25}.bb-card-grid small{color:#b9cdf0;font-size:13px}
 .bb-card svg{display:block;width:100%;height:auto;margin-top:4px}
 .bb-card-span{display:flex;justify-content:space-between;font-size:13px;color:#b9cdf0}
+.bb-form{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}
+.bb-form b{display:block;font-size:17px;white-space:nowrap}.bb-form span{font-size:13px;color:#b9cdf0}
+.bb-form .up b{color:#5dffa0}.bb-form .down b{color:#ff9aa8}
+.bb-card-note{margin:6px 0 0;font-size:13px;color:#b9cdf0}
 
 /* ---------- Historik ---------- */
 .bb-nights{max-width:900px;margin:0 auto}

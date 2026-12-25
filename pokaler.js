@@ -81,17 +81,28 @@
   for(const e of evenings||[])for(const t of e.tournaments||[])for(const m of t.matches||[])add(e.date,m.s);
   return [...days].filter(([,s])=>s.flat().some(Boolean)).sort((a,b)=>a[0]<b[0]?-1:1).map(([date,s])=>({date,s}));
  }
+ // Form: så många procent spelarens andel har ändrats de 5 senaste kvällarna mot de 5 före, för mål, assist och poäng.
+ // Andel och inte antal, eftersom antalet matcher skiljer mycket och inte finns sparat för äldre kvällar.
+ const FORM=5;
+ function form(list,p){
+  if(list.length<2*FORM)return null;
+  const mean=(part,value)=>{const v=part.map(n=>{const all=n.s.reduce((a,x)=>a+value(x),0);return all?value(n.s[p])/all:null;}).filter(x=>x!=null);return v.reduce((a,x)=>a+x,0)/v.length;};
+  const now=list.slice(-FORM),before=list.slice(-2*FORM,-FORM);
+  return [v=>v[0],v=>v[1],v=>v[0]+v[1]].map(value=>{const b=mean(before,value),n=Math.round(100*(mean(now,value)/b-1));return Number.isFinite(n)?n:null;});
+ }
+ // Formen efter varje kväll, från den första som har tillräckligt många före sig.
+ const formCurve=(list,p)=>list.slice(2*FORM-1).map((_,i)=>form(list.slice(0,2*FORM+i),p)[2]??0);
  // Spelarens rekord. Vid lika gäller det senaste.
  function playerCard(list,p){
   const best=value=>list.reduce((b,n)=>{const v=value(n.s[p]);return !b||v>=b.n?{n:v,date:n.date}:b;},null);
   const points=v=>v[0]+v[1];
   return {total:list.reduce((a,n)=>a+points(n.s[p]),0),night:best(points),goals:best(v=>v[0]),assists:best(v=>v[1]),
-   tops:list.filter(n=>points(n.s[p])===Math.max(...n.s.map(points))).length,curve:list.map(n=>points(n.s[p]))};
+   tops:list.filter(n=>points(n.s[p])===Math.max(...n.s.map(points))).length};
  }
  // Bara de senaste spelkvällarna får rättas, äldre är låsta även för admin (Marlin 2026-12-24). Samma datum räknas som en kväll.
  const OPEN_NIGHTS=5;
  const isOpenNight=(date,evenings,hist)=>[...new Set([...(evenings||[]).map(e=>e.date),...hist.map(h=>h[0])])].sort().slice(-OPEN_NIGHTS).includes(date);
- root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard,isOpenNight};
+ root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard,form,formCurve,isOpenNight};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -209,20 +220,24 @@
 
  /* ---------- Spelarkorten, överst i Statistik ---------- */
  const SVG='http://www.w3.org/2000/svg';
- function curve(values,top){
-  const W=316,H=92,svg=document.createElementNS(SVG,'svg'),x=i=>values.length<2?W/2:6+i*(W-12)/(values.length-1),y=v=>H-6-v/top*(H-22);
-  const add=(tag,at,text)=>{const n=document.createElementNS(SVG,tag);for(const k in at)n.setAttribute(k,at[k]);if(text!=null)n.textContent=text;svg.append(n);};
-  const max=Math.max(...values),i=values.lastIndexOf(max),left=i>values.length/2;
-  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Poäng kväll för kväll, som mest '+max);
-  add('line',{x1:0,x2:W,y1:H-5,y2:H-5,stroke:'#54719e'});
+ const signed=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)+' %';
+ function curve(values,reach){ // reach: största ändringen på något av korten, så att alla har samma skala
+  const W=316,H=92,svg=document.createElementNS(SVG,'svg'),x=i=>values.length<2?W/2:6+i*(W-12)/(values.length-1),y=v=>H/2-v/reach*(H/2-8);
+  const add=(tag,at)=>{const n=document.createElementNS(SVG,tag);for(const k in at)n.setAttribute(k,at[k]);svg.append(n);};
+  const last=values.length-1;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Formkurva för poäng, nu '+signed(values[last]));
+  add('line',{x1:0,x2:W,y1:y(0),y2:y(0),stroke:'#b9cdf0','stroke-width':1.5,'stroke-dasharray':'5 5'});
   add('polyline',{points:values.map((v,k)=>x(k)+','+y(v)).join(' '),fill:'none',stroke:'var(--c)','stroke-width':3,'stroke-linejoin':'round'});
-  add('rect',{x:x(i)-5,y:y(max)-5,width:10,height:10,fill:'#fff',stroke:'#111'});
-  add('text',{x:x(i)+(left?-11:11),y:y(max)+6,fill:'#fff','font-size':15,'font-weight':800,'text-anchor':left?'end':'start'},max);
+  add('rect',{x:x(last)-5,y:y(values[last])-5,width:10,height:10,fill:'#fff',stroke:'#111'});
   return svg;
  }
  function playerCards(){
   const list=nights(state.evenings,HIST,state.histOverrides);if(!list.length)return null;
-  const cards=PEOPLE.map((_,p)=>playerCard(list,p)),top=Math.max(1,...cards.flatMap(c=>c.curve)),box=el('section','bb-cards');box.setAttribute('aria-label','Spelarkort');
+  // En pågående kväll räknas inte in i formen förrän den är avslutad.
+  const running=state.evenings.find(e=>e.id===state.activeEvening&&!e.closed),ended=running?nights(state.evenings.filter(e=>e!==running),HIST,state.histOverrides):list;
+  const cards=PEOPLE.map((_,p)=>playerCard(list,p)),box=el('section','bb-cards');box.setAttribute('aria-label','Spelarkort');
+  // Bara ändringen visas, aldrig andelen, så att ingen ser vem som leder ett hemligt år.
+  const lines=PEOPLE.map((_,p)=>formCurve(ended,p)),reach=Math.max(10,...lines.flat().map(Math.abs));
   cards.forEach((c,p)=>{
    const x=el('article','bb-card p'+p),head=el('div','bb-card-top'),img=el('img'),pts=el('div');
    img.src='/ai/'+['isak','jonatan','august'][p]+'-hoodie-stangd.webp';img.alt='';
@@ -232,8 +247,15 @@
     const g=el('div');g.append(el('b','bb-px',n),el('span','',label),el('small','',when));grid.append(g);
    }
    const span=el('div','bb-card-span'),month=d=>{const [y,m]=d.split('-').map(Number);return MONTHS[m-1]+' '+y;};
-   span.append(el('span','',month(list[0].date)),el('span','',month(list.at(-1).date)));
-   x.append(head,el('h2','bb-px',PEOPLE[p]),grid,el('strong','','Poäng kväll för kväll'),curve(c.curve,top),span);box.append(x);
+   x.append(head,el('h2','bb-px',PEOPLE[p]),grid,el('strong','','Formkurva'));
+   const now=form(ended,p);
+   if(now){
+    const first=ended[2*FORM-1],row=el('div','bb-form');
+    span.append(el('span','',month(first.date)),el('span','',month(ended.at(-1).date)));
+    now.forEach((n,i)=>{const g=el('div',n>0?'up':n<0?'down':'');g.append(el('b','',n==null?'–':(n>0?'▲ ':n<0?'▼ ':'')+signed(n)),el('span','',['Mål','Assist','Poäng'][i]));row.append(g);});
+    x.append(curve(lines[p],reach),span,row,el('p','bb-card-note','Andel de '+FORM+' senaste kvällarna mot de '+FORM+' innan. Kurvan gäller poäng.'));
+   }else x.append(el('p','bb-card-note','Visas efter '+2*FORM+' spelkvällar'));
+   box.append(x);
   });
   return box;
  }
