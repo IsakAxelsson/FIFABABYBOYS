@@ -17,6 +17,14 @@ test('första vinsten gäller, inte förlust, oavgjort eller pågående',()=>{
  for(const n of ['Lazio','Inter','Milan'])assert.equal(find(a,n).win,null);
  assert.equal(a.pages.find(p=>p.name==='Italien').done,1);
 });
+test('mötta men inte slagna lag, och vilket lag ni var',()=>{
+ const a=album([night('2026-12-18',m('Lazio',1,1,'2026-12-18T21'),m('Inter',0,1,'2026-12-18T22'),m('Inter',3,1,'2026-12-18T23'),m('Milan',2,null,'2026-12-18T23'))]);
+ assert.deepEqual([a.done,a.unbeaten],[1,1]);
+ assert.deepEqual([find(a,'Lazio').games.length,find(a,'Lazio').win],[1,null]);
+ assert.deepEqual(find(a,'Inter').games.map(x=>[x.team,x.our]),[['Sverige',0],['Sverige',3]]);
+ assert.equal(find(a,'Milan').games.length,0);
+ assert.deepEqual([find(a,'Inter').games[1].scored,find(a,'Inter').games[1].assists],[[3,0,0],[0,0,0]]);
+});
 test('egna lag får en sida sist',()=>{
  const a=album([night('2026-12-18',m('Kvarterslaget',1,0,'2026-12-18T20'))]);
  assert.deepEqual([a.pages.at(-1).name,a.pages.at(-1).done,a.total],['Egna lag',1,BB_TEAMS.length+1]);
