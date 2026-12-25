@@ -38,8 +38,8 @@
   hacken:{name:'BK Häcken',crew:['jonatan'],who:'Jonatan',short:'Häcken'},
  };
  const badge=(team,cls='bb-derby-badge')=>picture(cls,'/ikoner/derby-'+team+'.png',TEAMS[team].name);
- // Matchposerna från VS-skärmen (ai/pos/), valda efter hur det gick.
- const POSES_FOR={won:[3,5,7,8],lost:[1,4],even:[1,2,4]};
+ // Bilderna i ai/derby/: 1 jublar, 2 skrattar åt förloraren, 3 gråter, 4 surar. Två i samma lag får olika när det går.
+ const POSES_FOR={won:[1,2],lost:[3,4],even:[4]};
 
  const LINES={
   ifk:{H:['Blåvitt tar derbyt! August och Isak kan fira, Jonatan får bära väskorna hem.','Göteborg är blåvitt i kväll! Jonatan söker redan nytt jobb som materialare i Skövde.','Kamraterna vinner, och på Hisingen släcker de lamporna en efter en!'],
@@ -57,7 +57,7 @@
   const side=team=>{
    const t=TEAMS[team],mood=!w?'even':w===team?'won':'lost',x=el('div','bb-derby-side '+team+' '+mood),crew=el('div','bb-derby-crew');
    const poses=shuffled(POSES_FOR[mood]);
-   t.crew.forEach((p,i)=>crew.append(picture('','/ai/pos/'+p+'-'+poses[i%poses.length]+'.webp')));
+   t.crew.forEach((p,i)=>crew.append(picture('','/ai/derby/'+p+'-'+poses[i%poses.length]+'.webp')));
    if(mood==='lost'){const rain=el('div','bb-derby-rain');rain.setAttribute('aria-hidden','true');crew.append(rain);}
    if(mood==='won'){
     const c=el('div','bb-confetti');c.setAttribute('aria-hidden','true');

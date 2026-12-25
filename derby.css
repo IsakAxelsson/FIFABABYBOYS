@@ -12,7 +12,7 @@
 .bb-derby-crew img{display:block;width:calc(var(--u)*24)}
 .bb-derby-crew img+img{margin-left:calc(var(--u)*-8)}
 .hacken .bb-derby-crew img{transform:scaleX(-1)}
-.bb-derby-side.lost{filter:saturate(.75) brightness(.8)}
+.bb-derby-side.lost{filter:saturate(.85) brightness(.88)}
 .bb-derby-rain{position:absolute;inset:-60% -10% 0;background:repeating-linear-gradient(100deg,#0000 0 2.1cqw,#d8ecff 0 2.45cqw);-webkit-mask:repeating-linear-gradient(#000 0 1.6cqw,#0000 0 4cqw);mask:repeating-linear-gradient(#000 0 1.6cqw,#0000 0 4cqw);opacity:.75}
 .bb-derby-name{position:absolute;bottom:0;box-sizing:border-box;width:55%;height:calc(var(--u)*10.4);display:flex;align-items:center;gap:calc(var(--u)*1.4);background:#04102bf5;border-top:3px solid #ffdb42}
 .ifk .bb-derby-name{left:0;padding:0 9% 0 2%}.hacken .bb-derby-name{right:0;flex-direction:row-reverse;padding:0 2% 0 9%;text-align:right}
