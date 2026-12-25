@@ -62,11 +62,11 @@ function buildCast(sc){
   c.actors.caller={call:true,anchor:81};c.names.caller=N[p].toUpperCase()+' (FACETIME)';
  }else if(sc.type==='gala'){
   c.bg=IMG+'bg-gala.webp';c.tag=["● Ballon d'Baby "+sc.year,'Galan'];
-  for(const p of [0,1,2]){c.actors[p]=sprite(SLUG[p]+'-gala',{left:28,width:44,bottom:-14});c.actors[p].hidden=true;c.names[p]=N[p].toUpperCase();}
+  c.gala=true;for(const w of ['zidane',0,1,2]){c.actors[w]={gala:true,anchor:window.BB_GALA_STAGE.anchor(w)};c.names[w]=w==='zidane'?'PIXEL-ZIDANE':N[w].toUpperCase();}
  }
  return c;
 }
-function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);if(a.listen)s.add(a.listen);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call){s.add(c.call.bg);s.add(c.call.closed);s.add(c.call.open);s.add(IMG+'ram-facetime.webp');}s.delete(null);return[...s];}
+function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);if(a.listen)s.add(a.listen);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call){s.add(c.call.bg);s.add(c.call.closed);s.add(c.call.open);s.add(IMG+'ram-facetime.webp');}if(c.gala)window.BB_GALA_STAGE.images().forEach(x=>s.add(x));s.delete(null);return[...s];}
 function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=u;}))),new Promise(r=>setTimeout(r,5000))]);}
 
 // ---------- Uppspelning ----------
@@ -86,13 +86,13 @@ function duration(t){return Math.min(9500,Math.max(2600,1300+String(t||'').lengt
 async function run(sc,opts){
  const cast=buildCast(sc);
  await preload(imagesOf(cast));
- const root=el('div','ai-scene',document.body);root.setAttribute('role','dialog');root.setAttribute('aria-label',cast.tag.join(' – '));
+ const root=el('div','ai-scene'+(cast.gala?' gala':''),document.body);root.setAttribute('role','dialog');root.setAttribute('aria-label',cast.tag.join(' – '));
  const stage=el('div','ai-stage',root);
  const bg=el('img','ai-bg',stage);bg.src=cast.bg;bg.alt='';
  const dim=el('div','ai-dim',stage);const spot=el('div','ai-spot',stage);
  const nodes={};
  for(const [key,a] of Object.entries(cast.actors)){
-  if(a.frame||a.call)continue;
+  if(a.frame||a.call||a.gala)continue;
   const img=el('img','ai-actor'+(a.flip?' flip':''),stage);img.src=a.closed;img.alt='';
   Object.assign(img.style,{left:a.left+'%',width:a.width+'%',bottom:a.bottom+'%',zIndex:6});
   if(a.hidden)img.style.display='none';
@@ -110,6 +110,7 @@ async function run(sc,opts){
  const skip=el('button','ai-skip',controls);skip.type='button';skip.textContent='Hoppa över ✕';
  let closed=false,wake=null,mouth=null;
  const sleep=ms=>new Promise(r=>{const t=setTimeout(r,ms);wake=()=>{clearTimeout(t);r();};});
+ const gala=cast.gala?window.BB_GALA_STAGE.create({stage,reveal,dim,spot,sleep,isClosed:()=>closed,names:N}):null;
  // Uppläsning: bubblan ligger kvar tills repliken är slut. Går ljudet inte att spela (autoplay) används texttiden.
  const audios={};sc.lines.forEach((l,i)=>{if(l.audio&&!window.bbVoicesMuted()){const au=new Audio(l.audio);au.preload='auto';audios[i]=au;}});
  let playing=null;
@@ -122,7 +123,7 @@ async function run(sc,opts){
   wake=()=>{au.pause();fin();};
   au.play().catch(()=>{askForSound();clearTimeout(t);sleep(duration(ln.text)).then(fin);});
  });
- const close=()=>{if(closed)return;closed=true;clearInterval(mouth);wake?.();Object.values(audios).forEach(a=>{try{a.pause()}catch{}});window.removeEventListener('bb-mute-change',onMute);root.remove();document.removeEventListener('keydown',onKey);};
+ const close=()=>{if(closed)return;closed=true;clearInterval(mouth);gala?.destroy();wake?.();Object.values(audios).forEach(a=>{try{a.pause()}catch{}});window.removeEventListener('bb-mute-change',onMute);root.remove();document.removeEventListener('keydown',onKey);};
  current&&(current.close=close);
  const onKey=e=>{if(e.key==='Escape')doSkip();else if(e.key==='ArrowRight'||e.key===' ')next.onclick?.();};
  document.addEventListener('keydown',onKey);
@@ -133,14 +134,14 @@ async function run(sc,opts){
  const setFrame=src=>{bg.src=src;};
  const startMouth=(who,a)=>{
   clearInterval(mouth);let open=false;
-  const set=o=>{if(a.frame)setFrame(o?cast.frames[who]:cast.frames.closed);else if(nodes[who])nodes[who].src=o?(a.open||cast.call?.open):(a.closed||cast.call?.closed);};
+  const set=o=>{if(a.gala)gala.mouth(who,o);else if(a.frame)setFrame(o?cast.frames[who]:cast.frames.closed);else if(nodes[who])nodes[who].src=o?(a.open||cast.call?.open):(a.closed||cast.call?.closed);};
   if(a.call){const f=nodes.caller;mouth=setInterval(()=>{open=!open&&Math.random()>.15;f.src=open?cast.call.open:cast.call.closed;},140+Math.random()*40);return;}
   mouth=setInterval(()=>{open=!open&&Math.random()>.15;set(open);},140+Math.random()*40);
   return set;
  };
- const stopMouth=(who,a)=>{clearInterval(mouth);if(!a)return;if(a.frame)setFrame(cast.frames.closed);else if(a.call)nodes.caller.src=cast.call.closed;else if(nodes[who])nodes[who].src=a.closed;};
+ const stopMouth=(who,a)=>{clearInterval(mouth);if(!a)return;if(a.gala)gala.mouth(who,false);else if(a.frame)setFrame(cast.frames.closed);else if(a.call)nodes.caller.src=cast.call.closed;else if(nodes[who])nodes[who].src=a.closed;};
  const placeBubble=(a,kind)=>{
-  const w=44;let left=Math.max(1.5,Math.min(54.5,a.anchor-w/2));
+  const w=a.gala?(innerWidth<=600?94:62):44;let left=Math.max(1.5,Math.min(98.5-w,a.anchor-w/2));
   if(call&&call.classList.contains('show')&&kind!=='call')left=Math.min(left,20);
   if(kind==='call')left=19.5;
   bubble.style.left=left+'%';bubble.style.setProperty('--tail',Math.max(8,Math.min(92,(a.anchor-left)/w*100))+'%');
@@ -149,18 +150,7 @@ async function run(sc,opts){
   if(closed)break;
   if(ln.type==='call'){call?.classList.add('show');await sleep(1300);continue;}
   if(ln.type==='hangup'){call?.classList.remove('show');await sleep(700);continue;}
-  if(ln.type==='clear'){reveal.classList.remove('show');dim.classList.remove('on');spot.classList.remove('on');for(const p of [0,1,2])if(nodes[p])nodes[p].style.display='none';await sleep(500);continue;}
-  if(ln.type==='reveal'){
-   bubble.classList.remove('show');dim.classList.add('on');
-   reveal.innerHTML='';const t=el('span','',reveal);t.textContent=ln.title;const d=el('span','ai-drum',reveal);d.textContent='🥁 ▪ ▪ ▪';
-   reveal.classList.add('show');await sleep(2800);if(closed)break;
-   d.remove();const w=el('span','ai-winner',reveal);w.textContent=ln.winners.map(i=>N[i]).join(' & ')+(ln.winners.length>1?' (delat pris)':'');
-   const sub=el('span','',reveal);sub.style.cssText='display:block;font-size:.55em;color:#cfe3ff;margin-top:.3em';sub.textContent=ln.value+' '+(ln.unit==='röda kort'&&ln.value===1?'rött kort':ln.unit);
-   dim.classList.remove('on');spot.classList.add('on');
-   const n=ln.winners.length,width=n===1?44:n===2?36:30,lefts=n===1?[28]:n===2?[12,52]:[3,35,67];
-   ln.winners.forEach((p,k)=>{const img=nodes[p];Object.assign(img.style,{display:'block',left:lefts[k]+'%',width:width+'%',bottom:(n===1?-14:-10)+'%'});cast.actors[p].anchor=lefts[k]+width/2;});
-   await sleep(2600);reveal.classList.remove('show');await sleep(300);continue;
-  }
+  if(ln.type){await gala?.step(ln);continue;}
   const who=ln.who;const a=cast.actors[who];if(!a){continue;}
   spoken++;prog.textContent=spoken+' / '+speakable;
   if(sc.type==='interview'&&nodes.olof)nodes.olof.src=who==='olof'?cast.actors.olof.closed:cast.actors.olof.listen;
@@ -169,7 +159,7 @@ async function run(sc,opts){
   bubble.innerHTML='<small></small><span></span>';bubble.children[0].textContent=cast.names[who]||'';bubble.children[1].textContent=ln.text.charAt(0).toUpperCase()+ln.text.slice(1);
   placeBubble(a,who==='caller'?'call':'');
   void bubble.offsetWidth;bubble.classList.add('show');
-  startMouth(who,a);
+  gala?.line(ln);startMouth(who,a);
   if(ln.audio&&!window.bbVoicesMuted())await speak(ln);
   else{
    // Utan röst (Marlin 2026-12-21): pratbubblan står kvar tills någon trycker Nästa, så att alla hinner läsa.
@@ -189,7 +179,7 @@ async function run(sc,opts){
 function logScene(sc){try{state.aiLog=(state.aiLog||[]).slice(-29);state.aiLog.push({at:Date.now(),type:sc.type,player:sc.player??null,call:sc.call??null,live:!!sc.live,phase:sc.phase||null,lines:sc.lines.filter(l=>l.who!==undefined).map(l=>[String(l.who),l.text])});}catch{}}
 // Steg 2: Claude skriver om mallens repliker live (server-funktionen /api/ai-scene).
 // Går det inte (ingen inloggning, slut på krediter, timeout) används mallen som den är.
-const LIVE_TIMEOUT=35000;
+const LIVE_TIMEOUT=35000,GALA_TIMEOUT=58000;
 let liveWarned=false,lastLiveReason='';
 async function liveLines(sc,facts,timeout=LIVE_TIMEOUT){
  if(window.bbTestMode?.()){lastLiveReason='testläge';return null;} // testläget får aldrig kosta något
@@ -228,6 +218,11 @@ async function voiceLines(sc){
  }catch(e){lastVoiceReason=e?.name==='AbortError'?'timeout':'nätverk';return false;}
  finally{clearTimeout(timer);}
 }
+// Galan spelas en enda gång och sparas för alltid, så ett tillfälligt fel hos AI:n får ett försök till.
+async function galaLive(sc,facts){
+ const lines=await liveLines(sc,facts,GALA_TIMEOUT);
+ return lines||(/^(timeout|nätverk|rate|error|parse|shape|HTTP 5)/.test(lastLiveReason)?liveLines(sc,facts,GALA_TIMEOUT):null);
+}
 async function previewScene(sc){
  // Förhandsvisning: bara den här skärmen, sparas inte i minnet.
  const facts=sc.facts;delete sc.facts;
@@ -246,7 +241,7 @@ async function broadcast(sc){
  if(sc&&state.aiScenesOff?.[sc.type])return;
  const facts=sc.facts;delete sc.facts;
  if(!isAdmin()){playScene(sc);return;}
- if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await liveLines(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
+ if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await(sc.type==='gala'?galaLive:liveLines)(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
  if(sc.type==='gala'&&sc.year&&sc.year!=='TEST')saveGala(sc);
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
@@ -317,7 +312,24 @@ function yearTotals(year){
  for(const e of state.evenings||[]){if(!String(e.date).startsWith(year))continue;n++;for(const t of e.tournaments||[])for(const m of t.matches||[])m.s.forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return n?s:null;
 }
-function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:`Ballon d'Baby ${year}. Årets totala statistik: ${fmtS(s)}.\nPriser: `+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.\n'+careerTotals()};}
+// Allt Pixel-Zidane kan berätta om vinnarna: årets siffror, bästa kvällarna, vem som passar vem och vunna turneringar.
+function galaFacts(year,s,awards){
+ const y=String(year),out=[`Ballon d'Baby ${y}. Årets totala statistik: ${fmtS(s)}.`,'PRISER OCH VINNARE: '+awards.map(a=>`${a.title}: ${a.winners.map(w=>N[w]).join(' och ')} (${a.value})`).join('; ')+'.'];
+ const evenings=(state.evenings||[]).filter(e=>String(e.date).startsWith(y));
+ try{
+  const best=[0,1,2].map(p=>window.BB_POKALER.nights(state.evenings,HIST,state.histOverrides).filter(n=>String(n.date).startsWith(y)).map(n=>({date:n.date,g:n.s[p][0],a:n.s[p][1]})).sort((x,z)=>z.g+z.a-x.g-x.a)[0]);
+  out.push('Bästa spelkvällen under året: '+best.map((b,p)=>b?`${N[p]} ${b.date} (${b.g} mål, ${b.a} assist)`:'').filter(Boolean).join('; ')+'.');
+  const cups=window.BB_POKALER.trophies(state.evenings,HIST,state.histOverrides).filter(t=>String(t.date).startsWith(y));
+  out.push(`Vunna turneringar under året: ${cups.length}${cups.length?' ('+cups.slice(0,12).map(t=>`${t.cup==='vm'?'VM':'Champions League'} med ${t.team} ${t.date}`).join('; ')+')':''}.`);
+ }catch(e){console.warn('Galafakta:',e);}
+ const matches=evenings.flatMap(allMatches);
+ if(matches.some(m=>m.assistLog?.some(Number.isInteger)))out.push('Från de kvällar där det sparats vem som passade vem: '+fmtLinks(matches));
+ const last=evenings.filter(e=>allMatches(e).length).sort((a,b)=>a.date<b.date?1:-1)[0];
+ if(last)out.push(fmtSum(`Årets sista spelkväll (${last.date})`,allMatches(last)));
+ out.push(titleFacts(),careerTotals());
+ return out.filter(Boolean).join('\n');
+}
+function makeGala(year){const s=yearTotals(String(year));if(!s)return null;const awards=L.galaAwards(s);return{type:'gala',year:String(year),lines:L.galaLines(year,awards),facts:galaFacts(year,s,awards)};}
 window.bbAiYearAwards=year=>{const s=yearTotals(String(year));return s?{s,awards:L.galaAwards(s)}:null;};
 
 // ---------- Krokar i befintliga funktioner ----------
@@ -401,6 +413,7 @@ function swapNavButton(tries=0){
 // Marlin 2026-12-21: tacktalen skrivs av AI en gång när galan körs och sparas, så att galan
 // ser likadan ut varje gång den spelas upp igen (ljudfiler sparas inte, de raderas efter 2 h).
 function saveGala(sc){
+ if(state.aiGalaScenes?.[String(sc.year)])return; // en gala skrivs aldrig om
  state.aiGalaScenes={...(state.aiGalaScenes||{}),[String(sc.year)]:{at:Date.now(),live:!!sc.live,lines:sc.lines.map(({audio,...l})=>l)}};
 }
 async function replayGala(y){
@@ -409,7 +422,7 @@ async function replayGala(y){
  const g=makeGala(y);if(!g)return;
  // Ingen sparad gala (t.ex. år innan galan fanns): admin låter AI skriva talen en gång och sparar dem.
  if(isAdmin()&&!window.bbTestMode?.()){const facts=g.facts;delete g.facts;const done=loadingCard(g);
-  try{const lines=await liveLines(g,facts);if(lines){g.lines=lines;g.live=true;saveGala(g);save();}}finally{done();}}
+  try{const lines=await galaLive(g,facts);if(lines){g.lines=lines;g.live=true;saveGala(g);save();}}finally{done();}}
  else delete g.facts;
  playScene(g);
 }

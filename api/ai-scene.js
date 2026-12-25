@@ -19,13 +19,13 @@ async function db(path,opts={}){
 }
 
 const N=['Isak','Jonatan','August'];
-const NAMES={olof:'Olof Pund',kukkasslan:'Pixel-Kukkasslan',wenstrom:'Pixel-Wenström',djordjic:'Pixel-Djordjic (Bojan)',niva:'Pixel-Niva',andersson:'Pixel-Andersson (Janne)',olsson:'Pixel-Olsson (Jonas)',svanemar:'Pixel-Svanemar',arnesson:'Pixel-Arnesson',spangberg:'Pixel-Spångberg',thapper:'Pixel-Thapper',hanas:'Pixel-Hanäs',holmgren:'Pixel-Holmgren',glenn:'Pixel-Glenn'};
+const NAMES={olof:'Olof Pund',kukkasslan:'Pixel-Kukkasslan',wenstrom:'Pixel-Wenström',djordjic:'Pixel-Djordjic (Bojan)',niva:'Pixel-Niva',andersson:'Pixel-Andersson (Janne)',olsson:'Pixel-Olsson (Jonas)',svanemar:'Pixel-Svanemar',arnesson:'Pixel-Arnesson',spangberg:'Pixel-Spångberg',thapper:'Pixel-Thapper',hanas:'Pixel-Hanäs',holmgren:'Pixel-Holmgren',glenn:'Pixel-Glenn',zidane:'Pixel-Zidane'};
 const TYPES={
  interview:'Olof Pund intervjuar matchens lirare vid sidlinjen direkt efter matchen.',
  press:'Presskonferens före en slutspelsmatch. Pixel-Kukkasslan frågar, alla tre spelarna sitter vid bordet.',
  studio:'Finalstudion strax före finalen.',
  podcast:'Avsnitt av podden Curva Babyboys direkt efter turneringen, med ett FaceTime-samtal till en spelare.',
- gala:"Ballon d'Baby-galan: pristagarna håller tacktal.",
+ gala:"Ballon d'Baby-galan, spelas en gång per år och sparas för alltid. Pixel-Zidane är konferencier på scenen och pratar ENGELSKA. För varje pris presenterar han vinnaren utan att säga namnet, sedan trumvirvel, sedan namnet. Vinnaren går upp på scenen, tar emot priset och håller tacktal på SVENSKA.",
  commentary:'Live-kommentering i kommentatorsbåset direkt efter en registrerad händelse. Pixel-Holmgren är huvudkommentator och reagerar först; Pixel-Glenn kommer ibland in efter med lugnare analys och humor.',
  meeting:'Ledningsgruppens befordringsmöte i soffan framför TV:n (FC27 på skärmen, handkontroller i händerna). Jonatan, August och Isak säger en replik var om förslaget; sedan fattar kapten August beslutet i en separat ruta.'
 };
@@ -49,6 +49,22 @@ const BANK_KINDS={
  winTournament:'laget har vunnit turneringen.',
  loseTournament:'laget har åkt ur turneringen.'
 };
+// Galan: vad varje replik ska göra, så att vinnaren inte avslöjas före trumvirveln.
+const GALA_CUES={
+ welcome:'på engelska: välkomnar alla till galan',
+ intro:'på engelska, 2–4 korta meningar: berättar vad vinnaren av just detta pris har gjort under året och något om hens personlighet, retsamt och varmt. AVSLÖJA INTE NAMNET, och skriv inte så att någon annan pekas ut som vinnare',
+ name:'på engelska, mycket kort: öppnar kuvertet och säger vinnarens namn',
+ speech:'på svenska: tacktal, 2–3 meningar, vänd mot kameran med priset i händerna',
+ bye:'på engelska: avslutar galan kort och torrt'
+};
+const cueText=l=>Object.hasOwn(GALA_CUES,l.cue)?` [${GALA_CUES[l.cue]}${Array.isArray(l.winners)&&l.winners.length?'; vinnare: '+l.winners.map(w=>N[w]).filter(Boolean).join(' och '):''}]`:'';
+// Går AI:n ändå fel (namnet för tidigt, eller inget namn alls) används reservmanusets replik på den platsen.
+function galaText(line,text){
+ const says=w=>new RegExp('(^|[^\\p{L}])'+N[w]+'(?!\\p{L})','iu').test(text.replace(/['’]s\b/g,' '));
+ if(line.cue==='intro'&&[0,1,2].some(says))return line.text;
+ if(line.cue==='name'&&!(line.winners||[]).every(says))return line.text;
+ return text;
+}
 const PROFILE_ORDER=['rules','isak','jonatan','august','olof','kukkasslan','studio','podcast','gala'];
 let profileCache=null;
 // Kommenteringen sker vid varje mål: skicka bara de profiler den behöver (billigare och snabbare).
@@ -57,7 +73,7 @@ async function systemPrompt(type){
  if(!profileCache||Date.now()-profileCache.at>=10*60*1000){const rows=await db('/rest/v1/babyboys_ai_profiles?select=key,content');profileCache={at:Date.now(),map:new Map((rows||[]).map(r=>[r.key,r.content]))};}
  const map=profileCache.map;
  const text=['Du är manusförfattaren bakom AI-figurerna på FIFA Babyboys hemsida. Du skriver repliker som visas i pratbubblor (och senare läses upp). Följ profilerna och reglerna nedan noga.']
-  .concat((type==='commentary'?COMMENTARY_PROFILES:PROFILE_ORDER).filter(k=>map.has(k)).map(k=>map.get(k))).join('\n\n');
+  .concat((type==='commentary'?COMMENTARY_PROFILES:type==='gala'?[...PROFILE_ORDER,'zidane']:PROFILE_ORDER).filter(k=>map.has(k)).map(k=>map.get(k))).join('\n\n');
  return text;
 }
 function memoryText(log){
@@ -164,7 +180,7 @@ module.exports=async(req,res)=>{
   const {scene,facts}=req.body||{};
   if(!scene||!Object.hasOwn(TYPES,scene.type)||!Array.isArray(scene.lines)||scene.lines.length>40)return send(res,400,{error:'Ogiltig scen'});
   const slots=[];
-  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s+(l.who==='kukkasslan'&&/^[0-2]$/.test(String(l.to))?' (frågar '+N[l.to]+')':''),draft:clip(l.text,400)});}});
+  scene.lines.forEach((l,i)=>{if(l&&l.who!==undefined&&typeof l.text==='string'){const s=speaker(l.who,scene);if(s)slots.push({i,who:s+(l.who==='kukkasslan'&&/^[0-2]$/.test(String(l.to))?' (frågar '+N[l.to]+')':'')+(scene.type==='gala'?cueText(l):''),draft:clip(l.text,400)});}});
   if(!slots.length)return send(res,400,{error:'Inga repliker'});
 
   const short=scene.type==='commentary';
@@ -173,7 +189,7 @@ module.exports=async(req,res)=>{
    db('/rest/v1/babyboys_state?id=eq.1&select=data').then(r=>r?.[0]?.data||{}),
    db('/rest/v1/babyboys_news?select=headline,created_at&is_active=eq.true&order=created_at.desc&limit=12').catch(()=>[])
   ]);
-  const cast=[...new Set(slots.map(s=>s.who))].join(', ');
+  const cast=[...new Set(slots.map(s=>speaker(scene.lines[s.i].who,scene)))].join(', ');
   const user_msg=[
    `SCEN: ${TYPES[scene.type]}${scene.phase?' Rond: '+clip(scene.phase,30)+'.':''}`,
    `MEDVERKANDE: ${cast}`,
@@ -183,16 +199,16 @@ module.exports=async(req,res)=>{
    `MINNE – TIDIGARE SCENER (bygg vidare på dem, följ upp gamla svar och running jokes, men upprepa inte samma skämt eller formuleringar):\n${memoryText(state.aiLog)}`]),
    `MALL – exakt ${slots.length} repliker i den här ordningen. Mallens text är bara ett utkast med korrekta siffror; skriv en ny och MYCKET roligare replik för varje plats, i karaktär (komedi först: varje fråga har en pik eller absurd vinkel, varje svar en punchline eller ett oväntat utspel), så att det blir ett sammanhängande samtal där varje replik reagerar på den förra. Behåll samma talare och ungefär samma innehåll/funktion per plats (fråga förblir fråga, uppringning förblir uppringning, sista repliken avslutar). Max 3 meningar per replik.${scene.type==='press'?' På presskonferensen börjar Kukkasslan VARJE fråga med namnet på spelaren han frågar (t.ex. "August, ..."), så att publiken förstår vem frågan gäller.':''}${scene.type==='commentary'?' KOMMENTERING: replikerna läses upp direkt efter händelsen, så håll dem KORTA: 1–2 meningar per replik (Holmgren max ca 20 ord, Glenn max ca 25 ord), ingen inledning. Behåll utkastets intensitet (vanligt mål ≠ hattrick ≠ final). Hitta inte på skott, räddningar, minuter eller detaljer i spelet; använd bara registrerade händelser och siffrorna ovan. Variera utropen.':''}`,
    slots.map((s,k)=>`${k+1}. ${s.who}: ${s.draft}`).join('\n'),
-   `Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
+   `${scene.type==='gala'?'Pratbubblorna på galan är små: max 220 tecken per replik. ':''}Svara med JSON: {"lines": [${slots.length} strängar]} – bara replikens text, utan talarens namn.`
   ].join('\n\n');
 
   // Tål mellanslag, radbrytningar och citattecken runt nyckeln (vanligt när den klistras in i Vercel).
   const apiKey=String(process.env.ANTHROPIC_API_KEY).trim().replace(/^["']|["']$/g,'').trim();
   if(!apiKey.startsWith('sk-ant-'))return send(res,200,{lines:null,reason:'key',detail:'ANTHROPIC_API_KEY har fel format (ska börja med sk-ant-, börjar med '+apiKey.slice(0,4)+'…, längd '+apiKey.length+')'});
-  const client=new Anthropic({apiKey,authToken:null,timeout:50000,maxRetries:1});
+  const client=new Anthropic({apiKey,authToken:null,timeout:scene.type==='gala'?55000:50000,maxRetries:scene.type==='gala'?0:1});
   const response=await client.beta.messages.create({
    model:MODEL,
-   max_tokens:short?2000:6000,
+   max_tokens:short?2000:scene.type==='gala'?9000:6000,
    betas:['server-side-fallback-2026-07-01'],
    fallbacks:'default',
    output_config:{effort:'low',format:{type:'json_schema',schema:{type:'object',properties:{lines:{type:'array',items:{type:'string'}}},required:['lines'],additionalProperties:false}}},
@@ -206,7 +222,7 @@ module.exports=async(req,res)=>{
   let out;try{out=JSON.parse(text).lines;}catch{return send(res,200,{lines:null,reason:'parse'});}
   if(!Array.isArray(out)||out.length!==slots.length||out.some(t=>typeof t!=='string'||!t.trim()))return send(res,200,{lines:null,reason:'shape'});
   const lines=scene.lines.map(l=>l);
-  slots.forEach((s,k)=>{lines[s.i]={...scene.lines[s.i],text:clip(out[k].trim(),500)};});
+  slots.forEach((s,k)=>{lines[s.i]={...scene.lines[s.i],text:clip(scene.type==='gala'?galaText(scene.lines[s.i],out[k].trim()):out[k].trim(),500)};});
   console.log('ai-scene',scene.type,JSON.stringify(response.usage||{}));
   return send(res,200,{lines});
  }catch(e){
@@ -220,3 +236,4 @@ module.exports=async(req,res)=>{
  }
 };
 module.exports.config={maxDuration:60};
+module.exports.galaText=galaText;
