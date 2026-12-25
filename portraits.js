@@ -10,24 +10,37 @@
  const WAIT=[10,90],SHOW=[2,5]; // sekunder mellan gesterna, och hur länge en gest visas
  const between=([a,b])=>(a+Math.random()*(b-a))*1000;
  const load=src=>new Promise(ok=>{const i=new Image();i.onload=()=>(i.decode?i.decode():Promise.resolve()).then(()=>ok(i),()=>ok(i));i.onerror=()=>ok(null);i.src=src;});
+ // Matchkläder medan en match pågår, luvtröja annars. Samma filnamn i båda mapparna.
+ const HOODIE='/portratt/',KIT='/ai/match/';
+ const playing=()=>{try{const m=activeM();return !!m&&!m.finished;}catch(e){return false;}};
  async function start(name,files){
   const img=document.querySelector(`.pcard .portrait-v9[alt="Originalkaraktären ${name}"]`);
   if(!img||!files.length)return;
-  const base='/portratt/'+files[0];
-  if(!await load(base))return; // saknas grundbilden behålls det gamla porträttet
-  img.src=base;img.classList.add('bb-portrait');
+  const [hoodie,kit]=await Promise.all([HOODIE,KIT].map(dir=>load(dir+files[0])));
+  if(!hoodie)return; // saknas grundbilden behålls det gamla porträttet
+  let now=files[0];
+  const folder=()=>kit&&playing()?KIT:HOODIE;
+  const show=file=>{now=file;const src=folder()+file;if(img.getAttribute('src')!==src)img.src=src;};
+  img.onerror=()=>{if(now!==files[0])show(files[0]);};
+  img.classList.add('bb-portrait');show(files[0]);
+  dress.push(()=>show(now));
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const keep=(await Promise.all(files.slice(1).map(f=>load('/portratt/'+f)))).filter(Boolean);
+  // En gest används bara om den finns i båda klädslarna, så att bytet mitt i en gest alltid går.
+  const both=await Promise.all(files.slice(1).map(async f=>{const got=await Promise.all([load(HOODIE+f),kit&&load(KIT+f)]);return got[0]&&(got[1]||!kit)?f:null;}));
+  const keep=both.filter(Boolean);
   if(!keep.length)return;
   let last=null;
-  const rest=()=>{img.src=base;setTimeout(gesture,between(WAIT));};
+  const rest=()=>{show(files[0]);setTimeout(gesture,between(WAIT));};
   const gesture=()=>{
    if(document.hidden)return rest();
    const pool=keep.length>1?keep.filter(k=>k!==last):keep;
    last=pool[Math.floor(Math.random()*pool.length)];
-   img.src=last.src;setTimeout(rest,between(SHOW));
+   show(last);setTimeout(rest,between(SHOW));
   };
   setTimeout(gesture,between(WAIT));
  }
+ const dress=[];
+ const drawAll=window.render;
+ if(drawAll)window.render=function(...a){const r=drawAll.apply(this,a);for(const f of dress)f();return r;};
  Object.entries(PORTRAITS).forEach(([name,files])=>start(name,files));
 })();

@@ -694,7 +694,7 @@ function showLiveEvent(ev){
 }
 function celebrate(i,poseIndex,duo){
  let x=document.createElement('div');x.className='celebrate';
- let poses=POSES[i],pose=poses[Number.isInteger(poseIndex)?poseIndex%poses.length:Math.floor(Math.random()*poses.length)];
+ let poses=(window.bbGoalPoses||POSES)[i],pose=poses[Number.isInteger(poseIndex)?poseIndex%poses.length:Math.floor(Math.random()*poses.length)];
  let img=document.createElement('img');img.onerror=()=>{img.onerror=null;if(window.bbPoseFallback)img.src=bbPoseFallback(i)};img.src=(duo&&window.bbDuoSrc&&bbDuoSrc(duo))||pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
  document.body.appendChild(x);setTimeout(()=>x.remove(),2200);
 }

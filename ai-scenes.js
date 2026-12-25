@@ -38,8 +38,8 @@ function buildCast(sc){
  if(sc.type==='interview'){
   const p=sc.player;c.bg=IMG+'bg-intervju.webp';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
   c.actors.olof={closed:IMG+'olof-mick-stangd.webp',open:IMG+'olof-mick-oppen.webp',listen:IMG+'olof-mickut-stangd.webp',left:9,width:39,bottom:-4,anchor:28};
-  // Egna intervjubilder (Marlin 2026-12-20): vända mot Olof, samma inzoomning som han.
-  c.actors.player=sprite(SLUG[p]+'-intervju',INT_POS[p]);c.actors.player.anchor=INT_POS[p].left+INT_POS[p].width/2;
+  // Egna intervjubilder (Marlin 2026-12-20): vända mot Olof, samma inzoomning som han. Matchkläder sedan 2026-12-25.
+  c.actors.player=sprite('match/'+SLUG[p]+'-intervju',INT_POS[p]);c.actors.player.anchor=INT_POS[p].left+INT_POS[p].width/2;
   c.names={olof:'OLOF PUND',player:N[p].toUpperCase()};
  }else if(sc.type==='press'){
   const order=PRESS_ORDER[sc.letter]||PRESS_ORDER.A;const base=IMG+'presskonf-'+sc.letter+'-';

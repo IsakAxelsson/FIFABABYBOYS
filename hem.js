@@ -95,7 +95,7 @@
 
  const SHOW_MS=4000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
- const MATCH_POSES={isak:8,jonatan:8,august:8}; // antal bilder i ai/pos/ per person
+ const MATCH_POSES={isak:8,jonatan:8,august:8}; // antal bilder i matchkläder per person, ai/match/<namn>-vs-<nr>.webp
  let vs=null,timer=null,seen;
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
  async function showVersus(t,m){
@@ -119,7 +119,7 @@
   const order=[1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5);
   for(const [p,count] of Object.entries(MATCH_POSES)){
    const n=order.find(i=>i<=count);order.splice(order.indexOf(n),n?1:0);
-   crew.append(n?picture('pose','/ai/pos/'+p+'-'+n+'.webp'):picture('','/ai/'+p+'-hoodie-stangd.webp'));
+   crew.append(n?picture('pose','/ai/match/'+p+'-vs-'+n+'.webp'):picture('','/ai/'+p+'-hoodie-stangd.webp'));
   }
   const them=el('div','bb-vs-crew');them.append(...rivals);
   const stars=v.stars?[root.BB_POKALER.starTag(v.stars)]:[];
