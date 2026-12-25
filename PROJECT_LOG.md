@@ -156,3 +156,6 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Tre av 32 spelare slumpas inför varje match. Landslagens blandning står i `NATIONS` i matchstall.js.
 - Egna lag utanför listan får ett neutralt ställ.
 - Isak, Jonatan och August har slumpade matchposer: `ai/pos/<namn>-<nr>.webp`, antal per person i `MATCH_POSES` i hem.js. Den som saknar poser får sin vanliga bild.
+
+## 2026-12-25 – Lagalbumet: mötta lag och klick (Marlins önskemål)
+- Tre lägen: guld = slaget, blått = mött men inte slaget, mörk siluett = aldrig mött. Klick på ett mött lag visar alla matcher: vilket lag de var, datum, fas, resultat, mål och assist per person. Räknas ur matcherna, sparar inget.

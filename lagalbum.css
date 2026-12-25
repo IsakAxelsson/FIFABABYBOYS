@@ -23,6 +23,26 @@
 .bb-sticker.won{border:4px solid #fff;background:linear-gradient(#ffe588,#ffc93c 55%,#f0a71c);color:#111;box-shadow:0 4px 10px #0008}
 .bb-sticker.won>b{font-size:20px;line-height:1.1;color:#8b1d2c}
 .bb-sticker.won small{font-size:13px;font-weight:700;color:#3d2c00}
+button.bb-sticker{font:inherit;cursor:pointer;touch-action:manipulation}
+button.bb-sticker:hover{filter:brightness(1.1)}button.bb-sticker:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.bb-sticker.met{border:4px solid #57a6e8;background:linear-gradient(#24539b,#173a75);color:#fff}
+.bb-sticker.met>b{font-size:12px;line-height:1.5;color:#ffb3a8}.bb-sticker.met small{font-size:13px;font-weight:700;color:#cfe2ff}
+
+/* Matcherna mot ett lag. Under Breaking News. */
+.bb-team-card{position:fixed;inset:0;z-index:97;display:grid;place-items:center;padding:16px;background:#020b23d9;color:#fff}
+.bb-team-card section{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:min(560px,100%);max-height:86dvh;padding:18px;border:4px solid #ffdb42;border-radius:16px;background:#0b1c46;box-shadow:0 12px 40px #000c}
+.bb-team-card header{display:flex;align-items:center;gap:16px;padding-right:54px}
+.bb-team-card header .bb-shirt{flex:none}
+.bb-team-card h2{margin:0;font-size:22px;line-height:1.4;color:#ffdb42;overflow-wrap:anywhere}
+.bb-team-card p{margin:6px 0 0;font-size:16px;font-weight:700;color:#cfe2ff}
+.bb-team-shut{position:absolute;top:12px;right:12px;width:48px;height:48px;border:3px solid #fff;border-radius:50%;background:#c7211c;color:#fff;font:900 20px system-ui,sans-serif;cursor:pointer}
+.bb-team-card ol{display:grid;gap:8px;margin:16px 0 0;padding:0;overflow-y:auto;list-style:none}
+.bb-team-card li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-left:7px solid #8ea8d3;border-radius:8px;background:#142d61}
+.bb-team-card li.win{border-color:#19d688}.bb-team-card li.loss{border-color:#ff5a4d}
+.bb-team-card li strong,.bb-team-card li small,.bb-team-card li em{display:block}
+.bb-team-card li strong{font-size:18px}.bb-team-card li small{margin-top:2px;font-size:14px;color:#cfe2ff}.bb-team-card li em{margin-top:3px;font-size:14px;font-style:normal;font-weight:800;color:#ffdb42}
+.bb-team-card li span{display:block;margin-top:3px;font-size:15px}
+.bb-team-card li>b{flex:none;font-size:20px}
 
 /* Under scenerna och Breaking News, ovanför Vägen till pokalen */
 .bb-new-sticker{position:fixed;left:24px;top:calc(var(--top) + 22vh);z-index:96;display:flex;align-items:center;gap:20px;padding:16px 24px 16px 16px;border:3px solid #ffdb42;border-radius:16px;background:#071531f7;color:#fff;box-shadow:0 10px 34px #000b}
@@ -36,5 +56,5 @@
  .bb-album-page{padding:10px 8px}.bb-album-page header h2{font-size:18px}
  .bb-album-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
  .bb-sticker{min-height:148px;padding:7px 3px}.bb-sticker strong{font-size:12.5px}.bb-shirt{width:82px;height:72px}.bb-sticker-pic>b{top:27px;font-size:21px}
- .bb-sticker.won>b{font-size:16px}.bb-sticker.won small{font-size:11.5px}
+ .bb-sticker.met>b{font-size:9px}.bb-sticker.met small{font-size:11.5px}.bb-team-card h2{font-size:17px}.bb-sticker.won>b{font-size:16px}.bb-sticker.won small{font-size:11.5px}
 }

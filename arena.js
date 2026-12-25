@@ -25,8 +25,8 @@
    for(const m of t.matches||[]){
     if(m.id===skipId||!m.finished||!Number.isInteger(m.oppGoals)){last=null;continue;}
     const rival=teamName(m.opponent);
-    if(last&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){last.our+=goals(m);last.opp+=m.oppGoals;m.s.forEach((v,i)=>{last.scored[i]+=v[0];});continue;}
-    last={date:e.date,at:String(m.date||e.date),phase:m.phase,team:teamName(t.team),rival,our:goals(m),opp:m.oppGoals,scored:m.s.map(v=>v[0]),title:!!t.won};
+    if(last&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){last.our+=goals(m);last.opp+=m.oppGoals;m.s.forEach((v,i)=>{last.scored[i]+=v[0];last.assists[i]+=v[1];});continue;}
+    last={date:e.date,at:String(m.date||e.date),phase:m.phase,team:teamName(t.team),rival,our:goals(m),opp:m.oppGoals,scored:m.s.map(v=>v[0]),assists:m.s.map(v=>v[1]),title:!!t.won};
     found.push(last);
    }
    // Vunnen turnering utan sparad final: sista matchen räknas som finalen (Marlin om Barcelona 23 oktober 2026).
