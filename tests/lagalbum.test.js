@@ -43,3 +43,11 @@ test('tre olika spelare per match, och varje landslag är med',()=>{
  assert.equal(BB_KITS.looks.length,32);
  assert.equal(BB_KITS.order.size,BB_TEAMS.length);
 });
+test('lag ni har varit men som saknas i FC27 har ställ utan att räknas i albumet',()=>{
+ for(const n of ['Volendam','Nantes']){assert.ok(BB_KITS.extra.has(n),n);assert.equal(BB_TEAMS.includes(n),false);}
+ assert.equal(Math.min(...BB_KITS.extra.values()),BB_KITS.order.size);
+ // Varje gammal pokal har ett lag med ställ.
+ const labels=[...require('node:fs').readFileSync(__dirname+'/../index.html','utf8').matchAll(/\['\d{4}-\d\d-\d\d','([^']*🏆)'/g)].map(m=>m[1]);
+ assert.ok(labels.length>0);
+ for(const {team} of BB_POKALER.trophies([],labels.map(l=>['2026-01-01',l,[[0,0],[0,0],[0,0]]])))assert.ok(BB_KITS.order.has(team)||BB_KITS.extra.has(team),team);
+});

@@ -207,3 +207,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - I testläget finns rutan "Testa scenerna" i Inställningar (`testScenes` i ai-scenes.js): intervjun, presskonferensen, studion, podden efter vinst och förlust, galan och ramsan. Replikerna är de färdiga i ai-lines.js, så AI och röster anropas aldrig. Spelas bara på skärmen där man trycker och sparas inte.
 - Underlaget är en slumpad gammal match. Galan har alltid påhittade siffror.
 - "Hemlig scen" visas bara för admin och säger inte vad den är. Avslöja den inte i text som August och Jonatan kan läsa.
+
+## 2026-12-25 – Matchställ för Volendam och Nantes (Marlins bilder)
+- De var grå för att de inte finns i FC27 och därför saknas i laglistan. Nu har de egna ställ sist i ikoner/matchstall.png (`EXTRA` i matchstall.js, två rutor var: tröja och ärm). De föreslås inte som motståndare och räknas inte i albumet.
+- Byggs bilden om från början måste de två lagen läggas till igen. Testet i lagalbum.test.js säger till om en gammal pokal har ett lag utan ställ.

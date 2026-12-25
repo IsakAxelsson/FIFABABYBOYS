@@ -1,5 +1,5 @@
 /* Lagalbumets sidor (Marlin 2026-12-24). Samma lag som i opponent-teams.js; testet lagalbum.test.js kollar att inget saknas.
-   Ordningen styr rutorna i ikoner/matchstall.png: lägg nya lag sist på Landslag-sidan eller bygg om bilden. */
+   Ordningen styr rutorna i ikoner/matchstall.png: kommer det nya lag måste bilden byggas om. Sist i bilden ligger lag som saknas i FC27 (EXTRA i matchstall.js). */
 (function(root){
  'use strict';
  const PAGES=[

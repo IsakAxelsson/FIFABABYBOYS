@@ -16,7 +16,9 @@
   return used.sort(()=>random()-.5);
  }
  const order=new Map(root.BB_ALBUM_PAGES.flatMap(p=>p.teams).map((t,i)=>[t.name,i]));
- root.BB_KITS={squad,order,looks:LOOKS};
+ // Lag som ni har varit men som inte finns i FC27. De har ställ sist i bilden (två rutor var: tröja och ärm) men räknas inte i albumet.
+ const EXTRA=new Map(['Volendam','Nantes'].map((name,i)=>[name,364+i*2]));
+ root.BB_KITS={squad,order,extra:EXTRA,looks:LOOKS};
  if(typeof document==='undefined')return;
 
  let kits=null,loading=null;
@@ -24,10 +26,12 @@
  const load=()=>loading||=read('/ikoner/matchstall.png').then(a=>{kits=a;}).catch(e=>{loading=null;throw e;});
  // Lagets tröja: tyg(x,y) och huvudfärgerna. Egna lag som inte finns i listan får ett neutralt ställ.
  function kit(team){
-  const i=order.get(team);
-  if(i===undefined||!kits)return {main:[70,84,120],second:[225,230,240],sleeve:[70,84,120],collar:[225,230,240],cloth:()=>[70,84,120]};
-  const d=kits.getImageData(i%COLS*W,Math.floor(i/COLS)*(H+1),W,H+1).data,at=(x,y)=>{const k=(y*W+x)*4;return [d[k],d[k+1],d[k+2]];};
-  return {main:at(1,0),second:at(5,0),sleeve:at(9,0),collar:at(13,0),cloth:(x,y)=>at(Math.max(0,Math.min(W-1,x)),1+Math.max(0,Math.min(H-1,y)))};
+  const own=EXTRA.get(team),i=order.get(team)??own;
+  if(i===undefined||!kits)return {main:[70,84,120],second:[225,230,240],sleeve:[70,84,120],collar:[225,230,240],cloth:()=>[70,84,120],arm:()=>[70,84,120]};
+  const tile=i=>{const d=kits.getImageData(i%COLS*W,Math.floor(i/COLS)*(H+1),W,H+1).data;return (x,y)=>{const k=(y*W+x)*4;return [d[k],d[k+1],d[k+2]];};};
+  const at=tile(i),inside=at=>(x,y)=>at(Math.max(0,Math.min(W-1,x)),1+Math.max(0,Math.min(H-1,y))),sleeve=at(9,0);
+  // arm(x,y): x räknas från axeln och utåt.
+  return {main:at(1,0),second:at(5,0),sleeve,collar:at(13,0),cloth:inside(at),arm:own===undefined?()=>sleeve:inside(tile(own+1))};
  }
  const dim=(c,f)=>c.map(v=>Math.round(Math.max(v,26)*f)); // helt svarta tröjor blir mörkgrå så att konturen syns
  function canvas(w,h,zoom,paint){
@@ -43,7 +47,7 @@
    for(let y=0;y<TALL;y++)for(let x=0;x<SIZE;x++){
     const p=(y*SIZE+x)*4;if(!d[p+3]||d[p]!==255||d[p+2]!==255||d[p+1]>230)continue;
     const part=Math.floor(d[p+1]/80);
-    const c=part===0?k.cloth(Math.floor((x-200)/7+W/2),Math.floor((y-355)/7)):part===1?k.sleeve:k.collar;
+    const c=part===0?k.cloth(Math.floor((x-200)/7+W/2),Math.floor((y-355)/7)):part===1?k.arm(Math.floor(Math.abs(x-200)/7-W/2+6),Math.floor((y-355)/7)):k.collar;
     [d[p],d[p+1],d[p+2]]=dim(c,d[p+1]%80/70);
    }
    g.putImageData(img,0,0);
@@ -67,7 +71,7 @@
     else if(dark)c=[16,29,60];
     else{
      const arm=x<L||x>R,rim=y<7&&Math.abs(x-32.5)<11.5-y*1.3;
-     c=rim?k.collar:arm?k.sleeve:k.cloth(x-L,y-1);
+     c=rim?k.collar:arm?k.arm((x<L?L-x:x-R)-1,y-2):k.cloth(x-L,y-1);
      if(arm&&(x===L-1||x===R+1))c=[10,8,14].map((v,i)=>Math.round(v*.55+k.sleeve[i]*.45));
      else if(x>R-5&&x<=R||x>R+9)c=dim(c,.72);
     }
