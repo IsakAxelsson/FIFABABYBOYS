@@ -177,6 +177,15 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-25 – Automatiska säkerhetskopior (Marlins önskemål)
 - `sql/backups.sql` (måste köras innan sidan publiceras): databasen kopierar själv hela statistiken till `babyboys_backups` när en spelkväll avslutas, och hur det såg ut precis innan en kväll eller minst två matcher försvinner. Ett fel i kopieringen stoppar aldrig en vanlig sparning.
 - Prisutdelning och annat som sparas inom 12 timmar kommer med i kvällens kopia, men bara om siffrorna är oförändrade.
-- De 20 senaste kvällarna sparas (högst 3 kopior per kväll) och de 20 senaste övriga kopiorna. Bara admin kan läsa dem, och ingen kan ändra dem från sidan.
-- Återställ (`bb_restore_backup`) kräver admin, går inte under en pågående spelkväll och sparar alltid först hur det ser ut just nu. Allt i `babyboys_state` byts, även titlar och AI-minnen.
-- kopior.js: listan i Inställningar och månadens påminnelse på startsidan (`state.lastExportAt`). Inget av det visas i testläget eller för någon annan än admin.
+- De 20 senaste kvällarna sparas (högst 3 kopior per kväll) och de 20 senaste övriga kopiorna. Ingen kommer åt dem från sidan.
+- Inget av det här syns på sidan (Marlin). Vill Marlin ha tillbaka en kopia gör Claude det i databasen med `select public.bb_restore_backup(<id>)`. Den går inte under en pågående spelkväll och sparar alltid först hur det ser ut just nu. Allt i `babyboys_state` byts, även titlar och AI-minnen.
+- Den 1:a varje månad sparar `.github/workflows/manadskopia.yml` en kopia utanför databasen, under Actions på GitHub, i 90 dagar.
+- Inställningar har kvar en knapp för admin: Ladda ner säkerhetskopia. Filen får datum, tid och antal matcher i namnet. Inläsning av fil är borttagen.
+
+## 2026-12-25 – Året, återblicken efter galan (Marlins önskemål)
+- aret.js + aret.css: en återblick per år i stil med Spotify Wrapped, upp till 17 bilder. Räknas ur det som redan är sparat (`BB_ARET.recap`), utan AI och utan att spara något. Bilder utan underlag hoppas över, så 2025 blir kortare.
+- Låst tills galan för året har visats (`bbGalaRevealed`). Startas från Ballon d'Baby-sidan eller från rutan som kommer när galan är slut (`BB_ARET.invite`). Spelas bara upp på den skärm där man trycker.
+- Visas galan i förväg räknas inga senare kvällar samma år, precis som på galan.
+- Matcher, motståndare och passningar räknas bara från de datum då de började sparas; det står på bilderna.
+- Årets roligaste nyhet kräver inloggning, som nyhetsarkivet. Sex slumpade nyheter, valet sparas inte.
+- Spelartyperna: sex typer i `TYPES`/`TYPE_TEXT`, de tre får alltid var sin.

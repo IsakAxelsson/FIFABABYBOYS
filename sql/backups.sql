@@ -13,12 +13,9 @@ create table public.babyboys_backups (
  matches integer not null,
  data jsonb not null
 );
--- Admin får läsa. Ingen får skriva: det gör bara funktionerna här nedanför.
+-- Ingen kommer åt kopiorna från sidan, inte ens admin (Marlin 2026-12-25). De läses och återställs bara direkt i databasen.
 alter table public.babyboys_backups enable row level security;
-revoke all on public.babyboys_backups from public, anon, authenticated;
-grant select on public.babyboys_backups to authenticated;
-create policy "Admin can read backups" on public.babyboys_backups for select to authenticated
- using (exists (select 1 from public.babyboys_admins a where a.user_id = (select auth.uid())));
+revoke all on public.babyboys_backups from public, anon, authenticated, service_role;
 
 create function public.bb_count_matches(d jsonb) returns integer language sql immutable set search_path = '' as
 $$ select count(*)::integer from pg_catalog.jsonb_path_query(d, 'lax $.evenings[*].tournaments[*].matches[*]') $$;
@@ -81,14 +78,12 @@ end $$;
 create trigger babyboys_auto_backup after update or delete on public.babyboys_state
  for each row execute function public.bb_auto_backup();
 
--- Återställer en kopia. Hur det ser ut just nu sparas alltid först; går inte det blir det ingen återställning.
+-- Återställer en kopia: select public.bb_restore_backup(<id>);  Körs bara direkt i databasen, när Marlin ber om det.
+-- Hur det ser ut just nu sparas alltid först; går inte det blir det ingen återställning.
 create function public.bb_restore_backup(p_id bigint) returns void
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 declare now_data jsonb; copy jsonb;
 begin
- if not exists (select 1 from public.babyboys_admins a where a.user_id = (select auth.uid())) then
-  raise exception 'Admin krävs' using errcode = '42501';
- end if;
  select data into now_data from public.babyboys_state where id = 1 for update;
  if exists (select 1 from jsonb_path_query(now_data, 'lax $.evenings[*]') e
   where e->>'id' = now_data->>'activeEvening') then
@@ -104,8 +99,7 @@ begin
 end $$;
 
 revoke all on function public.bb_count_matches(jsonb), public.bb_core_stats(jsonb), public.bb_store_backup(text,jsonb,jsonb),
- public.bb_auto_backup(), public.bb_restore_backup(bigint) from public, anon, authenticated;
-grant execute on function public.bb_restore_backup(bigint) to authenticated;
+ public.bb_auto_backup(), public.bb_restore_backup(bigint) from public, anon, authenticated, service_role;
 
 -- Första kopian direkt, märkt med den senaste spelkvällen.
 select public.bb_store_backup('kvall', s.data, (select e from jsonb_path_query(s.data, 'lax $.evenings[*]') e order by e->>'date' desc limit 1))
