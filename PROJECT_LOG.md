@@ -202,3 +202,8 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Inställningar: `renderSettings` i index.html bygger grupper, och `settingCard(grupp, rubrik, ...innehåll)` lägger till en ruta (används av arena.js och ai-scenes.js). `settingSwitch` är reglaget PÅ/AV. Besökare ser bara det de kan använda, plus kostnadsvakten.
 - Historik: tröjor vid lagen, och mål, assist och röda kort när man trycker på en match.
 - Lagalbum: fliken Våra lag (`ownTeams` i lagalbum.js) med facit per eget lag. Pokaler från kvällar före 23 oktober 2026 är med, men inte matcherna.
+
+## 2026-12-25 – Testa scenerna i testläget (Marlins önskemål)
+- I testläget finns rutan "Testa scenerna" i Inställningar (`testScenes` i ai-scenes.js): intervjun, presskonferensen, studion, podden efter vinst och förlust, galan och ramsan. Replikerna är de färdiga i ai-lines.js, så AI och röster anropas aldrig. Spelas bara på skärmen där man trycker och sparas inte.
+- Underlaget är en slumpad gammal match. Galan har alltid påhittade siffror.
+- "Hemlig scen" visas bara för admin och säger inte vad den är. Avslöja den inte i text som August och Jonatan kan läsa.
