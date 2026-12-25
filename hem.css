@@ -57,7 +57,7 @@
 .bb-vs-side.us{clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}
 .bb-vs-side.them{clip-path:polygon(57.6% 0,100% 0,100% 100%,43.6% 100%)}
 /* Lagets huvudfärg med breda band i andra färgen, mörkare mot kanterna så att figurerna syns */
-.bb-vs-side{background:linear-gradient(#0005,#0000 30% 60%,#0007),repeating-linear-gradient(104deg,#0000 0 9vw,color-mix(in srgb,var(--b) 82%,var(--a)) 0 12vw),color-mix(in srgb,var(--a) 88%,#000)}
+.bb-vs-side{background:linear-gradient(#0002,#0000 25% 70%,#0003),repeating-linear-gradient(104deg,#0000 0 9vw,var(--b) 0 12vw),var(--a)}
 .bb-vs-crew{position:absolute;bottom:calc(var(--u)*23);display:flex;align-items:flex-end;justify-content:center}
 .us .bb-vs-crew{left:0;width:46%}.them .bb-vs-crew{right:0;width:54%}
 .us .bb-vs-crew img{width:45%;margin:0 -6% -3.4%}
