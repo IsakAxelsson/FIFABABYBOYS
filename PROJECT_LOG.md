@@ -155,3 +155,4 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Ställen är förenklade efter hemmaställen på Wikipedia/Wikimedia Commons (CC BY-SA, källan står i albumet). Där mönsterbilden inte gått att hämta används lagets grundfärger och vanliga mönster.
 - Samma lag får alltid samma tre spelare. Landslagens blandning står i `NATIONS` i matchstall.js.
 - Egna lag utanför listan får ett neutralt ställ.
+- Isak, Jonatan och August har slumpade matchposer: `ai/pos/<namn>-<nr>.webp`, antal per person i `MATCH_POSES` i hem.js. Den som saknar poser får sin vanliga bild.

@@ -93,6 +93,7 @@
 
  const SHOW_MS=4000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
+ const MATCH_POSES={isak:4,jonatan:0,august:0}; // antal bilder i ai/pos/ per person
  let vs=null,timer=null,seen;
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
  async function showVersus(t,m){
@@ -110,7 +111,13 @@
    const k=root.BB_KITS.kit(name);x.style.setProperty('--a','rgb('+k.main+')');x.style.setProperty('--b','rgb('+k.second+')');
    label.append(b,...extra);x.append(crew,label);return x;
   };
-  const crew=el('div','bb-vs-crew');for(const p of ['isak','jonatan','august'])crew.append(picture('','/ai/'+p+'-hoodie-stangd.webp'));
+  const crew=el('div','bb-vs-crew');
+  // Slumpad pose var, aldrig samma på två. Den som inte har några poser än får sin vanliga bild.
+  const order=[1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5);
+  for(const [p,count] of Object.entries(MATCH_POSES)){
+   const n=order.find(i=>i<=count);order.splice(order.indexOf(n),n?1:0);
+   crew.append(n?picture('pose','/ai/pos/'+p+'-'+n+'.webp'):picture('','/ai/'+p+'-hoodie-stangd.webp'));
+  }
   const them=el('div','bb-vs-crew');them.append(...root.BB_KITS.squad(v.rival).map(i=>root.BB_KITS.player(i,v.rival)));
   const stars=v.stars?[root.BB_POKALER.starTag(v.stars)]:[];
   const head=el('div','bb-vs-head');head.append(picture('','/ikoner/pokal-'+v.cup+'.png'),el('span','bb-px',v.phase),el('small','',v.type));
