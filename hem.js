@@ -93,7 +93,7 @@
 
  const SHOW_MS=4000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
- const MATCH_POSES={isak:4,jonatan:8,august:0}; // antal bilder i ai/pos/ per person
+ const MATCH_POSES={isak:4,jonatan:8,august:8}; // antal bilder i ai/pos/ per person
  let vs=null,timer=null,seen;
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
  async function showVersus(t,m){
@@ -122,7 +122,9 @@
   const them=el('div','bb-vs-crew');them.append(...rivals);
   const stars=v.stars?[root.BB_POKALER.starTag(v.stars)]:[];
   const head=el('div','bb-vs-head');head.append(picture('','/ikoner/pokal-'+v.cup+'.png'),el('span','bb-px',v.phase),el('small','',v.type));
-  vs.append(side('us',v.own,crew,stars),side('them',v.rival,them,[]),el('div','bb-vs-mark bb-px','VS'),head);
+  // Våra figurer ligger ovanpå kanten mellan sidorna, så att en hand som pekar inte klipps av.
+  const front=el('div','bb-vs-front us');front.append(crew);
+  vs.append(side('us',v.own,'',stars),side('them',v.rival,them,[]),front,el('div','bb-vs-mark bb-px','VS'),head);
   document.body.append(vs);timer=setTimeout(closeVersus,SHOW_MS);
  }
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeVersus();});
