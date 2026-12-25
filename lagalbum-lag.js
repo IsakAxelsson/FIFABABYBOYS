@@ -1,30 +1,28 @@
-/* Lagalbumets sidor och tröjor (Marlin 2026-12-24). Samma lag som i opponent-teams.js; testet lagalbum.test.js kollar att inget saknas.
-   Tröjan är tre tecken: färg, andra färgen och mönster. Färgerna är lagens vanliga hemmafärger, förenklade.
-   Färger: r röd, m vinröd, o orange, y gul, d guld, g grön, l ljusblå, b blå, n marinblå, u lila, k svart, w vit.
-   Mönster: p enfärgad, s ränder, h tvärränder, v halvor, d snedband, c ärmar, b mittband, t bröstband, q rutor. */
+/* Lagalbumets sidor (Marlin 2026-12-24). Samma lag som i opponent-teams.js; testet lagalbum.test.js kollar att inget saknas.
+   Ordningen styr rutorna i ikoner/matchstall.png: lägg nya lag sist på Landslag-sidan eller bygg om bilden. */
 (function(root){
  'use strict';
  const PAGES=[
- ['England','Arsenal rwc|Aston Villa mlc|Bournemouth rks|Brentford rws|Brighton bws|Chelsea bwp|Coventry lwp|Crystal Palace brs|Everton bwp|Fulham wkp|Hull City oks|Ipswich bwp|Leeds wbp|Leicester bwp|Liverpool rwp|Manchester City lwp|Manchester United rkp|Newcastle kws|Nottingham Forest rwp|Sunderland rws|Tottenham wnp'],
- ['Spanien','Alavés bws|Athletic Bilbao rws|Atletico Madrid rws|Barcelona bms|Celta Vigo lwp|Deportivo La Coruña bws|Elche wgt|Espanyol bws|Getafe bwp|Levante mbs|Málaga lws|Osasuna rnp|Racing Santander wgp|Rayo Vallecano wrd|Real Betis gws|Real Madrid wdp|Real Sociedad bws|Sevilla wrp|Valencia wkp|Villarreal ybp'],
- ['Italien','Atalanta kbs|Bologna rns|Cagliari rnv|Como bwp|Fiorentina uwp|Frosinone ybp|Genoa rnv|Inter bks|Juventus kws|Lazio lwp|Lecce yrs|Milan rks|Monza rwp|Napoli lwp|Parma wkb|Roma myp|Sassuolo gks|Torino mwp|Udinese kws|Venezia kop'],
- ['Tyskland','Augsburg wrp|Bayern München rwp|Dortmund ykp|Elversberg kwp|Frankfurt krs|Freiburg rkp|Hamburger SV wbp|Hoffenheim bwp|Köln wrp|Leipzig wrp|Leverkusen rkp|Mainz rwp|Mönchengladbach wgp|Paderborn bks|Schalke 04 bwp|Stuttgart wrt|Union Berlin rwp|Werder Bremen gwp'],
- ['Frankrike','Angers kws|Auxerre wbp|Brest rwp|Le Havre lnp|Le Mans ryp|Lens rys|Lille rnp|Lorient okp|Lyon wbp|Marseille wlp|Monaco rwd|Nice rks|Paris FC nlp|PSG nrb|Rennes rkp|Strasbourg bwp|Toulouse uwp|Troyes bwp'],
- ['Sverige','AIK kyp|Brommapojkarna rks|Degerfors rwp|Djurgården lns|Elfsborg ykp|GAIS gks|Halmstad bkp|Hammarby gwp|Häcken yks|IFK Göteborg bws|Kalmar FF rwp|Malmö FF lwp|Mjällby ykp|Sirius bks|Västerås SK gwp|Örgryte rbp'],
- ['Norge','Aalesund obp|Bodø/Glimt ykp|Brann rwp|Fredrikstad rwp|HamKam gwp|KFUM Oslo rkp|Kristiansund nwp|Lillestrøm ykp|Molde bwp|Rosenborg wkp|Sandefjord rbp|Sarpsborg 08 bwp|Start ykp|Tromsø rwp|Viking nwp|Vålerenga brp'],
- ['Danmark','AGF wnp|Brøndby ybp|FC Köpenhamn wbp|Horsens ykp|Lyngby bwp|Midtjylland krp|Nordsjælland ryp|OB Odense bws|Randers lwp|Silkeborg rwp|Sønderjyske lwp|Viborg gwp'],
- ['Portugal','Académico de Viseu kwp|Alverca rbp|Arouca ybp|Benfica rwp|Braga rwc|Casa Pia kwp|Estoril ybp|Estrela da Amadora grs|Famalicão wbp|Gil Vicente rbp|Marítimo rgs|Moreirense gwq|Nacional kws|Porto bws|Rio Ave gws|Santa Clara rwp|Sporting Lissabon gwh|Vitória Guimarães wkp'],
- ['Nederländerna','ADO Den Haag ygp|Ajax wrb|AZ Alkmaar rwp|Cambuur ybp|Excelsior krs|Feyenoord rwv|Fortuna Sittard ygp|Go Ahead Eagles rys|Groningen wgb|Heerenveen bws|NEC Nijmegen rgp|PEC Zwolle bwp|PSV rws|Sparta Rotterdam rws|Telstar wnp|Twente rwp|Utrecht rwp|Willem II rws'],
- ['Belgien','Anderlecht uwp|Antwerp rwp|Beveren ybp|Cercle Brugge gks|Charleroi kws|Club Brugge bks|Genk bwp|Gent bwp|Kortrijk rwp|La Louvière gwp|Leuven wgp|Lommel gwp|Mechelen yrs|Sint-Truiden ybp|Standard Liège rwp|Union Saint-Gilloise ybp|Westerlo ybp|Zulte Waregem rgp'],
- ['Skottland','Aberdeen rwp|Celtic gwh|Dundee FC nwp|Dundee United okp|Falkirk nwp|Hearts mwp|Hibernian gwc|Kilmarnock bws|Motherwell ymt|Rangers bwp|St Johnstone bwp|St Mirren kws'],
- ['Irland',"Bohemians rks|Derry City rws|Drogheda mlp|Dundalk wkp|Galway United mwp|Shamrock Rovers gwh|Shelbourne rwp|Sligo Rovers rwp|St Patrick's Athletic rwc|Waterford bwp"],
- ['Turkiet','Alanyaspor ogp|Amedspor grs|Başakşehir onp|Beşiktaş kws|Çorum rkp|Erzurumspor bwp|Eyüpspor uys|Fenerbahçe yns|Galatasaray ryv|Gaziantep rkp|Gençlerbirliği rkv|Göztepe yrs|Kasımpaşa nwp|Kocaelispor gks|Konyaspor gwp|Rizespor gbs|Samsunspor rwp|Trabzonspor mls'],
- ['Österrike','Altach kyp|Austria Lustenau gwp|Austria Wien uwp|Grazer AK rwp|Hartberg nwp|LASK kws|Rapid Wien gwp|Red Bull Salzburg wrp|Ried gkp|Sturm Graz kwp|Wolfsberger AC wkp|WSG Tirol gwp'],
- ['Schweiz','Basel rbv|Grasshoppers bwv|Lausanne bwp|Lugano kwp|Luzern bwp|Servette mwp|Sion rwp|St. Gallen gwp|Thun rwp|Vaduz rwp|Young Boys ykp|Zürich wbp'],
- ['Polen','Arka Gdynia ybs|Cracovia rws|GKS Katowice ykp|Górnik Zabrze wbp|Jagiellonia Białystok yrs|Korona Kielce ryp|Lech Poznań bwp|Legia Warszawa wgp|Motor Lublin ybp|Piast Gliwice brp|Pogoń Szczecin mns|Polonia Warszawa kwp|Radomiak Radom gwp|Raków Częstochowa rbp|Śląsk Wrocław gwp|Widzew Łódź rwp|Wisła Kraków rwp|Wisła Płock bwp'],
- ['Rumänien','Argeș Pitești uwp|Botoșani rbp|CFR Cluj mwp|Corvinul Hunedoara bwp|Csíkszereda rkp|Dinamo București rwp|Farul Constanța bwp|FCSB rbp|Oțelul Galați brp|Petrolul Ploiești ybp|Rapid București mwp|Sepsi OSK rwp|Universitatea Cluj wkp|Universitatea Craiova bwp|UTA Arad rwp|Voluntari lwp'],
- ['Övriga Europa','AEK Aten ykp|Olympiakos rws|Panathinaikos gwp|PAOK kws|Slavia Prag rwv|Sparta Prag mwp|Viktoria Plzeň brp|Dinamo Zagreb bwp|Hajduk Split wnp|Dynamo Kiev wbp|Shakhtar Donetsk oks|APOEL ybp|Omonia Nicosia gwp|Ferencváros gws|HJK Helsingfors bws|Ludogorets gwp|Qarabağ kwp|Sabah nwp|Slovan Bratislava lwp|Röda Stjärnan rws'],
- ['Landslag','Argentina lws|Australien ygp|Belgien rkp|Brasilien ygp|Chile rbp|Colombia ybp|Danmark rwp|DR Kongo lrd|Egypten rkp|England wnp|Finland wbp|Frankrike nrp|Ghana wkp|Grekland wbp|Indien bop|Indonesien rwp|Irland gwp|Island brp|Italien bwp|Japan nwp|Kamerun grp|Kroatien rwq|Marocko rgp|Mexiko gwp|Nederländerna owp|Nordirland gwp|Norge rnp|Nya Zeeland wkp|Paraguay rws|Peru wrd|Polen wrp|Portugal rgp|Qatar mwp|Rumänien yrp|Saudiarabien gwp|Schweiz rwp|Skottland nwp|Spanien ryp|Sverige ybp|Sydkorea rkp|Tjeckien rwp|Turkiet rwt|Tyskland wkp|Ukraina ybp|Ungern rgp|Uruguay lkp|USA wnp|Venezuela mwp|Vietnam ryp|Wales rgp|Österrike rwp'],
+ ['England','Arsenal|Aston Villa|Bournemouth|Brentford|Brighton|Chelsea|Coventry|Crystal Palace|Everton|Fulham|Hull City|Ipswich|Leeds|Leicester|Liverpool|Manchester City|Manchester United|Newcastle|Nottingham Forest|Sunderland|Tottenham'],
+ ['Spanien','Alavés|Athletic Bilbao|Atletico Madrid|Barcelona|Celta Vigo|Deportivo La Coruña|Elche|Espanyol|Getafe|Levante|Málaga|Osasuna|Racing Santander|Rayo Vallecano|Real Betis|Real Madrid|Real Sociedad|Sevilla|Valencia|Villarreal'],
+ ['Italien','Atalanta|Bologna|Cagliari|Como|Fiorentina|Frosinone|Genoa|Inter|Juventus|Lazio|Lecce|Milan|Monza|Napoli|Parma|Roma|Sassuolo|Torino|Udinese|Venezia'],
+ ['Tyskland','Augsburg|Bayern München|Dortmund|Elversberg|Frankfurt|Freiburg|Hamburger SV|Hoffenheim|Köln|Leipzig|Leverkusen|Mainz|Mönchengladbach|Paderborn|Schalke 04|Stuttgart|Union Berlin|Werder Bremen'],
+ ['Frankrike','Angers|Auxerre|Brest|Le Havre|Le Mans|Lens|Lille|Lorient|Lyon|Marseille|Monaco|Nice|Paris FC|PSG|Rennes|Strasbourg|Toulouse|Troyes'],
+ ['Sverige','AIK|Brommapojkarna|Degerfors|Djurgården|Elfsborg|GAIS|Halmstad|Hammarby|Häcken|IFK Göteborg|Kalmar FF|Malmö FF|Mjällby|Sirius|Västerås SK|Örgryte'],
+ ['Norge','Aalesund|Bodø/Glimt|Brann|Fredrikstad|HamKam|KFUM Oslo|Kristiansund|Lillestrøm|Molde|Rosenborg|Sandefjord|Sarpsborg 08|Start|Tromsø|Viking|Vålerenga'],
+ ['Danmark','AGF|Brøndby|FC Köpenhamn|Horsens|Lyngby|Midtjylland|Nordsjælland|OB Odense|Randers|Silkeborg|Sønderjyske|Viborg'],
+ ['Portugal','Académico de Viseu|Alverca|Arouca|Benfica|Braga|Casa Pia|Estoril|Estrela da Amadora|Famalicão|Gil Vicente|Marítimo|Moreirense|Nacional|Porto|Rio Ave|Santa Clara|Sporting Lissabon|Vitória Guimarães'],
+ ['Nederländerna','ADO Den Haag|Ajax|AZ Alkmaar|Cambuur|Excelsior|Feyenoord|Fortuna Sittard|Go Ahead Eagles|Groningen|Heerenveen|NEC Nijmegen|PEC Zwolle|PSV|Sparta Rotterdam|Telstar|Twente|Utrecht|Willem II'],
+ ['Belgien','Anderlecht|Antwerp|Beveren|Cercle Brugge|Charleroi|Club Brugge|Genk|Gent|Kortrijk|La Louvière|Leuven|Lommel|Mechelen|Sint-Truiden|Standard Liège|Union Saint-Gilloise|Westerlo|Zulte Waregem'],
+ ['Skottland','Aberdeen|Celtic|Dundee FC|Dundee United|Falkirk|Hearts|Hibernian|Kilmarnock|Motherwell|Rangers|St Johnstone|St Mirren'],
+ ['Irland',"Bohemians|Derry City|Drogheda|Dundalk|Galway United|Shamrock Rovers|Shelbourne|Sligo Rovers|St Patrick's Athletic|Waterford"],
+ ['Turkiet','Alanyaspor|Amedspor|Başakşehir|Beşiktaş|Çorum|Erzurumspor|Eyüpspor|Fenerbahçe|Galatasaray|Gaziantep|Gençlerbirliği|Göztepe|Kasımpaşa|Kocaelispor|Konyaspor|Rizespor|Samsunspor|Trabzonspor'],
+ ['Österrike','Altach|Austria Lustenau|Austria Wien|Grazer AK|Hartberg|LASK|Rapid Wien|Red Bull Salzburg|Ried|Sturm Graz|Wolfsberger AC|WSG Tirol'],
+ ['Schweiz','Basel|Grasshoppers|Lausanne|Lugano|Luzern|Servette|Sion|St. Gallen|Thun|Vaduz|Young Boys|Zürich'],
+ ['Polen','Arka Gdynia|Cracovia|GKS Katowice|Górnik Zabrze|Jagiellonia Białystok|Korona Kielce|Lech Poznań|Legia Warszawa|Motor Lublin|Piast Gliwice|Pogoń Szczecin|Polonia Warszawa|Radomiak Radom|Raków Częstochowa|Śląsk Wrocław|Widzew Łódź|Wisła Kraków|Wisła Płock'],
+ ['Rumänien','Argeș Pitești|Botoșani|CFR Cluj|Corvinul Hunedoara|Csíkszereda|Dinamo București|Farul Constanța|FCSB|Oțelul Galați|Petrolul Ploiești|Rapid București|Sepsi OSK|Universitatea Cluj|Universitatea Craiova|UTA Arad|Voluntari'],
+ ['Övriga Europa','AEK Aten|Olympiakos|Panathinaikos|PAOK|Slavia Prag|Sparta Prag|Viktoria Plzeň|Dinamo Zagreb|Hajduk Split|Dynamo Kiev|Shakhtar Donetsk|APOEL|Omonia Nicosia|Ferencváros|HJK Helsingfors|Ludogorets|Qarabağ|Sabah|Slovan Bratislava|Röda Stjärnan'],
+ ['Landslag','Argentina|Australien|Belgien|Brasilien|Chile|Colombia|Danmark|DR Kongo|Egypten|England|Finland|Frankrike|Ghana|Grekland|Indien|Indonesien|Irland|Island|Italien|Japan|Kamerun|Kroatien|Marocko|Mexiko|Nederländerna|Nordirland|Norge|Nya Zeeland|Paraguay|Peru|Polen|Portugal|Qatar|Rumänien|Saudiarabien|Schweiz|Skottland|Spanien|Sverige|Sydkorea|Tjeckien|Turkiet|Tyskland|Ukraina|Ungern|Uruguay|USA|Venezuela|Vietnam|Wales|Österrike'],
  ];
- root.BB_ALBUM_PAGES=PAGES.map(([name,list])=>({name,teams:list.split('|').map(x=>({name:x.slice(0,-4),shirt:x.slice(-3)}))}));
+ root.BB_ALBUM_PAGES=PAGES.map(([name,list])=>({name,teams:list.split('|').map(name=>({name}))}));
 })(window);

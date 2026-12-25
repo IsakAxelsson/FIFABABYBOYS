@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
-for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','hem'])require('../'+f+'.js');
+for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','lagalbum-lag','matchstall','hem'])require('../'+f+'.js');
 const {home,versus}=window.BB_HEM;
 const m=(s,opp,phase='Gruppspel')=>({id:'m',phase,opponent:'Roma',oppGoals:opp,finished:true,s});
 const night=(date,tournaments)=>({date,closed:true,tournaments});

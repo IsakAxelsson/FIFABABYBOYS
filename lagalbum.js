@@ -11,7 +11,7 @@
  // Albumets sidor. Slagna lag som inte finns i laglistan får en egen sida sist.
  function album(evenings){
   const wins=firstWins(evenings),known=new Set(root.BB_ALBUM_PAGES.flatMap(p=>p.teams.map(t=>t.name)));
-  const extra=[...wins.keys()].filter(n=>!known.has(n)).map(name=>({name,shirt:'bwp'}));
+  const extra=[...wins.keys()].filter(n=>!known.has(n)).map(name=>({name}));
   const pages=[...root.BB_ALBUM_PAGES,...(extra.length?[{name:'Egna lag',teams:extra}]:[])].map(p=>{
    const teams=p.teams.map(t=>({...t,win:wins.get(t.name)||null}));
    return {name:p.name,teams,done:teams.filter(t=>t.win).length};
@@ -26,41 +26,16 @@
  const MONTHS=['jan','feb','mars','apr','maj','juni','juli','aug','sep','okt','nov','dec'];
  const day=d=>{const [y,m,n]=String(d).split('-').map(Number);return n+' '+MONTHS[m-1]+' '+y;};
 
- /* ---------- Tröjan: 16 x 16 pixlar ---------- */
- const COLOR={r:'#e0202f',m:'#7d1535',o:'#f57f1f',y:'#ffd21f',d:'#d4a93f',g:'#0f9a50',l:'#6cc3f2',b:'#1f56d8',n:'#1b2a63',u:'#6a35a5',k:'#1a1a20',w:'#f6f6f2'};
- const ROWS=['....######....','..##########..','.############.','##############','##############','##.########.##','...########...','...########...','...########...','...########...','...########...','...########...','...########...'];
- const PATTERN={ // är pixeln i andra färgen?
-  p:(x,y)=>y===0||(x<2||x>11)&&y===5, // krage och muddar
-  s:x=>x%4===1||x%4===2,
-  h:(x,y)=>y%4>1,
-  v:x=>x>6,
-  d:(x,y)=>x>2&&x<11&&Math.abs(x-2-y*.75)<1.6,
-  c:x=>x<3||x>10,
-  b:x=>x>4&&x<9,
-  t:(x,y)=>x>2&&x<11&&(y===5||y===6),
-  q:(x,y)=>((x>>1)+(y>>1))&1,
- };
- function shirt(code,dark){
-  const c=el('canvas','bb-shirt');c.width=16;c.height=15;c.setAttribute('aria-hidden','true');
-  const g=c.getContext('2d'),on=(x,y)=>ROWS[y]?.[x]==='#',mark=PATTERN[code[2]];
-  for(let y=-1;y<14;y++)for(let x=-1;x<15;x++){
-   const inside=on(x,y);
-   if(!inside&&!on(x-1,y)&&!on(x+1,y)&&!on(x,y-1)&&!on(x,y+1))continue;
-   g.fillStyle=!inside?(dark?'#2c4470':'#05070f'):dark?'#101d3c':y===0&&x>4&&x<9?'#05070f':COLOR[mark(x,y)?code[1]:code[0]];
-   g.fillRect(x+1,y+1,1,1);
-   if(inside&&!dark&&x===10&&y>5){g.fillStyle='#00000030';g.fillRect(x+1,y+1,1,1);}
-  }
-  return c;
- }
  function sticker(t){
   const x=el('div','bb-sticker'+(t.win?' won':'')),pic=el('div','bb-sticker-pic');
-  pic.append(shirt(t.shirt,!t.win));if(!t.win)pic.append(el('b','bb-px','?'));
+  const top=root.BB_KITS.shirt(t.name,!t.win);top.className='bb-shirt';pic.append(top);if(!t.win)pic.append(el('b','bb-px','?'));
   x.append(pic,el('strong','',t.name));
   if(t.win)x.append(el('b','bb-px',t.win.our+'–'+t.win.opp),el('small','',day(t.win.date)));
   return x;
  }
 
  /* ---------- Sidan ---------- */
+ root.BB_KITS.load().then(()=>{if(document.querySelector('.bb-album'))renderAlbum();}).catch(e=>console.error('Matchställen:',e));
  let page=null; // sidans namn, så att den står kvar när man kommer tillbaka
  function renderAlbum(){
   const a=album(state.evenings),body=document.getElementById('sideBody'),box=el('section','bb-album');
@@ -71,13 +46,14 @@
   const count=el('p');count.append(el('b','bb-px',a.done),' av '+a.total+' lag slagna');
   fill.style.width=a.done/a.total*100+'%';bar.append(fill);
   head.append(count,bar,el('p','muted','Första gången ni slår ett lag tänds rutan. Räknat sedan 23 oktober 2026, då sidan började spara motståndarna.'));
+  const source=el('p','muted bb-album-source','Tröjorna är förenklade efter lagens hemmaställ på Wikipedia ('),link=el('a','','CC BY-SA');link.href='https://creativecommons.org/licenses/by-sa/4.0/';link.target='_blank';link.rel='noopener';source.append(link,').');
   const tabs=el('nav','bb-album-tabs');tabs.setAttribute('aria-label','Albumets sidor');
   a.pages.forEach((p,i)=>{const b=button('',null,()=>turn(i));b.append(p.name+' ',el('b','',p.done+'/'+p.teams.length));b.classList.toggle('full',p.done===p.teams.length);b.setAttribute('aria-pressed',String(i===at));tabs.append(b);});
   const sheet=el('div','bb-album-page'),title=el('header'),grid=el('div','bb-album-grid');
   const prev=button('btn','◀',()=>turn(at-1)),next=button('btn','▶',()=>turn(at+1));prev.setAttribute('aria-label','Förra sidan');next.setAttribute('aria-label','Nästa sida');
   const name=el('div');name.append(el('h2','bb-px',now.name),el('span','',now.done===now.teams.length?'Hela sidan är full!':now.done+' av '+now.teams.length));
   title.append(prev,name,next);grid.append(...now.teams.map(sticker));sheet.append(title,grid);
-  box.append(head,tabs,sheet);body.replaceChildren(box);
+  box.append(head,tabs,sheet,source);body.replaceChildren(box);
  }
  const goTo=root.go;
  root.go=function(view,...a){

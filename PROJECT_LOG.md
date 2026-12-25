@@ -145,6 +145,14 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-24 – Startsida, VS-skärm, lagalbum och hemligt år (Marlins önskemål)
 - hem.js + hem.css: när ingen spelkväll är igång visar Hem dagar sedan sist, senaste babyboyen, senaste pokalen och senaste nyheten. När en kväll startas visas originalsidan. Nyhetsarkivet har lösenord, så själva nyheten visas bara för inloggad admin (`/api/news-archive?latest=1`, admin krävs); andra ser en länk till arkivet.
-- VS-skärmen (AVSTÄNGD, `VS_ON` i hem.js, görs om) visas i fem sekunder på datorn när en match startar. Klick eller Escape stänger. Breaking News väntar tills den är klar. Motståndarna är en egen pixelteckning (`ikoner/motstandare.png`).
+- VS-skärmen (avstängd i den versionen, görs om, se nedan).
 - lagalbum.js + lagalbum-lag.js + lagalbum.css: en ruta per lag i laglistan, tänds vid första vinsten. Räknas ur matcherna, sparar inget. Läggs ett lag till i opponent-teams.js måste det också in i lagalbum-lag.js (testet säger till). Tröjfärgerna är förenklade.
 - Statistik visar inte ett års siffror förrän galan för året har visats (`bbGalaRevealed`). Gäller varje år. Årslistan fylls på automatiskt.
+
+## 2026-12-24 – VS-skärmen i lagens riktiga färger (Marlins önskemål)
+- VS-skärmen visas i fyra sekunder på datorn när en match startar. Klick eller Escape stänger. Breaking News väntar tills den är klar.
+- matchstall.js ritar motståndarna och albumets tröjor. `ikoner/matchstall.png` har en ruta (38 x 55) per lag i samma ordning som lagalbum-lag.js: översta raden är bakgrundens två färger, ärm och krage, resten tröjans framsida. `ikoner/spelare/1-32.webp` är påhittade spelare från ChatGPT med tröjan i markörfärger. Läggs fler till ska `LOOKS` i matchstall.js få en bokstav per spelare.
+- Ställen är förenklade efter hemmaställen på Wikipedia/Wikimedia Commons (CC BY-SA, källan står i albumet). Där mönsterbilden inte gått att hämta används lagets grundfärger och vanliga mönster.
+- Tre av 32 spelare slumpas inför varje match. Landslagens blandning står i `NATIONS` i matchstall.js.
+- Egna lag utanför listan får ett neutralt ställ.
+- Isak, Jonatan och August har slumpade matchposer: `ai/pos/<namn>-<nr>.webp`, antal per person i `MATCH_POSES` i hem.js. Den som saknar poser får sin vanliga bild.

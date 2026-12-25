@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
-for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','lagalbum-lag','lagalbum'])require('../'+f+'.js');
+for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','lagalbum-lag','matchstall','lagalbum'])require('../'+f+'.js');
 const {album}=window.BB_ALBUM,m=(opponent,our,oppGoals,date)=>({id:'m',date,phase:'Gruppspel',opponent,oppGoals,finished:oppGoals!=null,s:[[our,0,0],[0,0,0],[0,0,0]]});
 const night=(date,...matches)=>({date,tournaments:[{type:'VM',team:'Sverige',matches}]});
 const find=(a,name)=>a.pages.flatMap(p=>p.teams).find(t=>t.name===name);
@@ -8,7 +8,6 @@ const find=(a,name)=>a.pages.flatMap(p=>p.teams).find(t=>t.name===name);
 test('albumet har exakt lagen i laglistan, ett ställe var',()=>{
  const all=BB_ALBUM_PAGES.flatMap(p=>p.teams);
  assert.deepEqual(all.map(t=>t.name).sort(),[...BB_TEAMS].sort());
- for(const t of all)assert.match(t.shirt,/^([rmoydglbnukw])(?!\1)[rmoydglbnukw][pshvdcbtq]$/,t.name);
  assert.deepEqual(BB_ALBUM_PAGES.at(-1).teams.map(t=>t.name).sort(),[...BB_NATIONAL_TEAMS].sort());
 });
 test('första vinsten gäller, inte förlust, oavgjort eller pågående',()=>{
@@ -22,4 +21,10 @@ test('egna lag får en sida sist',()=>{
  const a=album([night('2026-12-18',m('Kvarterslaget',1,0,'2026-12-18T20'))]);
  assert.deepEqual([a.pages.at(-1).name,a.pages.at(-1).done,a.total],['Egna lag',1,BB_TEAMS.length+1]);
  assert.equal(album([]).pages.at(-1).name,'Landslag');
+});
+test('tre olika spelare per match, och varje landslag är med',()=>{
+ for(const t of BB_TEAMS)for(let n=0;n<20;n++){const s=BB_KITS.squad(t);assert.equal(new Set(s).size,3,t);assert.ok(s.every(i=>i>=0&&i<32),t);}
+ assert.ok(BB_KITS.squad('Japan').every(i=>BB_KITS.looks[i]==='g'));
+ assert.equal(BB_KITS.looks.length,32);
+ assert.equal(BB_KITS.order.size,BB_TEAMS.length);
 });

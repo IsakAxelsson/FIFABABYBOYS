@@ -90,13 +90,17 @@
 
  /* ---------- VS-skärmen, bara på datorn ----------
     Ligger under scenerna. Breaking News väntar tills den är klar. Klick eller Escape stänger direkt. */
- const VS_ON=false; // avstängd tills motståndarna har lagens riktiga matchställ och Marlin har sagt ja
- const SHOW_MS=5000,FRESH_MS=180000;
+
+ const SHOW_MS=4000,FRESH_MS=180000;
  const bigScreen=matchMedia('(min-width:1000px) and (min-height:560px) and (orientation:landscape)');
+ const MATCH_POSES={isak:8,jonatan:8,august:8}; // antal bilder i ai/pos/ per person
  let vs=null,timer=null,seen;
  function closeVersus(){clearTimeout(timer);vs?.remove();vs=null;}
- function showVersus(t,m){
+ async function showVersus(t,m){
   closeVersus();
+  const rival=versus(t,m).rival;let rivals;
+  try{rivals=await Promise.all(root.BB_KITS.squad(rival).map(i=>root.BB_KITS.player(i,rival)));}catch(e){return console.error('Matchställen:',e);}
+  if(seen!==m.id||vs)return; // matchen hann avslutas
   const v=versus(t,m);
   vs=el('div','bb-vs'+(m.phase==='Final'?' final':''));vs.onclick=closeVersus;
   vs.setAttribute('role','img');vs.setAttribute('aria-label',v.own+' mot '+v.rival+', '+v.phase);
@@ -104,13 +108,23 @@
    const x=el('div','bb-vs-side '+cls),label=el('div','bb-vs-name'),b=el('b','bb-px',name);
    // Långa namn får mindre text: längsta ordet ska rymmas på en rad och hela namnet på två.
    b.style.setProperty('--n',Math.max(8,...name.split(/[\s-]+/).map(w=>w.length),Math.ceil(name.length*.6)));
+   // Bakgrunden får lagets färger
+   const k=root.BB_KITS.kit(name);x.style.setProperty('--a','rgb('+k.main+')');x.style.setProperty('--b','rgb('+k.second+')');
    label.append(b,...extra);x.append(crew,label);return x;
   };
-  const crew=el('div','bb-vs-crew');for(const p of ['isak','jonatan','august'])crew.append(picture('','/ai/'+p+'-hoodie-stangd.webp'));
-  const them=el('div','bb-vs-crew');them.append(picture('','/ikoner/motstandare.png'));
+  const crew=el('div','bb-vs-crew');
+  // Slumpad pose var, aldrig samma på två. Den som inte har några poser än får sin vanliga bild.
+  const order=[1,2,3,4,5,6,7,8].sort(()=>Math.random()-.5);
+  for(const [p,count] of Object.entries(MATCH_POSES)){
+   const n=order.find(i=>i<=count);order.splice(order.indexOf(n),n?1:0);
+   crew.append(n?picture('pose','/ai/pos/'+p+'-'+n+'.webp'):picture('','/ai/'+p+'-hoodie-stangd.webp'));
+  }
+  const them=el('div','bb-vs-crew');them.append(...rivals);
   const stars=v.stars?[root.BB_POKALER.starTag(v.stars)]:[];
   const head=el('div','bb-vs-head');head.append(picture('','/ikoner/pokal-'+v.cup+'.png'),el('span','bb-px',v.phase),el('small','',v.type));
-  vs.append(side('us',v.own,crew,stars),side('them',v.rival,them,[]),el('div','bb-vs-mark bb-px','VS'),head);
+  // Våra figurer ligger ovanpå kanten mellan sidorna, så att en hand som pekar inte klipps av.
+  const front=el('div','bb-vs-front us');front.append(crew);
+  vs.append(side('us',v.own,'',stars),side('them',v.rival,them,[]),front,el('div','bb-vs-mark bb-px','VS'),head);
   document.body.append(vs);timer=setTimeout(closeVersus,SHOW_MS);
  }
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeVersus();});
@@ -121,7 +135,7 @@
   if(!now)return closeVersus();
   // En dator som varit utan nät länge visar inte en match som redan har pågått ett tag.
   const onArena=!document.getElementById('sceneWrap').classList.contains('hide');
-  if(VS_ON&&started&&bigScreen.matches&&onArena&&Math.abs(Date.now()-Date.parse(m.date))<FRESH_MS)showVersus(activeT(),m);
+  if(started&&bigScreen.matches&&onArena&&Math.abs(Date.now()-Date.parse(m.date))<FRESH_MS)showVersus(activeT(),m);
  }
  const drawAll=root.render;
  root.render=function(...a){const r=drawAll.apply(this,a);for(const f of [follow,followMatch])try{f();}catch(e){console.error('Startsidan:',e);}return r;};
