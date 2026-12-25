@@ -173,3 +173,10 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Överst visas senaste derbyt i VS-skärmens stil: vinnaren jublar med konfetti, förloraren står i regnet. Figurerna i matchtröjor ligger i `ai/derby/<namn>-<1-4>.webp` (Marlins ChatGPT-bilder), valda i `POSES_FOR`. Klubbmärkena (`ikoner/derby-*.png`) är utklippta ur den gamla bannern.
 - Skryträtten tas av den som vinner och behålls vid oavgjort.
 - Resultat läggs in med målknappar som i Avsluta match, bara av admin. `addDerby` anropas av breaking-news-bridge.js som förut.
+
+## 2026-12-25 – Automatiska säkerhetskopior (Marlins önskemål)
+- `sql/backups.sql` (måste köras innan sidan publiceras): databasen kopierar själv hela statistiken till `babyboys_backups` när en spelkväll avslutas, och hur det såg ut precis innan en kväll eller minst två matcher försvinner. Ett fel i kopieringen stoppar aldrig en vanlig sparning.
+- Prisutdelning och annat som sparas inom 12 timmar kommer med i kvällens kopia, men bara om siffrorna är oförändrade.
+- De 20 senaste kvällarna sparas (högst 3 kopior per kväll) och de 20 senaste övriga kopiorna. Bara admin kan läsa dem, och ingen kan ändra dem från sidan.
+- Återställ (`bb_restore_backup`) kräver admin, går inte under en pågående spelkväll och sparar alltid först hur det ser ut just nu. Allt i `babyboys_state` byts, även titlar och AI-minnen.
+- kopior.js: listan i Inställningar och månadens påminnelse på startsidan (`state.lastExportAt`). Inget av det visas i testläget eller för någon annan än admin.
