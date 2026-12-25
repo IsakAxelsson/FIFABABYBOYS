@@ -159,3 +159,11 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-25 – Lagalbumet: mötta lag och klick (Marlins önskemål)
 - Tre lägen: guld = slaget, blått = mött men inte slaget, mörk siluett = aldrig mött. Klick på ett mött lag visar alla matcher: vilket lag de var, datum, fas, resultat, mål och assist per person. Räknas ur matcherna, sparar inget.
+
+## 2026-12-25 – Egna inlogg och Min karaktär (Marlins önskemål)
+- August och Jonatan loggar in med mejl. Admin skapar inloggen under Inställningar och får ett tillfälligt lösenord att lämna över; servern släpper inte in någon förrän det är bytt. Glömt lösenord: admin trycker på samma knapp igen.
+- konto.js sköter inloggningen i webbläsaren (även nyhetsarkivet), api/konto.js kontona, api/_konto.js vem som är inloggad. Rättigheter per person står i `RIGHTS` i api/_konto.js och kontrolleras med `can()`.
+- Vem kontot tillhör ligger i Supabase `app_metadata.babyboys_player`. Inga nya tabeller. `state.admin` gäller bara admin, `role` gäller alla inloggade.
+- "Håll mig inloggad" är förvalt på mobilen men inte på datorn. Då sparas inloggningen i localStorage.
+- Nyhetsredaktionen och arkivet öppnas av inlogget. Det gamla gemensamma lösenordet fungerar tills vidare också (`BREAKING_NEWS_PASSWORD`).
+- Min karaktär: tillägg sparas som egna rader i `babyboys_ai_profiles` med nyckeln `eget:<namn>:<tid>`. De kan bara läggas till, visas bara för den som skrev dem och skickas till AI:n som citat (`ownFacts` i api/ai-scene.js), högst 3000 tecken per person.

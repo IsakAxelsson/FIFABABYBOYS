@@ -6,11 +6,8 @@ const NEED_PLAYER = new Set(['evening_goals','evening_assists','evening_points',
 const NEED_OTHER = new Set(['overtake','points_gap','assist_to']);
 const NEED_COUNT = new Set(['team_goals_career','evening_goals','evening_assists','evening_points','match_goals','match_assists','points_gap','consecutive_goals','evening_reds','career_goals','career_assists','team_goals_match','team_goals_evening','match_win','match_loss','win_streak','loss_streak','goal_drought']);
 const crypto = require('node:crypto');
+const {whoIs,can,samePassword}=require('./_konto');
 
-function constantTimeEqual(a,b) {
-  const x=crypto.createHash('sha256').update(a).digest(), y=crypto.createHash('sha256').update(b).digest();
-  return crypto.timingSafeEqual(x,y);
-}
 function response(res,status,data) {res.status(status).setHeader('Cache-Control','no-store').json(data);}
 function supa(path,options={}) {
   const key=process.env.SUPABASE_SECRET_KEY;
@@ -42,9 +39,14 @@ module.exports=async function handler(req,res){
  try {
   if(req.method==='OPTIONS'){res.setHeader('Allow','GET, POST, PATCH, DELETE');return res.status(204).end();}
   if(!['GET','POST','PATCH','DELETE'].includes(req.method))return response(res,405,{error:'Method not allowed'});
-  const secret=process.env.BREAKING_NEWS_PASSWORD;
-  const supplied=req.headers['x-newsroom-password'];
-  if(!secret||typeof supplied!=='string'||!constantTimeEqual(secret,supplied))return response(res,401,{error:'Fel lösenord'});
+  // Eget inlogg (admin, August eller Jonatan) eller redaktionens gamla lösenord.
+  let who=null;
+  if(!samePassword(process.env.BREAKING_NEWS_PASSWORD,req.headers['x-newsroom-password'])){
+   who=await whoIs(req);
+   if(!can(who,'news'))return response(res,401,{error:req.headers.authorization?'Logga in igen':'Fel lösenord'});
+  }
+  // August och Jonatan kan skicka in nyheter, men inte ändra eller ta bort andras.
+  if(who?.player&&!['GET','POST'].includes(req.method))return response(res,403,{error:'Endast admin'});
   if(req.method==='GET'){
     const r=await supa('/rest/v1/babyboys_news?select=*&order=created_at.desc');
 
