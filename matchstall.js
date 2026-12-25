@@ -1,11 +1,12 @@
 /* Lagens matchställ och motståndarnas spelare (Marlin 2026-12-24). Används av VS-skärmen och lagalbumet.
    ikoner/matchstall.png: en ruta per lag i samma ordning som lagalbum-lag.js, förenklad efter lagens hemmaställ på Wikipedia.
-   ikoner/spelare.png: fjorton påhittade spelare. Tröjan är ritad i markörfärger som byts mot lagets matchställ här. */
+   ikoner/spelare.png: påhittade spelare som Marlin gjort i ChatGPT. Tröjan är sparad i markörfärger (R=255, B=255, G=del*80+ljus)
+   som byts mot lagets matchställ här. */
 (function(root){
  'use strict';
- const W=38,H=54,COLS=26,SIZE=128,TALL=126;
- // Spelarna i bilden, efter hudton: ljus, mörk, asiatisk, brun, solbränd.
- const LOOKS={l:[0,3,9],m:[1,4,7],g:[2,8,12],b:[5,10,13],s:[6,11]};
+ const W=38,H=54,COLS=26,SIZE=376,TALL=560;
+ // Spelarna i bilden i ordning: l ljus, m mörk, g asiatisk, b brun, s solbränd.
+ const LOOKS='lmgb';
  // Landslagen: ungefär som trupperna brukar se ut. Klubblagen blandas fritt.
  const NATIONS={Argentina:'lss',Australien:'llb',Belgien:'lmb',Brasilien:'smb',Chile:'ssl',Colombia:'smb',Danmark:'llm','DR Kongo':'mmm',Egypten:'bbs',England:'lmb',Finland:'lll',Frankrike:'mlb',Ghana:'mmm',Grekland:'lss',Indien:'bbb',Indonesien:'ggg',Irland:'llm',Island:'lll',Italien:'lss',Japan:'ggg',Kamerun:'mmm',Kroatien:'lls',Marocko:'bbs',Mexiko:'ssb','Nederländerna':'lmb',Nordirland:'lll',Norge:'llm','Nya Zeeland':'llb',Paraguay:'ssl',Peru:'sbm',Polen:'lll',Portugal:'slm',Qatar:'bbm','Rumänien':'lls',Saudiarabien:'bbm',Schweiz:'lms',Skottland:'lll',Spanien:'slm',Sverige:'llm',Sydkorea:'ggg',Tjeckien:'lll',Turkiet:'ssl',Tyskland:'llm',Ukraina:'lll',Ungern:'lll',Uruguay:'ssl',USA:'lmg',Venezuela:'smb',Vietnam:'ggg',Wales:'llm','Österrike':'lls'};
  const hash=s=>[...String(s)].reduce((h,c)=>Math.imul(h^c.codePointAt(0),16777619)>>>0,2166136261);
@@ -13,11 +14,11 @@
  function squad(team){
   let h=hash(team);const next=n=>{h=Math.imul(h^h>>>13,1540483477)>>>0;return (h>>>8)%n;};
   const mix=[...'lmgbs'],kinds=NATIONS[team]?[...NATIONS[team]]:[0,1,2].map(()=>mix.splice(next(mix.length),1)[0]),used=[];
-  for(const k of kinds){const free=LOOKS[k].filter(i=>!used.includes(i));used.push(free[next(free.length)]);}
+  for(const k of kinds){const left=[...LOOKS].map((_,i)=>i).filter(i=>!used.includes(i)),same=left.filter(i=>LOOKS[i]===k),free=same.length?same:left;used.push(free[next(free.length)]);}
   return used;
  }
  const order=new Map(root.BB_ALBUM_PAGES.flatMap(p=>p.teams).map((t,i)=>[t.name,i]));
- root.BB_KITS={squad,order};
+ root.BB_KITS={squad,order,looks:LOOKS};
  if(typeof document==='undefined')return;
 
  let kits=null,crew=null,loading=null;
@@ -30,22 +31,22 @@
   const d=kits.getImageData(i%COLS*W,Math.floor(i/COLS)*(H+1),W,H+1).data,at=(x,y)=>{const k=(y*W+x)*4;return [d[k],d[k+1],d[k+2]];};
   return {main:at(1,0),second:at(5,0),sleeve:at(9,0),collar:at(13,0),cloth:(x,y)=>at(Math.max(0,Math.min(W-1,x)),1+Math.max(0,Math.min(H-1,y)))};
  }
- const SHADE=[.72,1,1.12],lit=(c,s)=>c.map(v=>Math.min(255,Math.round(v*SHADE[s]+(s===2?14:0))));
+ const dim=(c,f)=>c.map(v=>Math.round(Math.max(v,26)*f)); // helt svarta tröjor blir mörkgrå så att konturen syns
  function canvas(w,h,zoom,paint){
   const small=document.createElement('canvas');small.width=w;small.height=h;paint(small.getContext('2d'));
   const c=document.createElement('canvas');c.width=w*zoom;c.height=h*zoom;c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(small,0,0,c.width,c.height);return c;
  }
- // En av de fjorton spelarna i lagets matchställ.
+ // En av spelarna i lagets matchställ.
  function player(index,team){
   const k=kit(team);
-  return canvas(SIZE,TALL,4,g=>{
+  return canvas(SIZE,TALL,1,g=>{
    const img=crew.getImageData(index*SIZE,0,SIZE,TALL),d=img.data;
    for(let y=0;y<TALL;y++)for(let x=0;x<SIZE;x++){
-    const p=(y*SIZE+x)*4;if(!d[p+3]||d[p]!==255||d[p+2]!==255||d[p+1]<10||d[p+1]>39)continue;
-    const part=Math.floor(d[p+1]/10),s=d[p+1]%10;
-    const c=part===1?k.cloth(Math.floor((x-32)/67*W),Math.floor((y-72)/54*42)):part===2?k.sleeve:k.collar;
-    [d[p],d[p+1],d[p+2]]=lit(c,s);
+    const p=(y*SIZE+x)*4;if(!d[p+3]||d[p]!==255||d[p+2]!==255||d[p+1]>230)continue;
+    const part=Math.floor(d[p+1]/80);
+    const c=part===0?k.cloth(Math.floor((x-200)/7+W/2),Math.floor((y-355)/7)):part===1?k.sleeve:k.collar;
+    [d[p],d[p+1],d[p+2]]=dim(c,d[p+1]%80/70);
    }
    g.putImageData(img,0,0);
   });
@@ -70,7 +71,7 @@
      const arm=x<L||x>R,rim=y<7&&Math.abs(x-32.5)<11.5-y*1.3;
      c=rim?k.collar:arm?k.sleeve:k.cloth(x-L,y-1);
      if(arm&&(x===L-1||x===R+1))c=[10,8,14].map((v,i)=>Math.round(v*.55+k.sleeve[i]*.45));
-     else if(x>R-5&&x<=R||x>R+9)c=lit(c,0);
+     else if(x>R-5&&x<=R||x>R+9)c=dim(c,.72);
     }
     g.fillStyle='rgb('+c+')';g.fillRect(x,y+1,1,1);
    }

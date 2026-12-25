@@ -59,10 +59,10 @@
 /* Lagets huvudfärg med breda band i andra färgen, mörkare mot kanterna så att figurerna syns */
 .bb-vs-side{background:linear-gradient(#0002,#0000 25% 70%,#0003),repeating-linear-gradient(104deg,#0000 0 9vw,var(--b) 0 12vw),var(--a)}
 .bb-vs-crew{position:absolute;bottom:calc(var(--u)*23);display:flex;align-items:flex-end;justify-content:center}
-.us .bb-vs-crew{left:0;width:46%}.them .bb-vs-crew{right:0;width:54%}
+.us .bb-vs-crew{left:0;width:46%}.them .bb-vs-crew{right:0;width:47%}
 .us .bb-vs-crew img{width:45%;margin:0 -6% -3.4%}
 .us .bb-vs-crew img:nth-child(2){z-index:1}
-.them .bb-vs-crew canvas{width:36.5%;margin:0 -2% -.3%}
+.them .bb-vs-crew canvas{width:30%;margin:0 .6% -.3%}
 .them .bb-vs-crew canvas:nth-child(2){z-index:1}
 .bb-vs-name{position:absolute;bottom:0;box-sizing:border-box;width:50%;height:calc(var(--u)*23);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.9);background:#04102bf2;border-top:calc(var(--u)*.7) solid #ffdb42;text-align:center}
 .us .bb-vs-name{left:0;width:57%;padding:0 14% 0 2%}.them .bb-vs-name{right:0;width:57%;padding:0 2% 0 14%}
