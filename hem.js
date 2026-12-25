@@ -37,13 +37,15 @@
  const box=el('section','bb-hem');box.setAttribute('aria-label','Sedan sist');
  scene.querySelector('.v8-utility-bar').after(box);
  let news=null,newsAt=0;
- // Nyhetsarkivet har lösenord, så själva nyheten visas bara för inloggad admin. Andra får en länk till arkivet.
+ // Nyheterna kräver inloggning, så själva nyheten visas bara för den som är inloggad. Andra får en länk till arkivet.
  async function loadNews(){
-  if(!state.admin){news=null;newsAt=0;return;}
+  if(!role){news=null;newsAt=0;return;}
   if(Date.now()-newsAt<300000)return;
   newsAt=Date.now(); // högst var femte minut; bildens länk gäller i tio
   try{
-   const r=await fetch('/api/news-archive?latest=1',{cache:'no-store',headers:{Authorization:'Bearer '+sessionToken()}});if(!r.ok)throw Error('HTTP '+r.status);
+   const get=()=>fetch('/api/news-archive?latest=1',{cache:'no-store',headers:{Authorization:'Bearer '+sessionToken()}});
+   let r=await get();if(r.status===401&&await refreshSession())r=await get();
+   if(!r.ok)throw Error('HTTP '+r.status);
    news=(await r.json()).articles?.[0]||null;
    if(body.contains('bb-vila'))draw();
   }catch(e){console.warn('Senaste nyheten:',e.message);}
@@ -69,12 +71,12 @@
    const t=h.trophy,pic=el('span','bb-hem-pic cup');pic.append(picture('','/ikoner/pokal-'+t.cup+'.png'));
    cards.append(card('gold','Senaste pokalen',()=>root.BB_POKALER.openTrophy(t),pic,el('b','bb-px',t.team),el('em','',t.cup==='cl'?'Champions League':'VM'),el('small','',day(t.date))));
   }
-  if(state.admin&&news){
+  if(role&&news){
    const pic=el('span','bb-hem-pic news');if(news.imageUrl)pic.append(picture('',news.imageUrl));
    cards.append(card('red','Senaste nyheten',()=>root.bbShowNews?.(news),pic,el('b','bb-hem-head',news.headline),el('small','',day(localDay(news.publishedAt)))));
   }else{
    const pic=el('span','bb-hem-pic news');pic.append(el('span','bb-px','BREAKING NEWS'));
-   cards.append(card('red','Nyhetsarkivet',()=>{location.href='/news-archive.html';},pic,el('b','bb-hem-head','Läs alla nyheter'),el('small','','Lösenord krävs')));
+   cards.append(card('red','Nyhetsarkivet',()=>{location.href='/news-archive.html';},pic,el('b','bb-hem-head','Läs alla nyheter'),el('small','',role?'Öppna arkivet':'Logga in för att läsa')));
   }
   box.replaceChildren(hero,cards);return true;
  }

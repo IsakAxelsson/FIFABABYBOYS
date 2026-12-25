@@ -207,6 +207,7 @@
   modal('Mer','<div class="bb-more"></div>');
   const box=document.querySelector('.bb-more'),shown=TABS.map(t=>t[2]);
   for(const b of scene.querySelectorAll('.arcade-nav button'))if(!shown.includes(b.textContent.trim()))box.append(button('btn',b.textContent,()=>{closeModal();b.click();scrollTo(0,0);}));
+  box.append(button('btn green',role?'Mitt konto':'Logga in',()=>toggleMode()));
   box.append(button('btn gold','Byt till gamla utseendet',()=>setLook('gammal')));
  }
 
