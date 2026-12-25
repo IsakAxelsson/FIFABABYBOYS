@@ -103,3 +103,37 @@
 @media(max-width:600px){.ai-scene.gala .ai-bubble{width:94%}.ai-scene.gala .ai-reveal{width:84%;border-width:2px;padding:.35em .6em}}
 @media(prefers-reduced-motion:reduce){.gala-konfetti{display:none}}
 .ai-gala-lista{margin:10px 0;padding-left:1.2em;line-height:1.5}
+
+/* Sidan Ballon d'Baby: alla tre på scenen med sina priser (Marlin 2026-12-25) */
+.gs{display:grid;gap:18px;max-width:1130px;margin:0 auto}
+#side .gs-year{margin:0;padding:18px;border-color:#ffdb42!important}
+.gs-year header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-bottom:12px}
+.gs-year header h2{margin:0;font-size:34px;line-height:1.1;color:#ffdb42}
+.gs-year header span{font-size:17px;font-weight:700}
+.gs-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;border:3px solid #ffdb42;border-radius:12px;background:linear-gradient(#0a0f2e00 60%,#0a0f2e 96%) top/100% auto no-repeat,url(/ai/bg-gala.webp) top/100% auto no-repeat #0a0f2e}
+.gs-who{display:flex;flex-direction:column;min-width:0;text-align:center}
+.gs-art{--h:310px;position:relative;height:var(--h);margin-top:220px}
+.gs-art img{position:absolute;left:50%;bottom:0;height:100%;translate:-50%;filter:drop-shadow(0 4px 5px #000a)}
+/* Prisen på golvet: första till höger, andra till vänster, tredje längst till höger */
+.gs-art .gs-floor{left:calc(50% + var(--h)*.29);bottom:1%;height:calc(var(--h)*.21)}
+.gs-floor[style*="--n:1"],.gs-floor[style*="--n: 1"]{left:calc(50% - var(--h)*.29)}
+.gs-floor[style*="--n:2"],.gs-floor[style*="--n: 2"]{left:calc(50% + var(--h)*.47)}
+.gs-stage.hemlig img{filter:brightness(0) drop-shadow(0 0 3px #ffdb42)}
+.gs-art b{position:absolute;left:0;right:0;top:38%;font-size:54px;line-height:1;color:#ffdb42}
+.gs-text{flex:1;margin:0 8px 12px;padding:12px 8px;border:2px solid var(--accent);border-radius:10px;background:#071531e8}
+.gs-text h3{margin:0 0 8px;font-size:22px;line-height:1.2;color:var(--accent)}
+.gs-text ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.gs-text li{padding:7px 6px;border-radius:8px;background:#1b3264;line-height:1.3}
+.gs-text li b,.gs-text li span{display:block}.gs-text li b{font-size:18px}.gs-text li span{font-size:15px}
+.gs-text li.main{background:linear-gradient(#ffe588,#f0a71c);color:#1c1300}
+.gs-none{margin:0;color:#b9cdf0;font-weight:700}
+.gs-show{display:block;width:100%;min-height:54px;margin-top:12px;border:3px solid #ffdb42;border-radius:12px;background:#0a1c46;color:#ffdb42;font-size:17px;cursor:pointer;touch-action:manipulation}
+.gs-show:hover{background:#16336f}
+.gs-more{margin-top:12px}.gs-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:#9fc8ff}
+.gs-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+@media(max-width:700px){
+ #side .gs-year{padding:12px!important}.gs-year header h2{font-size:26px}.gs-year header span{font-size:15px}
+ .gs-art{--h:165px;margin-top:74px}.gs-art b{font-size:34px}
+ .gs-text{margin:0 3px 6px;padding:8px 3px;border-width:1px}.gs-text h3{font-size:12px}.gs-text li{padding:6px 3px}.gs-text li b{font-size:13px;overflow-wrap:anywhere}.gs-text li span,.gs-none{font-size:12px}
+ .gs-buttons .btn{width:100%}
+}

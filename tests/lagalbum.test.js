@@ -25,6 +25,13 @@ test('mötta men inte slagna lag, och vilket lag ni var',()=>{
  assert.equal(find(a,'Milan').games.length,0);
  assert.deepEqual([find(a,'Inter').games[1].scored,find(a,'Inter').games[1].assists],[[3,0,0],[0,0,0]]);
 });
+test('våra lag: facit per eget lag, och pokaler från kvällar utan matcher',()=>{
+ const e=[night('2026-12-18',m('Lazio',1,1,'2026-12-18T21'),m('Inter',3,1,'2026-12-18T23'),m('Milan',2,null,'2026-12-19T00'))];
+ const [a,b]=BB_ALBUM.ownTeams(e,[{team:'Nantes',cup:'cl'},{team:'Sverige',cup:'vm'}]);
+ assert.deepEqual([a.name,a.games.length,a.win,a.draw,a.loss,a.our,a.opp,a.cups.length],['Sverige',2,1,1,0,4,2,1]);
+ assert.deepEqual([b.name,b.games.length,b.cups.length],['Nantes',0,1]);
+ assert.equal(BB_ARENA.who([1,2,0]),'Jonatan 2, Isak 1');
+});
 test('egna lag får en sida sist',()=>{
  const a=album([night('2026-12-18',m('Kvarterslaget',1,0,'2026-12-18T20'))]);
  assert.deepEqual([a.pages.at(-1).name,a.pages.at(-1).done,a.total],['Egna lag',1,BB_TEAMS.length+1]);
