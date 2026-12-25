@@ -83,17 +83,26 @@
  }
  // Spelarens andel av de tres poäng i procent, kväll för kväll. Då spelar det ingen roll hur många matcher det blev (Marlin 2026-12-25).
  const shares=(list,p)=>list.map(({s})=>100*(s[p][0]+s[p][1])/s.flat().reduce((a,n)=>a+n,0));
+ // Form: så många procent spelarens andel har ändrats de 5 senaste kvällarna mot de 5 före, för mål, assist och poäng.
+ // Andel och inte antal, eftersom antalet matcher skiljer mycket och inte finns sparat för äldre kvällar.
+ const FORM=5;
+ function form(list,p){
+  if(list.length<2*FORM)return null;
+  const mean=(part,value)=>{const v=part.map(n=>{const all=n.s.reduce((a,x)=>a+value(x),0);return all?value(n.s[p])/all:null;}).filter(x=>x!=null);return v.reduce((a,x)=>a+x,0)/v.length;};
+  const now=list.slice(-FORM),before=list.slice(-2*FORM,-FORM);
+  return [v=>v[0],v=>v[1],v=>v[0]+v[1]].map(value=>{const b=mean(before,value),n=Math.round(100*(mean(now,value)/b-1));return Number.isFinite(n)?n:null;});
+ }
  // Spelarens rekord. Vid lika gäller det senaste.
  function playerCard(list,p){
   const best=value=>list.reduce((b,n)=>{const v=value(n.s[p]);return !b||v>=b.n?{n:v,date:n.date}:b;},null);
   const points=v=>v[0]+v[1];
-  return {total:list.reduce((a,n)=>a+points(n.s[p]),0),night:best(points),goals:best(v=>v[0]),assists:best(v=>v[1]),
+  return {night:best(points),goals:best(v=>v[0]),assists:best(v=>v[1]),
    tops:list.filter(n=>points(n.s[p])===Math.max(...n.s.map(points))).length};
  }
  // Bara de senaste spelkvällarna får rättas, äldre är låsta även för admin (Marlin 2026-12-24). Samma datum räknas som en kväll.
  const OPEN_NIGHTS=5;
  const isOpenNight=(date,evenings,hist)=>[...new Set([...(evenings||[]).map(e=>e.date),...hist.map(h=>h[0])])].sort().slice(-OPEN_NIGHTS).includes(date);
- root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard,shares,isOpenNight};
+ root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard,shares,form,isOpenNight};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -225,6 +234,8 @@
  }
  function playerCards(){
   const list=nights(state.evenings,HIST,state.histOverrides);if(!list.length)return null;
+  // En pågående kväll räknas inte in i formen förrän den är avslutad.
+  const running=state.evenings.find(e=>e.id===state.activeEvening&&!e.closed),ended=running?nights(state.evenings.filter(e=>e!==running),HIST,state.histOverrides):list;
   const cards=PEOPLE.map((_,p)=>playerCard(list,p)),box=el('section','bb-cards');box.setAttribute('aria-label','Spelarkort');
   // Ett hemligt år syns inte i kurvan förrän galan har visats, annars går det att se vem som leder.
   const year=n=>n.date.slice(0,4),shown=list.filter(n=>!secretYear(year(n))),secret=[...new Set(list.map(year).filter(secretYear))];
@@ -232,7 +243,13 @@
   cards.forEach((c,p)=>{
    const x=el('article','bb-card p'+p),head=el('div','bb-card-top'),img=el('img'),pts=el('div');
    img.src='/ai/'+['isak','jonatan','august'][p]+'-hoodie-stangd.webp';img.alt='';
-   pts.append(el('b','bb-px',c.total),el('span','','poäng totalt'));head.append(img,pts);
+   pts.append(el('strong','bb-px','FORM'));
+   // Inte "poäng totalt": där gick det att räkna ut det hemliga året (Marlin 2026-12-25).
+   (form(ended,p)||[null,null,null]).forEach((n,i)=>{
+    const row=el('span','bb-form '+(n>0?'up':n<0?'down':''));
+    row.append(el('b','',n==null?'–':n?(n>0?'▲ +':'▼ −')+Math.abs(n)+' %':'0 %'),el('small','',['mål','assist','poäng'][i]));pts.append(row);
+   });
+   pts.append(el('small','bb-form-note',ended.length<2*FORM?'visas efter '+2*FORM+' kvällar':'andel, '+FORM+' senaste kvällarna mot '+FORM+' innan'));head.append(img,pts);
    const grid=el('div','bb-card-grid');
    for(const [n,label,when] of [[c.night.n,'Bästa kväll, poäng',day(c.night.date)],[c.goals.n,'Flest mål en kväll',day(c.goals.date)],[c.assists.n,'Flest assist en kväll',day(c.assists.date)],[c.tops,'Kvällar som bäst','av '+list.length]]){
     const g=el('div');g.append(el('b','bb-px',n),el('span','',label),el('small','',when));grid.append(g);
