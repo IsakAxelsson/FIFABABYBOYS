@@ -248,3 +248,10 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Glenn och Niklas får veta att motståndarnas mål är okända under matchen och nämner aldrig ställningen.
 - Har alla tre 0 poäng tar Olof en slumpad spelare som minst dålig.
 - "Korrigera spelkväll" under pågående kväll har knappen Klar i stället för Lås, så att kvällen inte avslutas.
+
+## 2026-12-27 – En nyhet i taget (Marlins önskemål)
+- `plan` i api/news-event-rules.js ger högst en nyhet per händelse (mål, rött kort, matchstart, matchslut, turnering, kväll, derby). De andra väntar tills samma sak händer på nytt; `justHappened` jämför med läget före det senaste knapptrycket (`acts`).
+- Undantag: milstolpar genom tiderna (`ONCE`) händer bara en gång. Alla nyheter för en milstolpe visas på en gång, även mitt i en match, och då visas ingen annan nyhet.
+- Assisten frågar inte längre efter nyheter själv. Den räknas ihop med målet efter, annars kunde ett mål ge två nyheter.
+- Slumpnyheter visas efter en match bara när ingen annan nyhet passade.
+- Vid matchstart går final och fredagsmys före nyheter om att en ny match startar.

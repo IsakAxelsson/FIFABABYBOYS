@@ -183,7 +183,9 @@
   else if(response.status>=500){await new Promise(r=>setTimeout(r,1500));response=await post();}
   if(!response.ok)throw Error(endpoint+' HTTP '+response.status);
   const payload=await response.json();
-  (Array.isArray(payload.items)?payload.items:[payload.news]).forEach(enqueueNews);
+  const items=(Array.isArray(payload.items)?payload.items:[payload.news]).filter(Boolean);
+  items.forEach(enqueueNews);
+  return items.length;
  };
  const wrap=(name,resolve,endpoint)=>{
   const original=window[name];if(typeof original!=='function'){console.warn('Breaking News: missing '+name);return}
@@ -200,14 +202,15 @@
   const result=wrappedCreate.apply(this,args);
   const e=typeof activeE==='function'?activeE():null,m=typeof activeM==='function'?activeM():null;
   if(e?.id&&m?.id){
-   claim('/api/news-reveal',{eveningId:e.id,matchId:m.id}).catch(err=>console.error('Breaking News:',err));
    const first=(e.tournaments||[]).flatMap(t=>t.matches||[]).length===1;
    const friday=/^\d{4}-\d{2}-\d{2}$/.test(String(e.date||''))&&new Date(e.date+'T12:00:00Z').getUTCDay()===5;
-   if(m.phase==='Final'||(first&&friday))claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'match_start'}).catch(err=>console.error('Breaking News:',err));
+   // Högst en nyhet per matchstart: final och fredagsmys går före nyheter som passar vilken match som helst.
+   const special=m.phase==='Final'||(first&&friday)?claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'match_start'}):Promise.resolve(0);
+   special.then(shown=>shown||claim('/api/news-reveal',{eveningId:e.id,matchId:m.id})).catch(err=>console.error('Breaking News:',err));
   }
   return result;
  };
- // Anropas av index.html efter mål, assist och rött kort under pågående match.
+ // Anropas av index.html efter mål och rött kort under pågående match.
  window.bbLiveNews=()=>{
   const e=activeE(),m=activeM();
   if(e?.id&&m?.id&&!m.finished)claim('/api/news-event',{eveningId:e.id,matchId:m.id,phase:'live'}).catch(err=>console.error('Breaking News:',err));

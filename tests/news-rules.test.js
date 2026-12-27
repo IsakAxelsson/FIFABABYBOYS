@@ -18,11 +18,41 @@ test('ledare/sist avgörs först när matchen är slut',()=>{
  const d=ctx([M('m1',[[3,0,0],[1,0,0],[2,0,0]],true)],'m1');
  assert.ok(qualifies(N('a','leader','Isak'),d,'match_end'));assert.ok(qualifies(N('a','last','Jonatan'),d,'match_end'));
 });
-test('slumpnyhet trängs inte undan av andra nyheter',()=>{
- const c=ctx([M('m1',[[3,0,1],[1,0,0],[2,0,0]],true)],'m1');
- const items=[N('x1','match_goals','Isak',3),N('x2','red_card','Isak'),N('x3','first_goal','August'),N('x4','leader','Isak'),N('r','random')];
- const p=plan(items,c,'match_end','m1');
- assert.equal(p.length,3);assert.ok(p.some(x=>x.id==='r'));
+const A=(id,acts,finished=false)=>{ // match uppbyggd av knapptryck, som på sidan
+ const m={id,finished,s:Z(),acts,goalLog:[],assistLog:[]};
+ for(const [i,x] of acts.entries()){const p=Number(x[1]);m.s[p]['gar'.indexOf(x[0])]++;if(x[0]==='g'){m.goalLog.push(p);m.assistLog.push(acts[i-1]?.[0]==='a'?Number(acts[i-1][1]):null);}}
+ return m;
+};
+const ids=p=>p.map(x=>x.id);
+test('en nyhet per händelse, resten väntar tills det händer igen (Marlin 2026-12-27)',()=>{
+ const q=[N('a','match_goals','Isak',2),N('b','team_goals_match',null,2),N('c','evening_goals','Isak',2)];
+ const at=(id,acts,items,phase='live',done=false)=>ids(plan(items,ctx([A(id,acts,done)],id),phase,id,new Set(),()=>1));
+ assert.deepEqual(at('m1',['g0','g0'],q),['a']);
+ assert.deepEqual(at('m1',['g0','g0','g1'],q.slice(1)),[]); // hände vid förra målet, inte nu
+ assert.deepEqual(at('m1',['g0','g0','g1'],q.slice(1),'match_end',true),[]);
+ assert.deepEqual(at('m2',['g1','g0'],q.slice(1)),['b']);
+ assert.deepEqual(at('m3',['g0','g0'],q.slice(2)),['c']);
+});
+test('milstolpar genom tiderna visas alla på en gång, även under match, och ensamma',()=>{
+ const c=ctx([A('m',['a1','g0'])],'m'),goals=c.careerAfter[0][0],assists=c.careerAfter[1][1],team=c.careerAfter.reduce((x,p)=>x+p[0],0);
+ const q=[N('f','first_goal','Isak'),N('k1','career_goals','Isak',goals),N('k2','career_goals','Isak',goals),N('k3','career_goals','Isak',goals),N('k4','career_goals','Isak',goals),N('p','career_assists','Jonatan',assists),N('t','team_goals_career',null,team)];
+ assert.deepEqual(ids(plan(q,c,'live','m')),['k1','k2','k3','k4','p','t']);
+ assert.deepEqual(ids(plan(q.slice(0,1),c,'live','m')),['f']);
+});
+test('assist hör till målet efter',()=>{
+ const c=ctx([A('m',['g2','a1','g0'])],'m');
+ assert.deepEqual(ids(plan([N('x','evening_assists','Jonatan',1)],c,'live','m')),['x']);
+ const again=ctx([A('m',['a1','g0','a1','g0'])],'m'),q=[N('y','assist_to','Jonatan',null,'Isak')];
+ assert.deepEqual(ids(plan(q,again,'live','m')),['y']); // andra assisten är en ny händelse
+ assert.deepEqual(ids(plan(q,ctx([A('m',['a1','g0','r2'])],'m'),'live','m')),[]);
+});
+test('högst en efter match, turnering, kväll, start och derby; slumpnyhet bara när inget annat hände',()=>{
+ const c=ctx([A('m1',['g0','g0'],true)],'m1');
+ assert.deepEqual(ids(plan([N('r','random'),N('d','match_blank','August'),N('l','leader','Isak')],c,'match_end','m1')),['d']);
+ assert.deepEqual(ids(plan([N('r','random'),N('g','match_goals','Isak',2)],c,'match_end','m1')),['r']);
+ const e={id:'E1',date:'2026-12-25',closed:true,tournaments:[{matches:[A('m1',['g0'],true)]}]};
+ assert.equal(plan([N('a','evening_end'),N('b','evening_babyboy','Isak')],{e},'evening_end').length,1);
+ assert.equal(plan([N('a','final_start'),N('b','friday_start')],{e,match:{phase:'Final'}},'match_start','m1').length,1);
 });
 test('äldsta slumpnyheten först, högst en per match',()=>{
  const c=ctx([M('m1',Z(),true)],'m1');

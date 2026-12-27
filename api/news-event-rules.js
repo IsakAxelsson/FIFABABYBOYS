@@ -73,8 +73,8 @@ function qualifies(n,ctx,phase){
  if(phase==='match_end'?!current.finished:(current.finished||END_ONLY.has(type)))return false;
  const count=(arr,i,j)=>Number(arr[i]?.[j])||0;
  const points=(arr,i)=>count(arr,i,0)+count(arr,i,1);
- // "Reached", not "just crossed": a missed or outcompeted article gets a new chance at the next event.
- // eventKey() below makes sure the same trigger still only fires once per match/evening.
+ // "Reached", not "just crossed". plan() decides whether it happened right now, and
+ // eventKey() makes sure the same trigger only fires once per match/evening.
  const reached=value=>Number.isInteger(threshold)&&threshold>0&&value>=threshold;
  // Types about the whole team
  switch(type){
@@ -130,27 +130,47 @@ function eventKey(n,ctx,phase,matchId){
  if(['match_goals','match_assists','all_score','team_goals_match','match_win','match_loss','match_blank','consecutive_goals','leader','last','overtake'].includes(type))return 'm:'+matchId+':'+sig;
  return 'e:'+evening+':'+sig;
 }
+// Milestones through all time are reached once and never again.
+const ONCE=new Set(['career_goals','career_assists','team_goals_career']);
+function reachedEarlier(n,ctx){
+ const total=n.trigger_type==='team_goals_career'?teamGoals(ctx.careerBefore):ctx.careerBefore[PLAYERS.indexOf(n.trigger_player)][n.trigger_type==='career_goals'?0:1];
+ return total>=Number(n.trigger_threshold);
+}
+// The match as it stood before the latest goal or red card. Assists are pressed just before their goal and belong to it.
+function beforeLastAct(ctx){
+ const m=ctx.current;
+ if(!m.acts?.length)return null;
+ const s=m.s.map(p=>[...p]),acts=[...m.acts],goalLog=[...(m.goalLog||[])],assistLog=[...(m.assistLog||[])];
+ const undo=()=>{const act=acts.pop(),p=s[Number(act[1])],stat='gar'.indexOf(act[0]);if(p&&stat>=0)p[stat]=Math.max(0,p[stat]-1);if(act[0]==='g'){goalLog.pop();assistLog.pop();}};
+ undo();while(acts.at(-1)?.[0]==='a')undo();
+ const current={...m,s,acts,goalLog,assistLog},plus=base=>base.map((p,i)=>p.map((n,j)=>n+(Number(s[i]?.[j])||0)));
+ return {...ctx,current,after:plus(ctx.before),careerAfter:plus(ctx.careerBefore),played:[...ctx.played.slice(0,-1),current]};
+}
+// Did it happen right now, or was it already true earlier in the match?
+function justHappened(n,ctx,phase,matchId,previous){
+ if(phase==='match_end')return !qualifies(n,{...ctx,current:{...ctx.current,finished:false}},'live');
+ return !previous||!qualifies(n,previous,phase)||eventKey(n,previous,phase,matchId)!==eventKey(n,ctx,phase,matchId);
+}
 // Returns [{id,key}] in display order. `items` must be oldest first and exclude shown articles.
-// At most one article per live event and three at match end; the rest stay queued for the next event.
+// Marlin 2026-12-27: one article per event. The others wait until the same thing happens again.
+// Only what can never happen again (ONCE) is shown all together, and then without any other article.
 function plan(items,ctx,phase,matchId,usedKeys=new Set(),rnd=Math.random){
- const keys=new Set(usedKeys),specific=[],overdue=[],random=[];
+ const keys=new Set(usedKeys),once=[],specific=[],overdue=[],random=[];
+ const previous=phase==='live'?beforeLastAct(ctx):null;
  for(const n of items){
   if(!qualifies(n,ctx,phase))continue;
   const key=eventKey(n,ctx,phase,matchId);
   if(keys.has(key))continue;
-  keys.add(key);
-  const stat=n.trigger_type==='career_goals'?0:n.trigger_type==='career_assists'?1:-1;
-  const old=(stat>=0&&ctx.careerBefore[PLAYERS.indexOf(n.trigger_player)][stat]>=Number(n.trigger_threshold))||(n.trigger_type==='team_goals_career'&&teamGoals(ctx.careerBefore)>=Number(n.trigger_threshold));
-  (n.trigger_type==='random'?random:old?overdue:specific).push({id:n.id,key});
+  let list=specific;
+  if(n.trigger_type==='random')list=random;
+  else if(ONCE.has(n.trigger_type))list=reachedEarlier(n,ctx)?overdue:once;
+  else if(!OTHER_PHASES.includes(phase)&&!justHappened(n,ctx,phase,matchId,previous))continue;
+  keys.add(key);list.push({id:n.id,key});
  }
- if(OTHER_PHASES.includes(phase))return specific.slice(0,3);
- if(phase==='live'){
-  if(specific.length)return specific.slice(0,1);
-  const rest=[...random,...overdue];
-  return rest.length&&rnd()<RANDOM_LIVE_CHANCE?rest.slice(0,1):[];
- }
- // The random article has its own slot, so milestones can no longer crowd it out.
- const picked=specific.slice(0,random.length?2:3).concat(random);
- return picked.concat(overdue.slice(0,Math.max(0,3-picked.length)));
+ if(once.length)return once;
+ if(specific.length)return specific.slice(0,1);
+ // Milestones passed in an earlier match go before random articles, since nothing else brings them back.
+ const rest=[...overdue,...random].slice(0,1);
+ return phase==='live'&&rest.length&&rnd()>=RANDOM_LIVE_CHANCE?[]:rest;
 }
 module.exports={PLAYERS,snapshot,qualifies,eventKey,plan};

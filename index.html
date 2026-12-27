@@ -673,7 +673,7 @@ function add(i,kind){
  if(kind==='g')(m.goalLog??=[]).push(i); // målordning, används av nyhetstriggern "mål i rad"
  if(kind==='a'){
   state.pendingLiveAssist={player:i,matchId,at:now};
-  save();render();window.bbLiveNews?.();return; // An assist is intentionally silent.
+  save();render();return; // An assist is intentionally silent. Its news comes with the goal, so one goal never gives two.
  }
  const a=state.pendingLiveAssist;
  const assister=a&&a.matchId===matchId&&a.player!==i&&now-a.at>=0&&now-a.at<=10000?a.player:null;
