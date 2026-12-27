@@ -315,5 +315,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - `revs` är de senaste 200 numren. Försvinner svaret på en sparning ser skärmen där om den gick fram, så att målet inte räknas två gånger.
 - Rutor som står öppna medan den andra skärmen går vidare (Avsluta match, Ny match, turnering) sparar inget (`stillFits`).
 - Röst och AI beställs bara av skärmen där knappen trycktes (`foreignEventId`).
-- Trycker båda skärmarna in samma mål blir det två mål. Ångra tar bort det ena.
 - En flik med den gamla koden kan fortfarande skriva över. Ladda om alla admin-skärmar efter publicering.
+
+## 2026-12-28 – Spärr mot dubbeltryck (Marlins önskemål)
+- Samma knapp (mål eller assist) för samma spelare räknas en gång per 5 sekunder (`DOUBLE_MS` i sammanfoga.js, förut 3 sekunder), på mobilen och datorn tillsammans. Assist följt av mål och andra spelare går direkt.
+- `m.times` minns när varje knapp trycktes. Hinner båda skärmarna trycka innan de har sett varandra stryker `dropDoubles` det ena trycket när ändringarna läggs ihop. Det bygger på att klockorna går ungefär lika.
+- Ångra och korrigering tar bort spärren, så att det går att trycka om direkt. Röda kort ingår inte (de kräver att man håller in knappen).

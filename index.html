@@ -409,10 +409,10 @@ function rebase(cloud){
  const landed=attempts.find(a=>cloud.revs?.includes(a.rev));
  if(landed){adopt(BB_MERGE.merge(landed.mine,plain(),landed.data));synced=landed.data;attempts=[];}
  if(cloud.rev===synced.rev&&cloud.rev)return;
- const before=synced,ev=cloud.lastLiveEvent;
+ const before=synced,ev=cloud.lastLiveEvent,own=state.lastLiveEvent;
  adopt(BB_MERGE.merge(before,plain(),cloud));synced=cloud;
  // Målet från den andra skärmen ska firas här också.
- const show=ev?.id&&ev.id!==before.lastLiveEvent?.id&&ev.id!==lastSeenLiveEventId&&Date.now()-ev.at<15000;
+ const show=ev?.id&&ev.id!==before.lastLiveEvent?.id&&ev.id!==lastSeenLiveEventId&&Date.now()-ev.at<15000&&!(ev.kind==='goal'&&own?.kind==='goal'&&own.player===ev.player&&Math.abs(own.at-ev.at)<BB_MERGE.DOUBLE_MS); // samma mål på båda firas en gång
  if(ev?.id&&state.lastLiveEvent?.id===ev.id){lastSeenLiveEventId=ev.id;foreignEventId=ev.id;}
  render();if(show)showLiveEvent(ev);
 }
@@ -709,8 +709,10 @@ const lock={};
 function add(i,kind){
  if(!state.admin||!cloudReady)return;
  let m=activeM();if(!m||m.finished||activeE()?.closed){notify('Ingen öppen match.');return}
- let k=i+kind;if(Date.now()-(lock[k]||0)<3000)return;lock[k]=Date.now();
- const now=Date.now(),matchId=m.id;
+ // Samma knapp går inte att trycka på igen förrän efter fem sekunder, på någon av skärmarna (Marlin 2026-12-28).
+ const now=Date.now(),matchId=m.id,k=i+kind;
+ if(now-(lock[k]||0)<BB_MERGE.DOUBLE_MS||(m.times||[]).some(x=>x.k===kind+i&&Math.abs(now-x.at)<BB_MERGE.DOUBLE_MS))return notify('Redan räknat: '+PEOPLE[i]+' '+(kind==='g'?'mål':'assist'));
+ lock[k]=now;(m.times??=[]).push({k:kind+i,at:now});
  m.s[i][kind==='g'?0:1]++;
  (m.acts??=[]).push(kind+i); // ordningen på knapptrycken, används av Ångra (arena.js)
  if(kind==='g')(m.goalLog??=[]).push(i); // målordning, används av nyhetstriggern "mål i rad"
@@ -1003,7 +1005,7 @@ function subtractStat(i,kind){
  if(!state.admin||!cloudReady||!activeM()||activeM().finished||activeE()?.closed){notify('Ingen öppen match att korrigera.');return}
  const m=activeM(),j=kind==='g'?0:1;
  if(m.s[i][j]<1){notify('Finns inget att ta bort.');return}
- m.s[i][j]--;if(m.acts){const n=m.acts.lastIndexOf(kind+i);if(n>=0)m.acts.splice(n,1);}if(kind==='g'&&m.goalLog){const n=m.goalLog.lastIndexOf(i);if(n>=0){m.goalLog.splice(n,1);m.assistLog?.splice(n,1);}}if(kind==='a'&&m.assistLog){const n=m.assistLog.lastIndexOf(i);if(n>=0)m.assistLog[n]=null;}save();render();notify('Korrigerade '+PEOPLE[i]+' – '+(j===0?'mål':'assist'));
+ m.s[i][j]--;BB_MERGE.forget(m,kind+i);delete lock[i+kind];if(m.acts){const n=m.acts.lastIndexOf(kind+i);if(n>=0)m.acts.splice(n,1);}if(kind==='g'&&m.goalLog){const n=m.goalLog.lastIndexOf(i);if(n>=0){m.goalLog.splice(n,1);m.assistLog?.splice(n,1);}}if(kind==='a'&&m.assistLog){const n=m.assistLog.lastIndexOf(i);if(n>=0)m.assistLog[n]=null;}save();render();notify('Korrigerade '+PEOPLE[i]+' – '+(j===0?'mål':'assist'));
 }
 // Den pågående kvällen går alltid att ändra, annars bara de senaste (pokaler.js).
 function nightLocked(ev){return !(ev.id&&ev.id===state.activeEvening)&&!window.BB_POKALER.isOpenNight(ev.date,state.evenings,HIST);}

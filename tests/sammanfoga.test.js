@@ -74,3 +74,16 @@ test('slumpade mål på två skärmar: inget mål tappas',()=>{
   const m=live(db)[0];assert.equal(m.s.reduce((x,v)=>x+v[0],0),n);consistent(m);
  }
 });
+
+const press=(d,p,at,a=null)=>{const m=live(d)[0];if(a!==null)(m.times??=[]).push({k:'a'+a,at});goal(d,p,a);(m.times??=[]).push({k:'g'+p,at});};
+test('samma mål intryckt på båda skärmarna inom fem sekunder räknas en gång',()=>{
+ const b=start(newMatch('m'));press(b,0,1000);const a=clone(b),c=clone(b);
+ press(a,0,20000,2);press(c,0,22000);press(a,1,23000);press(a,0,60000);
+ const m=live(merge(b,a,c))[0];
+ assert.deepEqual(m.s,[[3,0,0],[1,0,0],[0,1,0]]);assert.deepEqual(m.goalLog,[0,0,1,0]);assert.deepEqual(m.assistLog,[null,2,null,null]);assert.equal(m.times.length,5);consistent(m);
+});
+test('samma assist på båda räknas en gång, men mål med mer än fem sekunder emellan räknas båda',()=>{
+ const b=start(newMatch('m')),a=clone(b),c=clone(b);press(a,0,20000,2);press(c,0,20500,2);
+ const m=live(merge(b,a,c))[0];assert.deepEqual(m.s,[[1,0,0],[0,0,0],[0,1,0]]);consistent(m);
+ const d=clone(b),e=clone(b);press(d,0,20000);press(e,0,25000);assert.equal(live(merge(b,d,e))[0].s[0][0],2);
+});
