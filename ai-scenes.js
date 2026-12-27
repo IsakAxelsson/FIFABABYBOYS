@@ -230,10 +230,12 @@ function loadingCard(sc){
 const SCENE_SWITCHES=[['interview','🎤 Olof Pund-intervjun'],['press','🗞️ Presskonferensen'],['studio','📺 Studion inför finalen'],['podcast','🎧 Podden Curva Babyboys']];
 async function broadcast(sc){
  if(sc&&state.aiScenesOff?.[sc.type])return;
- const facts=sc.facts;delete sc.facts;
+ const facts=sc.facts&&[topicPlan(sc),sc.facts].filter(Boolean).join('\n\n');delete sc.facts;
+ const picked={sceneTopics:state.sceneTopics,studioAngles:state.studioAngles};
  if(!isAdmin()){playScene(sc);return;}
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await(sc.type==='gala'?galaLive:liveLines)(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
+ for(const [k,v] of Object.entries(picked))if(v)state[k]=v; // statistiken kan ha lästs om medan AI:n skrev
  if(sc.type==='gala'&&!saveGala(sc)&&!window.bbTestMode?.())notify('AI:n kunde inte skriva galan ('+(lastLiveReason||'okänt fel')+'). Reservmanuset visas men sparas inte. AI:n försöker igen nästa gång galan spelas upp under en spelkväll.');
  sendScene(sc);
 }
@@ -245,6 +247,10 @@ function broadcastSkip(sceneEventId){const ev={id:Date.now()+'-aiskip-'+Math.ran
 
 // ---------- Scenbyggare ----------
 const allMatches=e=>(e?.tournaments||[]).flatMap(t=>t.matches||[]);
+// Marlin 2026-12-27: varje scen får egna ämnen och studion får gamla möten med finalmotståndaren (scen-amnen.js).
+function topicPlan(sc){const T=window.BB_AMNEN;if(!T)return '';state.sceneTopics={...(state.sceneTopics||{})};return T.plan(sc,state.sceneTopics,state.aiLog);}
+const pastMeetings=(opponent,skipId)=>window.BB_AMNEN?.past(state.evenings,opponent,skipId)||null;
+const pastText=(p,finals)=>window.BB_AMNEN?.pastText(p,finals)||'';
 // Faktaunderlag till Claude: bara riktig statistik från sidan.
 const fmtS=s=>s.map((v,i)=>`${N[i]} ${v[0]||0} mål, ${v[1]||0} assist${v[2]?', '+v[2]+' rött':''}`).join('; ');
 function fmtLinks(matches){const K=L.linkCounts(matches);const out=[];for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(K[a][b])out.push(`${N[a]}→${N[b]} ${K[a][b]}`);return out.length?'Assist (från→till): '+out.join(', '):'Inga registrerade assist mellan spelarna.';}
@@ -285,7 +291,7 @@ function factsFor(kind,{m,t,e,extra}={}){
  if((kind==='interview'||kind==='commentary')&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
- out.push(titleFacts());
+ out.push(titleFacts(['interview','press','studio','podcast'].includes(kind)));
  if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
  out.push(careerTotals());
  if(extra)out.push(extra);
@@ -297,7 +303,7 @@ function makeInterview(m,e){
  return{type:'interview',player:p,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:`Matchens lirare (flest poäng): ${N[p]}.`})};
 }
 function returnNote(m,t){const prev=(t?.matches||[]).filter(x=>x.finished&&x!==m).at(-1);if(!prev||prev.phase!==m.phase||String(prev.opponent||'').trim().toLowerCase()!==String(m.opponent||'').trim().toLowerCase())return '';return ` Det är RETURMÖTET i dubbelmötet: första matchen slutade ${goalsOf(prev)}–${prev.oppGoals??0}, så laget ${goalsOf(prev)>(prev.oppGoals??0)?'leder':goalsOf(prev)<(prev.oppGoals??0)?'ligger under':'står lika'} inför returen.`;}
-function makePress(m,t,e){return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e)),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`+returnNote(m,t)})};}
+function makePress(m,t,e){const past=pastMeetings(m.opponent,m.id);return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e),past),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`+returnNote(m,t)+'\n'+pastText(past)})};}
 // Marlin 2026-12-25: studion får inte bli likadan varje gång. Varje final får en egen vinkel (aldrig någon av de
 // senaste), men avslutningen där experterna tippar vem som steppar upp i finalen är alltid kvar.
 const STUDIO_ANGLES=[
@@ -310,7 +316,7 @@ const STUDIO_ANGLES=[
  'Formkurvan: vem är het och vem är kall just nu (kvällens och turneringens siffror)? Experterna är oense om vad som väger tyngst.',
  'Assistkedjorna: vem hittar vem, och vad händer om den kopplingen stängs av i finalen? Experterna ritar upp det.',
  'Titlarna och hierarkin i laget (kapten, assisterande, materialare) – hur påverkar den interna maktkampen finalen?',
- 'Motståndaren och matchbilden: vad krävs mot just finalmotståndaren, och vem i trion passar bäst för det?',
+ 'Motståndaren och matchbilden: vad säger de gamla mötena, vad krävs mot just finalmotståndaren, och vem i trion passar bäst för det?',
  'Wenström utmanar experterna med en obekväm siffra direkt i början, och de får försvara sina förhandstips hela inslaget.'
 ];
 function studioVariety(){
@@ -323,7 +329,7 @@ function studioVariety(){
   'Börja på ett nytt sätt, inte med samma hälsning eller fras som förut'+(prev.length?'. Tidigare studior började så här (gör INTE likadant): '+prev.map(x=>'"'+x+'"').join(' / '):'')+'.\n'+
   'AVSLUTNINGEN ÄR ALLTID DENSAMMA: varje expert tippar vem som steppar upp och avgör finalen, och Wenström lämnar över till finalen. Personligheterna är exakt som i beskrivningarna.';
 }
-function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än.\n'+studioVariety()})};}
+function makeStudio(t,m){const past=pastMeetings(m?.opponent,m?.id);const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team,past),facts:factsFor('studio',{t,e:activeE(),extra:pastText(past,true)+'\nFinalen'+(past?' mot '+past.opponent:'')+' har inte spelats än. Gå alltid igenom de gamla mötena med motståndaren när det finns några: resultaten, vem som gjorde målen, assisten och poängen, och vad det säger om finalen.\n'+studioVariety()})};}
 function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
 function yearTotals(year){
  const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
@@ -357,7 +363,7 @@ function hook(name,after){const orig=window[name];if(typeof orig!=='function'){c
 function install(){
  // Presskonferens (sextondels- till semifinal) eller studio (final) när matchen skapas.
  hook('createMatch',Object.assign(function(){if(!isAdmin())return;const m=activeM(),t=activeT(),e=activeE();if(!m)return;
-  if(PLAYOFF.includes(m.phase))broadcast(makePress(m,t,e));else if(m.phase==='Final')broadcast(makeStudio(t));},{}));
+  if(PLAYOFF.includes(m.phase))broadcast(makePress(m,t,e));else if(m.phase==='Final')broadcast(makeStudio(t,m));},{}));
  // Olof Pund efter var 3:e avslutade match under kvällen.
  hook('saveMatch',Object.assign(function(before){if(!isAdmin()||!before)return;const e=activeE();const m=allMatches(e).find(x=>x.id===before.id);if(!m?.finished)return;
   const n=allMatches(e).filter(x=>x.finished).length;if(n>0&&n%3===0)broadcast(makeInterview(m,e));},{before(){const m=activeM();return m&&!m.finished?{id:m.id}:null;}}));
@@ -571,7 +577,7 @@ function demoMatch(){
 const TEST_SCENES=[
  ['🎤 Olof Pund-intervjun',d=>makeInterview(d.m,d.e)],
  ['🗞️ Presskonferensen',d=>makePress({phase:rnd(PLAYOFF)},d.t,d.e)],
- ['📺 Studion inför finalen',d=>makeStudio(d.t)],
+ ['📺 Studion inför finalen',d=>makeStudio(d.t,{opponent:d.m.opponent})],
  ['🎧 Podden efter vinst',d=>makePodcast({...d.t,outcome:'winner',won:true})],
  ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})],
  ["🏆 Ballon d'Baby-galan",()=>makeGalaDemo()]
@@ -785,11 +791,11 @@ function paintTitles(){
  document.querySelectorAll('.players-v9 .pcard').forEach(card=>{const h=card.querySelector('h2');if(!h)return;const i=N.findIndex(n=>n.toUpperCase()===h.textContent.trim().toUpperCase());if(i<0)return;
   let t=card.querySelector('.pc-title');if(!t){t=el('div','pc-title');h.after(t);}if(t.textContent!==titles()[i])t.textContent=titles()[i];});
 }
-function titleFacts(){
+function titleFacts(planned){ // planned: scener där samtalsplanen avgör om befordran ska tas upp
  const t=titles();let s=`TITLAR JUST NU (registrerade av ledningen, använd dem): ${N.map((n,i)=>n+' – '+t[i]).join(', ')}.`;
  const h=(state.titleHistory||[]).slice(-3);
  if(h.length)s+='\nSenaste befordringsmöten: '+h.map(x=>`${x.date}: förslag "${x.text}" → ${x.approved?'GODKÄNT av August':'AVSLAGET av August'}`).join('; ')+'.';
- s+='\nBefordringsfrågan: Jonatan vill befordras. Låt det kännas som att det nästan kan hända, särskilt när Jonatan presterat.';
+ if(!planned)s+='\nBefordringsfrågan: Jonatan vill befordras. Låt det kännas som att det nästan kan hända, särskilt när Jonatan presterat.';
  return s;
 }
 async function pinHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bb-captain:'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}

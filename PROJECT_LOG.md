@@ -216,3 +216,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – Ligan i laghjulet (Marlins önskemål)
 - När hjulet stannar på en klubb visas ligan (`LEAGUES` i laghjul.js) och landet under namnet, så att laget går att hitta i FC27. Landslag har ingen liga. Klubbar utan egen liga i spelet står under Rest of World.
 - Inter, Milan och Atalanta heter något annat i spelet; det står också på kortet (`GAME_NAME`). Leicester ligger i EFL League One.
+
+## 2026-12-27 – Varierade samtal i scenerna (Marlins önskemål)
+- scen-amnen.js: `past` letar upp alla sparade möten med motståndaren (via BB_ARENA, så felstavningar räknas rätt) och tidigare finaler. Studion och presskonferensen får dem som underlag. Studion går alltid igenom dem när de finns och är därför 11–13 repliker i stället för 9.
+- `plan` lottar ämnen till intervjun, presskonferensen och podden. De fem senaste valen hoppas över (`state.sceneTopics`). En spelares vanligaste käpphäst (Jonatans roll, Isaks fjäsk, Augusts kaptensbindel) får vara med ungefär var femte gång, i högst en replik. Studion har kvar sina vinklar (`STUDIO_ANGLES`).
+- `BREDD_TEXT` i api/ai-scene.js säger att planen går före utkastets ämnen. Personligheterna i databasen är oförändrade.
+- De färdiga replikerna i ai-lines.js är fler, och samma replik lottas inte två gånger i rad.
