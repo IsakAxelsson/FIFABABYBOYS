@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
 for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler'])require('../'+f+'.js');
-const {kings,matchList,rounds,road,trophies,nights,playerCard,form,formCurve,isOpenNight}=window.BB_POKALER;
+const {kings,matchList,rounds,road,trophies,nights,playerCard,form,formCurve,cupUnits,matchUnits,isOpenNight}=window.BB_POKALER;
 const m=(phase,opponent,our,opp)=>({phase,opponent,oppGoals:opp??null,finished:opp!=null,s:[[our,0,0],[0,1,0],[0,0,0]]});
 const cl=(matches,x={})=>({type:'Champions League',team:'SPORTING Lissabon',matches,...x}),vm=(matches,x={})=>({type:'VM',team:'Sverige',matches,...x});
 const status=t=>rounds(t).map(r=>r.status);
@@ -65,4 +65,13 @@ test('form: andelen de fem senaste kvällarna mot de fem före, oberoende av ant
  const grow=[[2,1],[2,1],[2,1]],more=[...list,n(1,grow)];
  assert.deepEqual([formCurve(list.slice(1),0),formCurve(list,0),formCurve(more,0).length],[[],[0],2]);
  assert.deepEqual(form(list.map(()=>n(1,[[0,1],[1,0],[0,0]])),0),[null,0,0]);
+});
+test('statistik per turnering och match: äldst först, pågående räknas inte',()=>{
+ const E=[{date:'2026-12-18',tournaments:[cl([m('Final','Roma',2,1),m('Final','Roma (andra halvlek)',1,0)],{id:'a'}),vm([m('Gruppspel','Norge',4,0)],{id:'b'}),cl([m('Gruppspel','PSG',5)],{id:'c'})]},
+  {date:'2026-10-23',tournaments:[cl([m('Gruppspel','Lens',1,0)],{id:'d'}),cl([{...m('Gruppspel','Porto',0,0),s:[[0,0],[0,0],[0,0]]}],{id:'e'})]}];
+ assert.deepEqual(cupUnits(E,'cl','c').map(u=>[u.date,u.s[0][0],u.s[1][1]]),[['2026-10-23',1,1],['2026-12-18',3,2]]); // turnering utan poäng räknas inte
+ assert.deepEqual(cupUnits(E,'vm','c').map(u=>[u.name,u.s[0][0]]),[['Sverige',4]]);
+ const M=matchUnits(E);assert.deepEqual(M.map(u=>[u.name,u.s[0][0]]),[['mot Lens',1],['mot Porto',0],['mot Roma',3],['mot Norge',4]]);
+ assert.deepEqual([0,1,2].map(p=>playerCard(M,p).tops),[3,1,0]); // en mållös match har ingen bäst
+ assert.equal(playerCard(M,0).night.name,'mot Norge');assert.deepEqual([form(M,0,3),form(M,0,2)[0]],[null,0]);
 });
