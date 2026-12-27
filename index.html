@@ -1134,14 +1134,16 @@ function tick(){
  const caption=document.getElementById('bb-champagne-caption');const liquid=document.getElementById('bb-champagne-liquid');
  if(!bottle||!caption||!liquid)return;
  const key=c?c.e.id+':'+c.t.id:null;
- const won=!!(c?.t.closed&&c?.t.won);
- const level=c?progress(c.t):0;
+ // Vunnen final: full flaska redan innan turneringen avslutas (pokallyft.js poppar den)
+ const wonFinal=!!c&&!c.t.closed&&(c.t.matches||[]).some(m=>window.BB_LYFT?.finalWon(m));
+ const won=!!(c?.t.closed&&c?.t.won)||wonFinal;
+ const level=won?1:c?progress(c.t):0;
  const height=Math.round(47*level);
  liquid.setAttribute('y',String(73-height));liquid.setAttribute('height',String(height));
  caption.innerHTML=!c?'CHAMPAGNE<br>VÄNTAR PÅ TURNERING':won?'🏆 MÄSTARE!<br>SKÅL BABYBOYS!':level>=.9?'FINAL!<br>SNART SMÄLLER DET':level>=.68?'SEMIFINAL<br>BUBBLORNA STIGER':level>=.42?'KVARTSFINAL<br>NU BÖRJAR DET':'CHAMPAGNE<br>PÅ KYLNING';
  if(key!==previousKey){bottle.classList.remove('bb-champagne-pop');previousWin=won;previousKey=key;}
  else if(won&&!previousWin&&!celebrated.has(key)){
-  celebrated.add(key);bottle.classList.remove('bb-champagne-pop');void bottle.offsetWidth;bottle.classList.add('bb-champagne-pop');
+  celebrated.add(key);bottle.classList.remove('bb-champagne-pop');if(!wonFinal){void bottle.offsetWidth;bottle.classList.add('bb-champagne-pop');}
  }
  previousWin=won;
 }
@@ -1334,6 +1336,7 @@ function renderNewsroom(){
 <link rel="stylesheet" href="/derby.css">
 <link rel="stylesheet" href="/aret.css">
 <link rel="stylesheet" href="/laghjul.css">
+<link rel="stylesheet" href="/pokallyft.css">
 <script src="/ai-lines.js"></script>
 <script src="/scen-amnen.js"></script>
 <script src="/news-intro-lines.js"></script>
@@ -1344,6 +1347,7 @@ function renderNewsroom(){
 <script src="/lagalbum-lag.js"></script>
 <script src="/matchstall.js"></script>
 <script src="/hem.js"></script>
+<script src="/pokallyft.js"></script>
 <script src="/lagalbum.js"></script>
 <script src="/derby.js"></script>
 <script src="/aret.js"></script>

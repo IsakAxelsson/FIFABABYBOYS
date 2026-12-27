@@ -69,8 +69,10 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(progress.get(opts.eventId)?.end)return;if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(progress.get(opts.eventId)?.end)return;if(current||window.BB_LYFT?.busy()){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
+// Under pokallyftet väntar scenerna i kön.
+window.addEventListener('bb-lyft-slut',()=>{if(!current){const n=queue.shift();if(n)playScene(...n);}});
 // Nästa och Hoppa över på mobilen gäller också på datorn och tvärtom (samspel.js). done = så många repliker är klara.
 const progress=new Map();
 const progressOf=id=>{if(!progress.has(id))progress.set(id,{done:0,end:false});return progress.get(id);};
@@ -599,7 +601,7 @@ const TEST_SCENES=[
  ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})]
 ];
 function playTest(make){
- if(!canTest()||current)return;
+ if(!canTest()||current||window.BB_LYFT?.busy())return;
  const sc=make(demoMatch());delete sc.facts;
  document.activeElement?.blur(); // annars trycker mellanslag på knappen igen under scenen
  playScene(sc);
@@ -607,6 +609,7 @@ function playTest(make){
 function testScenes(){
  const grid=el('div','ai-test-grid');
  for(const [label,make] of TEST_SCENES)grid.append(settingButton(label,()=>playTest(make)));
+ for(const [label,cup] of [['🏆 Pokallyftet (Champions League)','cl'],['🏆 Pokallyftet (VM)','vm']])grid.append(settingButton(label,()=>{if(!canTest()||current)return;document.activeElement?.blur();window.BB_LYFT.test(cup);}));
  if(isAdmin())grid.append(settingButton("🏆 Ballon d'Baby-galan",()=>playTest(()=>makeGalaDemo())));
  grid.append(settingButton('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6))));
  // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
