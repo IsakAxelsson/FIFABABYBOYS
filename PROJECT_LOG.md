@@ -255,3 +255,8 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Assisten frågar inte längre efter nyheter själv. Den räknas ihop med målet efter, annars kunde ett mål ge två nyheter.
 - Slumpnyheter visas efter en match bara när ingen annan nyhet passade.
 - Vid matchstart går final och fredagsmys före nyheter om att en ny match startar.
+
+## 2026-12-27 – Glenn och Niklas utan ramar, med munnar som rör sig (Marlins önskemål)
+- Marlins nya bilder: `ai/kommentator-{niklas,glenn}-{stangd,oppen}.webp`. De ersätter de runda porträtten i kommentatorsrutan, vid Kvällens Babyboy och på derbysidan.
+- kommentatorer.js styr munnarna: med röst följer de ljudet (även före Breaking News), utan röst rör de sig ungefär så länge som repliken tar att läsa. Medan rutan visar "…" är de stängda.
+- kommentatorer.css ställer figurerna på rutans nederkant. Storleken styrs av kolumnbredden (`--face` i arena.css för mobilen).
