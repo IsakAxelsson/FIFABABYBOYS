@@ -84,7 +84,7 @@ test('ingen formulering återkommer i mer än 40 % av scenerna, och jämförelse
   const c=new Map();
   for(let i=0;i<K;i++){
    const seen=new Set();
-   for(const l of g(i)){
+   for(const l of g(i).slice(0,type==='podcast'?-5:undefined)){ // poddens tack och hejdå får låta vanligt
     if(!l.text)continue;
     assert.doesNotMatch(l.text,/undefined|NaN|\[object|=>/,l.text);
     if(type==='studio')assert.doesNotMatch(l.text,/tillsammans/,l.text);
@@ -102,4 +102,22 @@ test('utslitna fraser hittas i minnet även när namnen är utbytta',()=>{
  const w=wornPhrases([sc('Det är mer än Jonatan och August tillsammans.'),sc('Sex mål! Det är mer än Isak och August tillsammans!'),sc('Något helt annat den här gången, faktiskt.')]);
  assert.ok(w.some(x=>/mer än NAMN/.test(x)),w.join());assert.ok(!w.some(x=>/helt annat/.test(x)));
  assert.deepEqual(wornPhrases([sc('Bara en gång sagt, bara en gång sagt.')]),[]);assert.deepEqual(wornPhrases(null),[]);
+});
+
+test('podden: farväl till spelaren, tack till lyssnarna, och varje värd har sin egen röst',()=>{
+ const t=evenings[1].tournaments[0],h=['svanemar','arnesson','spangberg','thapper','hanas'],own={svanemar:/Neapel|Napoli|Mamma mia|Grande|Bellissimo|AIK|Ciao|Forza|Vesuvius|Maradona/i,arnesson:/AIK|djurgår|blårand|läktar|kram|jävla|hjärta|Hammarby|halsduk/i,spangberg:/AIK|årsmöte|princip|signaler|Mentalità|ansvar|protokoll|problematik|krav|punkter|kritisk|resonemang|granskat/i,thapper:/Norrköping|Östergötland|Ljungsbro|ståupp|scen|smeknamn|misär|fint i det|macka|respektera|Kranen|Gekås|krogen|byxor|tandläkare|golvet|trappuppgång|Ikea/i,hanas:/Blåvit|Göteborg|Häcken|gött|Ullevi|spårvagn|Kamrat/i},hit={},all={};
+ for(let i=0;i<300;i++){
+  const won=i%2,hosts=[h[i%5],h[(i+1)%5],h[(i+3)%5]],l=L.podcast(hosts,{...t,outcome:won?'winner':'loser'},i%3,i%20),end=l.findIndex(x=>x.type==='hangup');
+  assert.equal(l[end-1].who,'caller');assert.match(l[end-1].text,/hejdå|vi hörs/i);
+  assert.match(l.at(-1).text,/lyssna/);assert.match(l.at(-1).text,/nästa turnering/);
+  for(const x of l)if(x.text)assert.doesNotMatch(x.text,/undefined|NaN|=>/,x.text);
+  for(const x of hosts){const said=l.filter(y=>y.who===x).map(y=>y.text).join(' ');all[x]=(all[x]||0)+1;if(own[x].test(said))hit[x]=(hit[x]||0)+1;}
+ }
+ for(const x of h)assert.ok(hit[x]/all[x]>.85,`${x}: ${hit[x]}/${all[x]}`);
+});
+test('planen ger varje värd och expert något eget, och studion säger inte "oss" om laget',()=>{
+ const mem={},p=T.plan({type:'podcast',call:1,hosts:['thapper','hanas','svanemar'],lines:[]},mem,[]);
+ assert.match(p,/Thapper visar/);assert.match(p,/Hanäs visar/);assert.doesNotMatch(p,/undefined/);
+ for(let i=0;i<12;i++)assert.doesNotMatch(T.traits(['niva','andersson'],mem),/undefined/);
+ for(let i=0;i<300;i++)for(const l of L.studio([EX[i%4],EX[(i+1)%4]],[],'',T.past(evenings,'Arsenal')))assert.doesNotMatch(l.text,/för oss|om oss|möter vi/,l.text);
 });

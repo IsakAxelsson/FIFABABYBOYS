@@ -5,7 +5,8 @@
 'use strict';
 const N=['Isak','Jonatan','August'];
 const KEEP=5;          // så många senaste val hoppas över
-const ROLE_CHANCE=.25; // hur ofta en spelares vanligaste käpphäst får vara med
+// Hur ofta en spelares vanligaste käpphäst får vara med. Jonatans är den Marlin tröttnade på; de andra två är en större del av vilka de är.
+const ROLE_CHANCE=[.6,.35,.6];
 
 // ---------- Gamla möten ----------
 const DAY=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
@@ -100,6 +101,22 @@ const THEMES=[
  'framtiden: karriären, arvet och vad som står på statyn'
 ];
 const HABIT=['att fjäska för kaptenen och hålla Jonatan på plats i hierarkin','missnöjet med sin roll, befordran och att ingen passar honom','att han är kapten och bestämmer'];
+// Vad värdarna och experterna bär med sig (ur profilerna i databasen). Alltid något som är deras, men inte samma sak varje gång.
+const TRAITS={
+ svanemar:['Napoli och Maradonas stad','AIK, och en pik till Djurgården','en alldeles för stor historisk jämförelse','ett italienskt utrop som passar läget','travet, som liknelse','att han kommenterar en vardaglig sak som en Champions League-final'],
+ arnesson:['Djurgården och läktarkärleken','en pik till AIK eller Hammarby','bortaresor och supporterliv','att han svänger från förtvivlan till eufori mitt i en mening','lojalitet och hjärta framför pengar','att han blir rörd av något litet'],
+ spangberg:['AIK och föreningsdemokratin','ett krav på krismöte eller extra årsmöte för en struntsak','italiensk fotboll och mentalitet','att han frågar varför i stället för vad','självironi över hur nördig han är','supporterkultur och principer'],
+ thapper:['IFK Norrköping och Östergötland','ståuppscenen, som liknelse','ett nytt smeknamn på en spelare','en bortglömd spelartyp från Allsvenskan eller Superettan','ett absurt framtidsscenario som han beskriver helt allvarligt','att han sticker hål på en annan värds stora ord'],
+ hanas:['IFK Göteborg och Gamla Ullevi','Göteborg mot Stockholm','Isak och August som blåvita bröder','Jonatan och Häcken, kärleksfullt retsamt','att man inte får vara historielös','höga krav på dem han tycker om'],
+ djordjic:['mod och individuell klass','att han hatar ursäkter','skillnaden mellan att vara bra och att avgöra','en vänlig pik till Niva om historielektioner','försvar av en spelare som får orättvis kritik','självironi över sin egen talang','dagsform framför historia'],
+ niva:['Tottenham och konsten att förlora finaler','en förbisedd detalj som blir en berättelse','upprättelsen','att han försöker fatta sig kort och misslyckas','spelarnas plats i Babyboys historia','underdogen'],
+ andersson:['kollektivet','att det inte behöver krånglas till','ett kort svar på en lång fråga','vad han hade sagt i omklädningsrummet','en folklig liknelse från vardagen','att han inte tål ursäkter'],
+ olsson:['det mindre glamorösa jobbet','försvararens ögon på en anfallare','pressen och psykologin före en final','att siffror inte berättar allt','engelsk fotboll','att han håller med om halva resonemanget och lägger till något eget']
+};
+function traits(ids,mem){
+ return (ids||[]).filter(h=>Object.hasOwn(TRAITS,h)).map(h=>{const [a]=choose(mem,'v_'+h,TRAITS[h],1);return `- ${NAME[h]} visar den här gången särskilt: ${a}. Resten av profilen gäller som alltid.`;}).join('\n');
+}
+const NAME={svanemar:'Svanemar',arnesson:'Arnesson',spangberg:'Spångberg',thapper:'Thapper',hanas:'Hanäs',djordjic:'Bojan',niva:'Niva',andersson:'Janne',olsson:'Jonas'};
 // Väljer något som inte använts de senaste gångerna och minns valet.
 function choose(mem,key,list,n=1){
  const recent=Array.isArray(mem[key])?mem[key]:[];
@@ -124,15 +141,16 @@ function plan(sc,mem,log){
   out.push('- Fråga 1 är den direkta reaktionen på matchen.',`- Fråga 2: ${a}.`,`- Fråga 3: ${b}.`);
  }else{
   const [a,b]=choose(mem,'podcast',ANGLES.podcast,2);
+  if(sc.hosts?.length)out.push(traits(sc.hosts,mem));
   out.push('- Repliker i mallen om turneringens priser och någons form behåller sitt ämne.',`- Värdarnas snack, utöver turneringens siffror: ${a}.`,`- En av frågorna i samtalet: ${b}.`);
  }
  for(const p of cast){
-  const themes=choose(mem,'p'+p,THEMES,2),last=mem['vana'+p],ok=!last&&Math.random()<ROLE_CHANCE;mem['vana'+p]=ok;
+  const themes=choose(mem,'p'+p,THEMES,2),last=mem['vana'+p],ok=!(p===1&&last)&&Math.random()<ROLE_CHANCE[p];mem['vana'+p]=ok;
   out.push(`- ${N[p]} kommer in på: ${themes.join('; ')}. Hans vanligaste skämt (${HABIT[p]}) ${ok?'får vara med i högst EN replik'+(p===1?' (låt befordran kännas nästan möjlig om han har presterat)':''):'används INTE i den här scenen'}.`);
  }
  const old=asked(log,sc.type);
  if(old.length)out.push('- Frågor som redan har ställts tidigare (ställ dem inte igen, inte heller omskrivna): '+old.map(x=>'"'+x+'"').join(' / '));
  return out.join('\n');
 }
-root.BB_AMNEN={past,pastText,plan,choose,day,ANGLES,THEMES,HABIT};
+root.BB_AMNEN={past,pastText,plan,choose,traits,TRAITS,day,ANGLES,THEMES,HABIT};
 })(window);

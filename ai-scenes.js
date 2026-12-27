@@ -326,18 +326,18 @@ const STAT_WAYS=[
  'En expert vägrar tro på siffran, och den andre retas med honom för det.','Siffran används för att pika en av spelarna.','Siffran används för att försvara den som har det tungt.',
  'Experterna drar helt olika slutsatser av samma siffra.','Någon jämför siffran med något ur vardagen som inte har med fotboll att göra.'
 ];
-function studioVariety(){
+function studioVariety(ex){
  const recent=Array.isArray(state.studioAngles)?state.studioAngles:[];
  const pool=STUDIO_ANGLES.map((_,i)=>i).filter(i=>!recent.includes(i));
  const k=rnd(pool.length?pool:STUDIO_ANGLES.map((_,i)=>i));
  state.studioAngles=[...recent,k].slice(-5);
- const T=window.BB_AMNEN;let way='';if(T){state.sceneTopics={...(state.sceneTopics||{})};way=T.choose(state.sceneTopics,'siffra',STAT_WAYS,1)[0];}
+ const T=window.BB_AMNEN;let way='',who='';if(T){state.sceneTopics={...(state.sceneTopics||{})};way=T.choose(state.sceneTopics,'siffra',STAT_WAYS,1)[0];who=T.traits(ex,state.sceneTopics);}
  const prev=(state.aiLog||[]).filter(x=>x&&x.type==='studio').slice(-3).map(x=>String(x.lines?.[0]?.[1]||'').slice(0,90)).filter(Boolean);
- return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+(way?`OM EN SIFFRA TAS UPP: ${way}\n`:'')+
+ return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+(way?`OM EN SIFFRA TAS UPP: ${way}\n`:'')+(who?who+'\n':'')+
   'Börja på ett nytt sätt, inte med samma hälsning eller fras som förut'+(prev.length?'. Tidigare studior började så här (gör INTE likadant): '+prev.map(x=>'"'+x+'"').join(' / '):'')+'.\n'+
   'AVSLUTNINGEN ÄR ALLTID DENSAMMA: varje expert tippar vem som steppar upp och avgör finalen, och Wenström lämnar över till finalen. Personligheterna är exakt som i beskrivningarna.';
 }
-function makeStudio(t,m){const past=pastMeetings(m?.opponent,m?.id);const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team,past),facts:factsFor('studio',{t,e:activeE(),extra:pastText(past,true)+'\nFinalen'+(past?' mot '+past.opponent:'')+' har inte spelats än. Prata alltid om de gamla mötena med motståndaren när det finns några: hur det har gått, vem som brukar vara bra mot dem och vad det betyder ikväll. Välj det som är intressant, läs aldrig upp hela listan.\n'+studioVariety()})};}
+function makeStudio(t,m){const past=pastMeetings(m?.opponent,m?.id);const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team,past),facts:factsFor('studio',{t,e:activeE(),extra:pastText(past,true)+'\nFinalen'+(past?' mot '+past.opponent:'')+' har inte spelats än. Prata alltid om de gamla mötena med motståndaren när det finns några: hur det har gått, vem som brukar vara bra mot dem och vad det betyder ikväll. Välj det som är intressant, läs aldrig upp hela listan.\n'+studioVariety(ex)})};}
 // Turneringen närmast före, i spelad ordning. Avbrutna turneringar med nästan inga matcher hoppas över.
 function previousTour(t){
  const list=(state.evenings||[]).map((e,k)=>({e,k})).sort((a,b)=>String(a.e.date).localeCompare(String(b.e.date))||b.k-a.k).flatMap(x=>x.e.tournaments||[]);
