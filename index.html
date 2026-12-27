@@ -683,7 +683,7 @@ function add(i,kind){
  m.assistLog.push(assister);
  const poseIndex=window.bbNextPose?bbNextPose(i):Math.floor(Math.random()*POSES[i].length);
  const quote=bbGoalQuote(i,assister); // commentator-engine.js
- const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,quote,matchId};
+ const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,chant:window.bbNextChant?bbNextChant(i,assister):null,quote,matchId};
  state.lastLiveEvent=ev;
  lastSeenLiveEventId=ev.id;
  save();render();showLiveEvent(ev);window.bbLiveNews?.();

@@ -1,7 +1,7 @@
 // AI-karaktärernas scener. Steg 1: bilder, bubblor, munrörelser. Steg 2: Claude skriver replikerna live via /api/ai-scene (mallen är reserv).
 // Olof Pund efter var 3:e match, presskonferens före slutspelsmatcher (ej final),
 // studio före finalen, Curva Babyboys efter turneringen, Ballon d'Baby vid årets första spelkväll,
-// ramsor som text vid ca 25 % av målen och megafonknapp som stänger av allt ljud (röster i steg 3).
+// ramsor vid ca 15 % av målen och megafonknapp som stänger av allt ljud (röster i steg 3).
 // Admin skapar scenen och skickar den via samma kanal som målfiranden (state.lastLiveEvent),
 // så att alla skärmar visar exakt samma repliker. Stäng av allt: ta bort ai-*-raderna i index.html.
 (function(){
@@ -426,20 +426,25 @@ function install(){
 }
 
 // ---------- Ramsor ----------
-function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
-function maybeChant(ev){
- const h=hash(ev.id);if(h%100>=25)return; // samma utfall på alla skärmar
- setTimeout(()=>showChant(ev.player,ev.assister,h>>>8),2600);
-}
+// Den som registrerar målet drar ramsan och skickar den med händelsen, så att alla skärmar visar samma.
+// state.chantsHeard minns vilka som har spelats (senast sist), så att alla hörs innan någon kommer igen.
+const CHANT_CHANCE=.15; // Marlin 2026-12-27
+window.bbNextChant=(player,assister)=>{
+ if(Math.random()>=CHANT_CHANCE)return null;
+ const heard=Array.isArray(state.chantsHeard)?state.chantsHeard:[],key=L.nextChant(player,assister,heard);
+ state.chantsHeard=[...heard.filter(k=>k!==key),key].slice(-200);
+ return key;
+};
+function maybeChant(ev){if(ev.chant&&L.chantText(ev.chant))setTimeout(()=>showChant(ev.chant),2600);}
 window.addEventListener('bb-mute-change',()=>{if(window.bbVoicesMuted())chantAudio?.pause();});
 const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/';
 let chantAudio=null;
-function showChant(p,assister,h){
+function showChant(key){
  document.querySelector('.ai-chant')?.remove();
  // Den sjungna versionen spelas om den finns. Annars bara texten.
- if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+L.chantKey(p,assister,h)+'.mp3');chantAudio.volume=commentPlaying?.35:.9;chantAudio.play().catch(()=>{});}
- const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[p]);
- const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chant(p,assister,h)+' ♪';
+ if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+key+'.mp3');chantAudio.volume=commentPlaying?.35:.9;chantAudio.play().catch(()=>{});}
+ const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[key[0]==='a'?key[3]:key[1]]); // skyttens färg
+ const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chantText(key)+' ♪';
  setTimeout(()=>box.remove(),6800);
 }
 
@@ -614,7 +619,7 @@ function testScenes(){
  for(const [label,make] of TEST_SCENES)grid.append(settingButton(label,()=>playTest(make)));
  for(const [label,cup] of [['🏆 Pokallyftet (Champions League)','cl'],['🏆 Pokallyftet (VM)','vm']])grid.append(settingButton(label,()=>{if(!canTest()||current)return;document.activeElement?.blur();window.BB_LYFT.test(cup);}));
  if(isAdmin())grid.append(settingButton("🏆 Ballon d'Baby-galan",()=>playTest(()=>makeGalaDemo())));
- grid.append(settingButton('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6))));
+ grid.append(settingButton('📣 Ramsa',()=>showChant(rnd(L.chantKeys()))));
  // De sällsynta firandena ska vara en överraskning för August och Jonatan.
  if(isAdmin())grid.append(settingButton('🤫 Hemliga firanden',()=>{if(!canTest()||current||!confirm('De här firandena är hemliga. Är du ensam vid skärmen?'))return;window.BB_LYFT.test('cl',window.BB_LYFT.EGG_NAMES);}));
  // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
