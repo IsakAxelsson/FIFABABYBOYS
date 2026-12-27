@@ -284,3 +284,6 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Namnet i hennes pratbubbla får aldrig stå i koden, som är öppen. Det ligger under nyckeln `lyft_name` i babyboys_ai_profiles och lämnas bara till inloggade (`action:'lyft_name'` i api/konto.js). Utan inloggning visas repliken utan namn.
 - Bilderna hämtas tre firanden i förväg i stället för alla på en gång. hatt-bilderna är nya: hela kepsen syns och pokalen är rättvänd i båda.
 - "Hemliga firanden" i "Testa scenerna" syns bara för admin. Bilderna klipps med klipp-nya.py i projektmappen pokalfiranden.
+
+## 2026-12-28 – Niklas i brun tweed (Marlins önskemål)
+- Niklas har brun fiskbensmönstrad kavaj och grön slips, så att han och Glenn inte är likadant klädda. Bara `ai/kommentator-niklas-*.webp` är ändrade. Ansikte och mun är samma som förut.
