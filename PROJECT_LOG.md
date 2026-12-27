@@ -305,7 +305,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Streakern finns bara på datorn och springer tills någon fångar honom. Håll inne musknappen på honom: han sprattlar tills vakterna är framme och bär ut honom. Släpper man innan dess rymmer han.
 - Hela sidan på datorn är låst tills han är fångad (Marlins beslut). Mobilen påverkas inte, så mål går alltid att mata in där. Att ladda om sidan tar bort honom.
 - Vakterna är för långsamma för att hinna ikapp honom. Först när någon håller fast honom kommer de fram.
-- Vakternas rop och streakerns fniss spelas in en gång var av admin i Inställningar ("Hemliga ljud") och ligger under `agg_ljud` och `agg_fniss` i babyboys_ai_profiles, eftersom ropet säger ett namn. En sparad inspelning görs aldrig om, och kortet försvinner när båda finns.
+- Vakternas rop och streakerns fniss spelas in en gång var av admin i Inställningar ("Hemliga ljud") och ligger under `agg_ljud` och `agg_fniss`, `agg_fniss2`, `agg_fniss3` (de tre fnissen turas om) i babyboys_ai_profiles, eftersom ropet säger ett namn. En sparad inspelning görs aldrig om, och kortet försvinner när båda finns.
 - Han springer ut själv, och sidan låses upp direkt, när nästa match startar från mobilen eller när en scen eller nyhet öppnas.
 - Bilderna klipps med klipp-fanga.py i projektmappen hemliga-handelser.
 

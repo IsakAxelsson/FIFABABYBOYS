@@ -60,6 +60,24 @@ test('vakternas rop: bara admin, rösten tas bort igen, och ett sparat rop görs
  assert.equal((await run({action:'agg_ljud_spara',audio:'data:text/html;base64,AA=='})).status,400);
  const fniss=await run({action:'agg_ljud_prov',ljud:'fniss'});assert.match(fniss.data.audio,/^data:audio/);assert.ok(fniss.log.some(l=>l.startsWith('POST /v1/sound-generation')));assert.equal(fniss.paid.length,0); // ingen röst skapas
  assert.ok((await run({action:'agg_ljud_spara',ljud:'fniss',audio:fniss.data.audio})).log.some(l=>l.startsWith('POST /rest')&&l.includes('"agg_fniss"')));
- assert.deepEqual((await run({action:'agg_ljud_spara',audio:prov.data.audio})).data,{have:true});
+ assert.deepEqual((await run({action:'agg_ljud_spara',audio:prov.data.audio})).data,{have:true,saved:1});
  for(const action of ['agg_ljud_roster','agg_ljud_prov','agg_ljud_spara']){const r=await run({action,gid:'gid1',audio:prov.data.audio},{have:true});assert.deepEqual([r.data,r.paid.length],[{have:true},0]);assert.ok(!r.log.some(l=>l.startsWith('POST /rest')));}
+});
+
+test('tre fniss sparas var för sig, samma sparas inte två gånger, och sedan görs inga fler',async()=>{
+ const rows={},json=d=>({ok:true,status:200,json:async()=>d,text:async()=>'',arrayBuffer:async()=>new ArrayBuffer(8)});let paid=0;
+ global.fetch=async(url,o={})=>{
+  if(url.includes('/v1/sound-generation'))paid++;
+  if(url.includes('/auth/v1/user'))return json({id:'u'});if(url.includes('babyboys_admins'))return json([{user_id:'u'}]);
+  if(o.method==='POST'&&url.includes('babyboys_ai_profiles')){for(const r of JSON.parse(o.body))rows[r.key]=r.content;return json([]);}
+  const k=url.match(/key=eq\.(\w+)/)?.[1];return json(k&&rows[k]?[{key:k,content:rows[k]}]:[]);
+ };
+ const run=async body=>{let out;const res={status(){return this},setHeader(){return this},json(d){out=d;return this}};await handler({method:'POST',headers:{authorization:'Bearer t'},body},res);return out;};
+ const spara=x=>run({action:'agg_ljud_spara',ljud:'fniss',audio:'data:audio/mpeg;base64,'+x});
+ assert.deepEqual([(await spara('AAAA')).saved,(await spara('AAAA')).saved,(await spara('BBBB')).saved],[1,1,2]);
+ assert.equal((await run({action:'agg_ljud_status'})).fniss,false);
+ assert.equal((await spara('CCCC')).have,true);
+ assert.deepEqual(rows,{agg_fniss:'data:audio/mpeg;base64,AAAA',agg_fniss2:'data:audio/mpeg;base64,BBBB',agg_fniss3:'data:audio/mpeg;base64,CCCC'});
+ assert.equal((await run({action:'agg_ljud_status'})).fniss,true);
+ assert.equal((await run({action:'agg_ljud_prov',ljud:'fniss'})).have,true);assert.equal(paid,0);
 });

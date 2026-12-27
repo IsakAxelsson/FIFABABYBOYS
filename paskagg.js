@@ -81,7 +81,7 @@
  // Vakternas vrål innehåller ett namn. Det ligger i den privata databasen, eftersom koden är öppen. Utan inloggning ropar de STANNA.
  async function fetchShout(){
   const token=typeof sessionToken==='function'&&sessionToken();
-  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok){const d=await r.json(),au=v=>/^data:audio\//.test(v||'')?v:null;return{text:String(d.name||'').slice(0,24)||'STANNAAAA!',ljud:au(d.ljud),fniss:au(d.fniss)};}}catch{}
+  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok){const d=await r.json(),au=v=>/^data:audio\//.test(v||'')?v:null;return{text:String(d.name||'').slice(0,24)||'STANNAAAA!',ljud:au(d.ljud),fniss:[].concat(d.fniss||[]).map(au).filter(Boolean)};}}catch{}
   return{text:'STANNAAAA!'};
  }
  // Han springer tills någon fångar honom (Marlin 2026-12-27), bara på datorn: håll inne musknappen på honom så sprattlar han
@@ -107,10 +107,11 @@
 
   // Vakternas inspelade rop, den korta strax efter och lite mörkare. Högtalarknappen tystar.
   const sounds=ljud?[1,.86].map(v=>{const a=new Audio(ljud);a.preservesPitch=false;a.playbackRate=v;a.volume=.8;return a;}):[];let late=0;
-  const giggle=fniss?new Audio(fniss):null;if(giggle)giggle.volume=.8;
+  // Fnissen turas om
+  const giggles=(fniss||[]).map(u=>{const a=new Audio(u);a.volume=.8;return a;});let giggle=null,turn=Math.floor(Math.random()*giggles.length);
   const quietNow=()=>{clearTimeout(late);sounds.forEach(a=>a.pause());giggle?.pause();};
   // Streakern fnissar när han är lös och syns
-  const laugh=()=>{if(!giggle||window.bbVoicesMuted?.())return;giggle.currentTime=0;giggle.play().catch(()=>{});};let nextLaugh=2200;
+  const laugh=()=>{if(!giggles.length||window.bbVoicesMuted?.())return;giggle?.pause();giggle=giggles[turn++%giggles.length];giggle.currentTime=0;giggle.play().catch(()=>{});};let nextLaugh=2200;
   const roar=()=>{if(!sounds.length||window.bbVoicesMuted?.())return;quietNow();const play=a=>{a.currentTime=0;a.play().catch(()=>{});};play(sounds[0]);late=setTimeout(play,650,sounds[1]);};
   const onMute=()=>{if(window.bbVoicesMuted?.())quietNow();};addEventListener('bb-mute-change',onMute);
 

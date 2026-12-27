@@ -648,10 +648,10 @@ async function secretSound(){
    const takes=[];for(const gid of r.gids||[])takes.push(await apiVoice({action:'agg_ljud_prov',ljud,gid},60000)); // en i taget, så att det bara behövs en ledig röstplats
    const ok=takes.filter(t=>t.audio),bad=[r,...takes].find(t=>t.error);go.disabled=false;
    note.textContent=ok.length?'Lyssna, och välj sedan det du vill ha.':'Det gick inte: '+(bad?.detail||bad?.error||'inget ljud kom')+'. Prova igen.';
-   ok.forEach((t,i)=>{let au;grid.append(settingButton('▶ Lyssna på '+(i+1),()=>{au?.pause();au=new Audio(t.audio);au.play().catch(()=>{});}),settingButton('Använd '+(i+1),async()=>{
-    const s=await apiVoice({action:'agg_ljud_spara',ljud,audio:t.audio});
-    if(s.have){grid.remove();go.remove();note.textContent='Klart! Hemligt '+name+' är sparat.';}else note.textContent='Det gick inte att spara: '+(s.detail||s.error)+'. Prova igen.';
-   },'btn gold'));});
+   const save=async list=>{let s={};for(const t of list){s=await apiVoice({action:'agg_ljud_spara',ljud,audio:t.audio});if(!s.have&&!s.saved)break;}
+    if(s.have){grid.remove();go.remove();note.textContent='Klart! Hemligt '+name+' är sparat.';}else note.textContent=s.saved?s.saved+' av 3 är sparade. Spela in igen för att få fler.':'Det gick inte att spara: '+(s.detail||s.error)+'. Prova igen.';};
+   ok.forEach((t,i)=>{let au;grid.append(settingButton('▶ Lyssna på '+(i+1),()=>{au?.pause();au=new Audio(t.audio);au.play().catch(()=>{});}));if(ljud==='rop')grid.append(settingButton('Använd '+(i+1),()=>save([t]),'btn gold'));});
+   if(ljud==='fniss'&&ok.length)grid.append(settingButton('Använd alla '+ok.length,()=>save(ok),'btn gold')); // de turas om
   });
   parts.push(go,note,grid);
  }
