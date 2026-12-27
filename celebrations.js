@@ -17,9 +17,18 @@
   ...both('August','Jonatan',6),...oneWay('Jonatan','August',2),...oneWay('August','Jonatan',2)
  ];
  const DUO_CHANCE=0.5; // hur ofta duobilden visas när det finns en som passar
+ // Hemliga filmgester, väldigt sällsynta. En bild visas bara när alla på den var med om målet:
+ // {mal:'Isak',...} kräver att Isak gjorde målet, {par:[...],...} att den ena gjorde mål och den andra assisterade.
+ const FILM_DIR='/firanden/film/',FILM_CHANCE=0.005; // chans för var och en av dem, vid varje mål där den passar
+ const FILMS=[
+  {mal:'Isak',bild:'film-matrix-isak.webp'},{mal:'Jonatan',bild:'film-matrix-jonatan.webp'},{mal:'August',bild:'film-matrix-august.webp'},
+  {mal:'August',bild:'film-hajen.webp'},
+  {par:['August','Jonatan'],bild:'film-svanbaten.webp'},{par:['August','Jonatan'],bild:'film-lejonet.webp'},
+  {par:['Isak','Jonatan'],bild:'film-cykeln.webp'},{par:['August','Isak'],bild:'film-danslyftet.webp'}
+ ];
  // Hämta bilderna i förväg så att firandet syns direkt vid mål.
  const keep=[];
- const preload=()=>[...GOALS.flat(),...DUOS.map(d=>DIR+d.bild)].forEach(src=>{const img=new Image();img.src=src;keep.push(img);});
+ const preload=()=>[...GOALS.flat(),...DUOS.map(d=>DIR+d.bild),...FILMS.map(f=>FILM_DIR+f.bild)].forEach(src=>{const img=new Image();img.src=src;keep.push(img);});
  if(document.readyState==='complete')preload();else addEventListener('load',preload,{once:true});
  // Alla bilder visas en gång i slumpad ordning innan någon kommer igen.
  const bags={},last={};
@@ -33,9 +42,14 @@
   return last[i]=bags[i].pop();
  };
  const fits=(d,scorer,assister)=>d.par?d.par.includes(scorer)&&d.par.includes(assister):d.mal===scorer&&d.assist===assister;
+ const nextFilm=(scorer,assister)=>{
+  const match=FILMS.filter(f=>f.par?assister&&assister!==scorer&&fits(f,scorer,assister):f.mal===scorer);
+  return match[Math.floor(Math.random()/FILM_CHANCE)]?.bild||null;
+ };
  const shown=[];
- // Returnerar filnamnet på en duobild, eller null för den vanliga målbilden.
+ // Returnerar filnamnet på en filmgest eller duobild, eller null för den vanliga målbilden.
  window.bbNextDuo=(i,assister)=>{
+  const film=nextFilm(PEOPLE[i],PEOPLE[assister]);if(film)return film;
   if(assister===null||assister===undefined||assister===i)return null;
   const match=DUOS.filter(d=>fits(d,PEOPLE[i],PEOPLE[assister])).map(d=>d.bild);
   if(!match.length||Math.random()>=DUO_CHANCE)return null;
@@ -44,8 +58,8 @@
   const pool=match.filter(b=>age(b)===oldest),pick=pool[Math.floor(Math.random()*pool.length)];
   shown.push(pick);return pick;
  };
- window.bbDuoSrc=name=>DUOS.some(d=>d.bild===name)?DIR+name:null;
- window.BB_DUOS=DUOS;
+ window.bbDuoSrc=name=>DUOS.some(d=>d.bild===name)?DIR+name:FILMS.some(f=>f.bild===name)?FILM_DIR+name:null;
+ window.BB_DUOS=DUOS;window.BB_FILMS=FILMS;
  // Går en bild inte att hämta visas en av originalen i stället.
  window.bbPoseFallback=i=>POSES[i][0];
 })();
