@@ -142,7 +142,8 @@ function plan(sc,mem,log){
  }else{
   const [a,b]=choose(mem,'podcast',ANGLES.podcast,2);
   if(sc.hosts?.length)out.push(traits(sc.hosts,mem));
-  out.push('- Repliker i mallen om turneringens priser och någons form behåller sitt ämne.',`- Värdarnas snack, utöver turneringens siffror: ${a}.`,`- En av frågorna i samtalet: ${b}.`);
+  if(sc.derby)mem.derby=sc.derby; // så att samma derby inte tas upp i varje avsnitt
+  out.push(`- Repliker i mallen om turneringens priser${sc.derby?', derbyt':''} och någons form behåller sitt ämne.`,`- Värdarnas snack, utöver turneringens siffror: ${a}.`,`- En av frågorna i samtalet: ${b}.`);
  }
  for(const p of cast){
   const themes=choose(mem,'p'+p,THEMES,2),last=mem['vana'+p],ok=!(p===1&&last)&&Math.random()<ROLE_CHANCE[p];mem['vana'+p]=ok;

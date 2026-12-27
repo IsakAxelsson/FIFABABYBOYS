@@ -344,7 +344,7 @@ function previousTour(t){
  const at=t?.id?list.findIndex(x=>x.id===t.id):-1;
  return list.slice(0,Math.max(at,0)).filter(x=>(x.matches||[]).filter(m=>m.finished).length>=3).at(-1)||null;
 }
-function makePodcast(t){const prev=previousTour(t);const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg,prev),facts:factsFor('podcast',{t,first:L.podcastFacts(t,prev)+`\nSpelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t))})};}
+function makePodcast(t){const prev=previousTour(t);const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);const derby=L.derbyTalk(hosts,window.BB_DERBY?.derbies(state.derbyMatches)[0],state.sceneTopics?.derby);return{type:'podcast',hosts,call:p,bg,...(derby?{derby:derby.id}:{}),lines:L.podcast(hosts,t,p,bg,prev,derby),facts:factsFor('podcast',{t,first:L.podcastFacts(t,prev)+`\nSpelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`+(derby?'\n'+L.derbyFacts(derby,p):''),e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t))})};}
 function yearTotals(year){
  const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  try{for(const [hi,h] of HIST.entries()){if(!h[0].startsWith(year))continue;n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
