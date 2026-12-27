@@ -21,10 +21,10 @@
  // {mal:'Isak',...} kräver att Isak gjorde målet, {par:[...],...} att den ena gjorde mål och den andra assisterade.
  // Varje filmgest är fyra rörelsebilder: <film>-1.webp till <film>-4.webp. takt = [bild, millisekunder], den sista takten ligger kvar.
  const FILM_DIR='/firanden/film/',FILM_CHANCE=0.005; // chans för var och en av dem, vid varje mål där den passar
- const matrix=[[1,500],[2,350],[3,450],[4,450],[3,450],[4,450],[3,450],[4,900]];
+ const matrix=[[1,700],[2,600],[3,900],[4,1800]];
  const FILMS=[
   {mal:'Isak',film:'film-matrix-isak',takt:matrix},{mal:'Jonatan',film:'film-matrix-jonatan',takt:matrix},{mal:'August',film:'film-matrix-august',takt:matrix},
-  {mal:'August',film:'film-hajen',takt:[[1,900],[2,700],[3,500],[4,350],[3,350],[4,1200]]},
+  {mal:'August',film:'film-hajen',takt:[[1,900],[2,800],[3,900],[4,1400]]},
   {par:['August','Jonatan'],film:'film-svanbaten',takt:[[1,450],[2,450],[3,450],[4,450],[1,450],[2,450],[3,450],[4,850]]},
   {par:['August','Jonatan'],film:'film-lejonet',takt:[[1,700],[2,500],[3,700],[4,300],[3,300],[4,300],[3,300],[4,900]]},
   {par:['Isak','Jonatan'],film:'film-cykeln',takt:[[1,700],[2,700],[3,900],[4,1700]]},
