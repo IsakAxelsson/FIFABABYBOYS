@@ -748,7 +748,7 @@ let origSave=null;
 function installCommentatorVoices(){
  if(typeof window.save!=='function')return;
  origSave=window.save;
- window.save=function(){const r=origSave.apply(this,arguments);try{const ev=state.lastLiveEvent;if(isAdmin()&&ev&&COMMENT_KINDS.includes(ev.kind)&&Date.now()-ev.at<5000)voiceComment(ev);}catch(e){console.error('Kommentatorsröst:',e);}return r;};
+ window.save=function(){const r=origSave.apply(this,arguments);try{const ev=state.lastLiveEvent;if(isAdmin()&&ev&&ev.id!==foreignEventId/* den andra skärmen beställer rösten */&&COMMENT_KINDS.includes(ev.kind)&&Date.now()-ev.at<5000)voiceComment(ev);}catch(e){console.error('Kommentatorsröst:',e);}return r;};
  const show=window.showLiveEvent;
  window.showLiveEvent=function(ev){
   if(ev?.kind==='commentAudio'){
