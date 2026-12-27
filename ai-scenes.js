@@ -400,7 +400,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){if(window.bbTestMode?.())settingCard('device','🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte. Galan har påhittade siffror.'),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
+ hook('renderSettings',function(){if(canTest())settingCard('device',playerRole()?'🧪 Testläge':'🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte.'+(playerRole()?'':' Galan har påhittade siffror.')),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -566,7 +566,11 @@ function galaSection(){
 }
 
 // ---------- Testläget: alla scener med färdiga repliker (Marlin 2026-12-25) ----------
-// Bara i testläget och bara på den här skärmen. Replikerna kommer från ai-lines.js, så AI och röster anropas aldrig.
+// Bara på den här skärmen. Replikerna kommer från ai-lines.js, så AI och röster anropas aldrig.
+// Admin når dem i testläget. August och Jonatan når dem när de är inloggade (Marlin 2026-12-27), utan testrad i
+// databasen och utan rätt att spara. Galan och den hemliga scenen finns bara för admin.
+const playerRole=()=>{try{return role?.player||null}catch{return null}};
+const canTest=()=>!!window.bbTestMode?.()||!!playerRole();
 // Underlaget är en slumpad gammal match, så att det blir olika varje gång.
 function demoMatch(){
  const all=(state.evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>(t.matches||[]).filter(m=>m.finished).map(m=>({e,m,t}))));
@@ -580,11 +584,10 @@ const TEST_SCENES=[
  ['🗞️ Presskonferensen',d=>makePress({phase:rnd(PLAYOFF)},d.t,d.e)],
  ['📺 Studion inför finalen',d=>makeStudio(d.t)],
  ['🎧 Podden efter vinst',d=>makePodcast({...d.t,outcome:'winner',won:true})],
- ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})],
- ["🏆 Ballon d'Baby-galan",()=>makeGalaDemo()]
+ ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})]
 ];
 function playTest(make){
- if(!window.bbTestMode?.()||current)return;
+ if(!canTest()||current)return;
  const sc=make(demoMatch());delete sc.facts;
  document.activeElement?.blur(); // annars trycker mellanslag på knappen igen under scenen
  playScene(sc);
@@ -592,6 +595,7 @@ function playTest(make){
 function testScenes(){
  const grid=el('div','ai-test-grid');
  for(const [label,make] of TEST_SCENES)grid.append(settingButton(label,()=>playTest(make)));
+ if(isAdmin())grid.append(settingButton("🏆 Ballon d'Baby-galan",()=>playTest(()=>makeGalaDemo())));
  grid.append(settingButton('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6))));
  // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
  if(isAdmin())grid.append(settingButton('🤫 Hemlig scen',()=>{
