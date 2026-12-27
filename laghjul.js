@@ -24,7 +24,17 @@
   const turned=slices.map((_,i)=>slices[(i+shift)%slices.length]);
   return {winner,slices:turned,index:turned.indexOf(winner)};
  }
- root.BB_LAGHJUL={stars,played,pool,draw};
+ // Ligan som klubben ligger under i FC27 (Marlin 2026-12-27), efter sidan i lagalbumet. Källor: ea.com, fifauteam.com och fifplay.com (2026-12-27).
+ const LEAGUES={England:'Premier League',Spanien:'LALIGA EA SPORTS',Italien:'Serie A Enilive',Tyskland:'Bundesliga',Frankrike:"Ligue 1 McDonald's",Sverige:'Allsvenskan',Norge:'Eliteserien',Danmark:'3F Superliga',Portugal:'Liga Portugal','Nederländerna':'Eredivisie',Belgien:'Pro League',Skottland:'Scottish Premiership',Irland:'SSE Airtricity Premier Division',Turkiet:'Trendyol Süper Lig','Österrike':'Austrian Bundesliga',Schweiz:'Swiss Super League',Polen:'Ekstraklasa','Rumänien':'Superliga','Övriga Europa':'Rest of World'};
+ const OTHER_LEAGUE={Leicester:'EFL League One'};
+ // Klubbar utan licens heter något annat i spelet.
+ const GAME_NAME={Inter:'Lombardia FC',Milan:'Milano FC',Atalanta:'Bergamo Calcio'};
+ // Landslag har ingen liga och ger null.
+ function league(team){
+  const country=root.BB_ALBUM_PAGES.find(p=>LEAGUES[p.name]&&p.teams.some(t=>t.name===team))?.name;
+  return country?{name:OTHER_LEAGUE[team]||LEAGUES[country],country:country==='Övriga Europa'?'':country,alias:GAME_NAME[team]||''}:null;
+ }
+ root.BB_LAGHJUL={stars,played,pool,draw,league};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -105,7 +115,11 @@
     for(const b of levels.children)b.disabled=b.querySelector('small')?.textContent==='0';
     fill(cup,team);
     const shirt=root.BB_KITS.shirt(team),text=el('div');shirt.className='bb-shirt';
-    text.append(el('span','','Ni ska vara'),el('h3','bb-px',team),root.BB_POKALER.starTag(stars(team)));
+    const l=cup==='VM'?null:league(team);
+    text.append(el('span','','Ni ska vara'),el('h3','bb-px',team));
+    if(l)text.append(el('p','bb-wheel-league',[l.name,l.country].filter(Boolean).join(' · ')));
+    if(l?.alias)text.append(el('p','bb-wheel-alias','Heter '+l.alias+' i FC27'));
+    text.append(root.BB_POKALER.starTag(stars(team)));
     const card=el('div','bb-wheel-winner');card.append(shirt,text);say(card);
     go.textContent='Snurra igen';done.hidden=false;done.focus({preventScroll:true});result.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'});
    },time+150);

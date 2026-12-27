@@ -212,3 +212,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - De var grå för att de inte finns i FC27 och därför saknas i laglistan. Nu har de egna ställ sist i ikoner/matchstall.png (`EXTRA` i matchstall.js, två rutor var: tröja och ärm). De föreslås inte som motståndare och räknas inte i albumet.
 - Örgryte, Fortuna Sittard, Beveren, Cracovia och Argeș Pitești är också ritade efter Marlins foton (`ARMS` pekar ut ärmrutan). De andra 155 lagen som hade förenklade tröjor har nu ställen från Wikipedia.
 - Byggs bilden om från början: först matchstall.py, sedan foton.py (projektmappen, designforslag/vs/). Testet i lagalbum.test.js säger till om en gammal pokal har ett lag utan ställ.
+
+## 2026-12-27 – Ligan i laghjulet (Marlins önskemål)
+- När hjulet stannar på en klubb visas ligan (`LEAGUES` i laghjul.js) och landet under namnet, så att laget går att hitta i FC27. Landslag har ingen liga. Klubbar utan egen liga i spelet står under Rest of World.
+- Inter, Milan och Atalanta heter något annat i spelet; det står också på kortet (`GAME_NAME`). Leicester ligger i EFL League One.
