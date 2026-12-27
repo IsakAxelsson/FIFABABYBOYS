@@ -13,6 +13,7 @@ test('alla scener ger hela repliker',()=>{
   const ex=['djordjic','niva','andersson','olsson'].sort(()=>Math.random()-.5).slice(0,2);ok(L.studio(ex,t.matches,'Napoli'));
   const hosts=['svanemar','arnesson','spangberg','thapper','hanas'].sort(()=>Math.random()-.5).slice(0,3);
   ok(L.podcast(hosts,{...t,outcome:k%2?'winner':'loser'},k%3,k%20));
+  ok(L.podcast(hosts,{type:'VM',matches:[{finished:true,oppGoals:1,s:[[0,0,0],[0,0,0],[0,0,0]]}]},k%3,k%20,t));
   ok(L.galaLines(2026,L.galaAwards(m.s)));
  }
 });
@@ -75,4 +76,23 @@ test('gala i förväg: servern släpper bara igenom en ovisad gala för i år el
  assert.strictEqual(ok({type:'podcast',year:'2026'}),null);assert.strictEqual(ok({type:'gala',year:'2026'},{early:'ja'}),null);assert.strictEqual(ok({type:'gala',year:'2026'},{bank:{}}),null);
  assert.strictEqual(api.earlyOpen('2026',{shown:null,saved:null}),true);assert.strictEqual(api.earlyOpen('2026',null),false);
  assert.strictEqual(api.earlyOpen('2026',{shown:{2026:1}}),false);assert.strictEqual(api.earlyOpen('2026',{saved:{2026:{live:true}}}),false);
+});
+const tour=(team,...s)=>({type:'VM',team,matches:[0,1,2,3].map(()=>({finished:true,oppGoals:0,s}))});
+const poddText=(t,prev)=>L.podcast(['svanemar','arnesson','hanas'],t,0,0,prev).slice(0,6).map(l=>l.text||'').join(' ');
+test('podden: flest mål, flest assist och turneringens spelare, även delat',()=>{
+ const a=L.tourAwards(tour('Sverige',[2,0,0],[1,3,0],[2,1,0]).matches);
+ assert.deepStrictEqual([[...a.goals.who],a.goals.value],[[0,2],8]);assert.deepStrictEqual([[...a.assists.who],a.assists.value],[[1],12]);assert.deepStrictEqual([[...a.best.who],a.best.value],[[1],16]);
+ assert.match(L.podcastFacts(tour('Sverige',[2,0,0],[1,3,0],[2,1,0])),/flest mål Isak och August \(8 var\); flest assist Jonatan \(12\).*spelare, flest poäng: Jonatan \(16\)/);
+});
+test('podden tar oftast, men inte alltid, upp alla tre',()=>{
+ let n=0;for(let k=0;k<2000;k++)if(/urneringens spelare/.test(poddText(tour('Sverige',[2,0,0],[1,3,0],[2,1,0]))))n++;
+ assert.ok(n>1450&&n<1750,String(n));
+});
+test('podden: formen jämför andelen med förra turneringen',()=>{
+ const before=tour('Italien',[2,2,0],[2,2,0],[1,1,0]),after=tour('Sverige',[1,2,0],[2,1,0],[2,2,0]);
+ assert.deepStrictEqual({...L.formUp(before,after)},{p:2,what:'poängen',from:20,to:40});
+ assert.match(L.podcastFacts(after,before),/August stod för 40 % av poängen i den här turneringen, mot 20 % i VM med Italien/);
+ let n=0;for(let k=0;k<400;k++)if(/August.*40|40 procent/.test(poddText(after,before)))n++;assert.ok(n>240&&n<360,String(n));
+ assert.strictEqual(L.formUp(before,before),null);assert.strictEqual(L.formUp(null,after),null);
+ assert.strictEqual(L.formUp({matches:before.matches.slice(0,2)},after),null);
 });

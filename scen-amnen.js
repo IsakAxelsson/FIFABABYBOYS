@@ -117,7 +117,7 @@ function plan(sc,mem,log){
   out.push('- Fråga 1 är den direkta reaktionen på matchen.',`- Fråga 2: ${a}.`,`- Fråga 3: ${b}.`);
  }else{
   const [a,b]=choose(mem,'podcast',ANGLES.podcast,2);
-  out.push(`- Värdarnas snack, utöver turneringens siffror: ${a}.`,`- En av frågorna i samtalet: ${b}.`);
+  out.push('- Repliker i mallen om turneringens priser och någons form behåller sitt ämne.',`- Värdarnas snack, utöver turneringens siffror: ${a}.`,`- En av frågorna i samtalet: ${b}.`);
  }
  for(const p of cast){
   const themes=choose(mem,'p'+p,THEMES,2),last=mem['vana'+p],ok=!last&&Math.random()<ROLE_CHANCE;mem['vana'+p]=ok;
