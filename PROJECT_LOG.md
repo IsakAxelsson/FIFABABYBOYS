@@ -256,6 +256,14 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Slumpnyheter visas efter en match bara när ingen annan nyhet passade.
 - Vid matchstart går final och fredagsmys före nyheter om att en ny match startar.
 
+## 2026-12-27 – Pokallyftet (Marlins önskemål)
+- När finalens resultat sparas och ni har vunnit, även på straffar, skakar sidans egen champagneflaska, växer, poppar och täcker skärmen. När champagnen rinner av firar Isak, Jonatan och August med CL- eller VM-pokalen tills någon trycker på krysset. Podden kommer som vanligt när turneringen avslutas.
+- pokallyft.js: varje skärm ser i statistiken att finalen är nyvunnen (`follow`), så ingen händelse skickas och inget sparas. Finaler som redan var vunna när sidan öppnades firas inte. Ordningen lottas med matchens id som frö och blir därför lika på alla skärmar. Krysset följs åt via samspel.js.
+- Skylten visar lagets stjärnor från turneringen (`t.stars`). Saknas de visas ingen stjärnrad.
+- Olof och Breaking News väntar tills firandet är stängt. "Vägen till pokalen" visas inte efter en vunnen final, eftersom pokallyftet tar dess plats.
+- "Testa scenerna" har två knappar, en per pokal. De spelas bara på den skärmen och kostar inget.
+- Bilderna ligger i ai/lyft/ och klipps med klipp.py i projektmappen pokallyft. Varje firande har två bilder som växlar.
+
 ## 2026-12-27 – Glenn och Niklas utan ramar, med munnar som rör sig (Marlins önskemål)
 - Marlins nya bilder: `ai/kommentator-{niklas,glenn}-{stangd,oppen}.webp`. De ersätter de runda porträtten i kommentatorsrutan, vid Kvällens Babyboy och på derbysidan.
 - kommentatorer.js styr munnarna: med röst följer de ljudet (även före Breaking News), utan röst rör de sig ungefär så länge som repliken tar att läsa. Medan rutan visar "…" är de stängda.
