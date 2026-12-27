@@ -121,3 +121,13 @@ test('planen ger varje värd och expert något eget, och studion säger inte "os
  for(let i=0;i<12;i++)assert.doesNotMatch(T.traits(['niva','andersson'],mem),/undefined/);
  for(let i=0;i<300;i++)for(const l of L.studio([EX[i%4],EX[(i+1)%4]],[],'',T.past(evenings,'Arsenal')))assert.doesNotMatch(l.text,/för oss|om oss|möter vi/,l.text);
 });
+
+test('figurernas egna uttryck förbjuds inte efter två scener, men andra fraser gör det',()=>{
+ const {wornPhrases}=require('../api/ai-scene.js'),log=n=>Array.from({length:n},()=>({type:'podcast',lines:[['svanemar','Nu måste vi faktiskt prata om det här.'],['thapper','Han sprang som en trött älg.']]})),prof='Fraser: "Nu måste vi faktiskt prata om det här".';
+ const two=wornPhrases(log(2),prof).join();assert.doesNotMatch(two,/måste vi faktiskt/);assert.match(two,/trött älg|som en trött/);
+ assert.match(wornPhrases(log(4),prof).join(),/måste vi faktiskt/);
+});
+test('alla scentyper får instruktionen om personlighet, även kommentering, gala och befordringsmöte',()=>{
+ const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../api/ai-scene.js'),'utf8');
+ assert.match(src,/avslutar\)\. \$\{PERSON\}\$\{BREDD\[scene\.type\]/); // utanför villkoret på scentyp
+});
