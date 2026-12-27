@@ -300,3 +300,12 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Ingen ramsa kommer igen förrän skyttens alla andra har hörts. Ohörda går först, sedan den som var längst sedan (`nextChant` i ai-lines.js). `state.chantsHeard` minns ordningen även till nästa kväll.
 - Den som registrerar målet drar ramsan och skickar den som `chant` i målhändelsen.
 - Nya ramsor ska få nya nycklar (nästa nummer i listan). Då räknas de som ohörda och den gamla inspelningen spelas inte med ny text.
+
+## 2026-12-28 – Mål från både mobilen och datorn (Marlins önskemål)
+- Admin kan vara inloggad på båda skärmarna och mata in om vartannat. Förut sparades hela statistiken rakt av, så en skärm som låg efter kunde skriva över den andras mål.
+- Varje sparning får ett nummer (`rev`) och går bara igenom om databasen fortfarande har det nummer som skärmen såg senast. Annars hämtas det nya och ändringarna läggs ihop (`merge` i sammanfoga.js, `writeState` i index.html). Mål, assist och kort räknas ihop.
+- `revs` är de senaste 200 numren. Försvinner svaret på en sparning ser skärmen där om den gick fram, så att målet inte räknas två gånger.
+- Rutor som står öppna medan den andra skärmen går vidare (Avsluta match, Ny match, turnering) sparar inget (`stillFits`).
+- Röst och AI beställs bara av skärmen där knappen trycktes (`foreignEventId`).
+- Trycker båda skärmarna in samma mål blir det två mål. Ångra tar bort det ena.
+- En flik med den gamla koden kan fortfarande skriva över. Ladda om alla admin-skärmar efter publicering.
