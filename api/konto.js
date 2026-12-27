@@ -57,6 +57,14 @@ module.exports=async function handler(req,res){
    return send(res,200,{entries:mine.map(x=>({at:when(x.key),text:x.content})),left:ABOUT_TOTAL-mine.reduce((n,x)=>n+x.content.length,0)});
   }
 
+  // Ett namn till en pratbubbla i pokallyftet. Det ligger i den privata tabellen eftersom koden är öppen.
+  if(action==='lyft_name'){
+   if(!can(who,'character'))return send(res,403,{error:'Välj ett eget lösenord först'});
+   const r=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.lyft_name');
+   if(!r.ok)throw Error('Supabase HTTP '+r.status);
+   return send(res,200,{name:(await r.json())[0]?.content||''});
+  }
+
   if(!who.admin)return send(res,403,{error:'Endast admin'});
   if(action==='list'){
    // Admin ser att något har lagts till, aldrig vad.

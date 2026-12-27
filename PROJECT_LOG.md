@@ -277,3 +277,10 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – Derbysnack i podden (Marlins önskemål)
 - Pixel-Hanäs, och bara han, tar upp senaste resultatet från derbyt (`state.derbyMatches`) med den som rings upp. Ingen annan figur börjar prata om derbyt (`BREDD_TEXT` i api/ai-scene.js).
 - Ett nytt resultat tas alltid upp första gången Hanäs är med, sedan i ungefär vart fjärde avsnitt med honom. `state.sceneTopics.derby` minns vilket derby som har tagits upp. Kod: `derbyTalk`, `derbyFacts`, `DERBY_ASK` och `DERBY_REPLY` i ai-lines.js.
+
+## 2026-12-27 – 20 nya firanden i pokallyftet (Marlins önskemål)
+- `RARE` i pokallyft.js är de 16 spexiga (1 % var, `RARE_CHANCE`) och `EGGS` de fyra hemliga (0,5 % var, `EGG_CHANCE`), varje gång ett nytt firande lottas i `order`. Annars kommer något av de nio vanliga. Lottningen har matchens id som frö, så alla skärmar visar samma.
+- De hemliga visar upptakten en gång och stannar sedan på skämtet. Flygvärdinnan är egna bilder som koden låter gå förbi (`walk`).
+- Namnet i hennes pratbubbla får aldrig stå i koden, som är öppen. Det ligger under nyckeln `lyft_name` i babyboys_ai_profiles och lämnas bara till inloggade (`action:'lyft_name'` i api/konto.js). Utan inloggning visas repliken utan namn.
+- Bilderna hämtas tre firanden i förväg i stället för alla på en gång. hatt-bilderna är nya: hela kepsen syns och pokalen är rättvänd i båda.
+- "Hemliga firanden" i "Testa scenerna" syns bara för admin. Bilderna klipps med klipp-nya.py i projektmappen pokalfiranden.
