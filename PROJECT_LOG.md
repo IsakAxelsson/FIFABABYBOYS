@@ -287,3 +287,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-28 – Niklas i brun tweed (Marlins önskemål)
 - Niklas har brun fiskbensmönstrad kavaj och grön slips, så att han och Glenn inte är likadant klädda. Bara `ai/kommentator-niklas-*.webp` är ändrade. Ansikte och mun är samma som förut.
+
+## 2026-12-27 – Ramsorna: 15 % och alla hörs (Marlins önskemål)
+- En ramsa spelas vid 15 % av målen (`CHANT_CHANCE` i ai-scenes.js, förut 25 %). Med 75–150 mål blir det ungefär 11–23 per kväll.
+- Ingen ramsa kommer igen förrän skyttens alla andra har hörts. Ohörda går först, sedan den som var längst sedan (`nextChant` i ai-lines.js). `state.chantsHeard` minns ordningen även till nästa kväll.
+- Den som registrerar målet drar ramsan och skickar den som `chant` i målhändelsen.
+- Nya ramsor ska få nya nycklar (nästa nummer i listan). Då räknas de som ohörda och den gamla inspelningen spelas inte med ny text.
