@@ -216,3 +216,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – Ligan i laghjulet (Marlins önskemål)
 - När hjulet stannar på en klubb visas ligan (`LEAGUES` i laghjul.js) och landet under namnet, så att laget går att hitta i FC27. Landslag har ingen liga. Klubbar utan egen liga i spelet står under Rest of World.
 - Inter, Milan och Atalanta heter något annat i spelet; det står också på kortet (`GAME_NAME`). Leicester ligger i EFL League One.
+
+## 2026-12-27 – August och Jonatan kan testa scenerna (Marlins önskemål)
+- Inloggad som August eller Jonatan finns rutan "Testläge" i Inställningar med intervjun, presskonferensen, studion, podden och ramsan (`canTest` i ai-scenes.js). De behöver inte starta något testläge, får inga nya rättigheter i databasen och inget sparas. AI och röster anropas aldrig.
+- Galan och "Hemlig scen" visas bara för admin. Rutan nämner dem inte för August och Jonatan.
