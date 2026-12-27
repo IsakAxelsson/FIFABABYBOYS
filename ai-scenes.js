@@ -615,6 +615,8 @@ function testScenes(){
  for(const [label,cup] of [['🏆 Pokallyftet (Champions League)','cl'],['🏆 Pokallyftet (VM)','vm']])grid.append(settingButton(label,()=>{if(!canTest()||current)return;document.activeElement?.blur();window.BB_LYFT.test(cup);}));
  if(isAdmin())grid.append(settingButton("🏆 Ballon d'Baby-galan",()=>playTest(()=>makeGalaDemo())));
  grid.append(settingButton('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6))));
+ // De sällsynta firandena ska vara en överraskning för August och Jonatan.
+ if(isAdmin())grid.append(settingButton('🤫 Hemliga firanden',()=>{if(!canTest()||current||!confirm('De här firandena är hemliga. Är du ensam vid skärmen?'))return;window.BB_LYFT.test('cl',window.BB_LYFT.EGG_NAMES);}));
  // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
  if(isAdmin())grid.append(settingButton('🤫 Hemlig scen',()=>{
   if(!confirm('Den här scenen är hemlig. Är du ensam vid skärmen?'))return;

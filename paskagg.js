@@ -78,9 +78,16 @@
  function bubble(f,text){const b=el('div','bb-agg-prat',f.node);b.textContent=text;return b;}
 
  /* ---------- Streakern ---------- */
+ // Vakternas vrål innehåller ett namn. Det ligger i den privata databasen, eftersom koden är öppen. Utan inloggning ropar de STANNA.
+ async function fetchShout(){
+  const token=typeof sessionToken==='function'&&sessionToken();
+  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok)return String((await r.json()).name||'').slice(0,24)||'STANNAAAA!';}catch{}
+  return 'STANNAAAA!';
+ }
  async function streaker(){
   if(document.querySelector('.bb-agg'))return;
-  await load(['streaker','vakt-lang','vakt-kort']);
+  const [shout]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort'])]);
+  if(document.querySelector(BUSY))return;
   const box=el('div','bb-agg',document.body);box.setAttribute('aria-hidden','true');
   const W=innerWidth,size=Math.min(innerHeight*.56,W*.95),time=1100+W*1.15;
   function run(name,{left,delay=0,ms=time,say,beat=300}){
@@ -91,9 +98,9 @@
   }
   try{
    // 1: förbi med båda vakterna efter sig
-   await Promise.all([run('streaker',{}),run('vakt-lang',{delay:time*.2}),run('vakt-kort',{delay:time*.42,ms:time*1.25,beat:400})]);
+   await Promise.all([run('streaker',{}),run('vakt-lang',{delay:time*.2,say:shout}),run('vakt-kort',{delay:time*.42,ms:time*1.25,beat:400})]);
    // 2: tillbaka, och den korta vakten springer åt fel håll
-   await Promise.all([run('streaker',{left:true}),run('vakt-lang',{left:true,delay:time*.17,say:'STANNA!'}),run('vakt-kort',{delay:time*.1,ms:time*1.2,beat:400})]);
+   await Promise.all([run('streaker',{left:true}),run('vakt-lang',{left:true,delay:time*.17,say:shout}),run('vakt-kort',{say:shout,delay:time*.1,ms:time*1.2,beat:400})]);
    await wait(700);
    // 3: nu är det streakern som jagar vakten
    await Promise.all([run('vakt-kort',{ms:time*1.7,beat:500,say:'Var tog han vägen?'}),run('streaker',{delay:time*.4,ms:time*1.7})]);

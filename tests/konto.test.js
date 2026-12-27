@@ -88,3 +88,13 @@ test('admin och det gamla lösenordet fungerar, okända konton gör det inte',as
   for(const o of [{},{token:token(stranger)},{headers:{'x-newsroom-password':'fel'}}])assert.equal((await call(h,{method:'GET',...o})).code,401);
  }
 });
+test('namnet till pokallyftets bubbla lämnas bara till inloggade',async()=>{
+ db.profiles.push({key:'lyft_name',content:'Testnamn'});
+ for(const t of [null,'fel',token(stranger)])assert.equal((await call(konto,{token:t,body:{action:'lyft_name'}})).code,401);
+ for(const u of [admin,add({email:'j2@x.se',password:'egetlosen',app_metadata:{babyboys_player:'Jonatan'}})]){const r=await call(konto,{token:token(u),body:{action:'lyft_name'}});assert.equal(r.code,200);assert.deepEqual(r.body,{name:'Testnamn'});}
+ db.profiles.push({key:'agg_rop',content:'TESTROP!'});
+ assert.equal((await call(konto,{body:{action:'agg_rop'}})).code,401);
+ assert.deepEqual((await call(konto,{token:token(admin),body:{action:'agg_rop'}})).body,{name:'TESTROP!'});
+ const temp=add({email:'j3@x.se',password:'tillfalligt',app_metadata:{babyboys_player:'Jonatan',babyboys_temp:true}});
+ assert.equal((await call(konto,{token:token(temp),body:{action:'lyft_name'}})).code,403);
+});
