@@ -78,9 +78,11 @@
   return {kind,player,assister:n<0?null:m.assistLog?.[n]??null};
  }
  // Tar bort det senaste knapptrycket. Ångras ett mål försvinner även assisten till det.
+ // Tiden för trycket glöms också, så att knappen går att trycka på direkt igen.
+ const forget=(m,k)=>{const n=(m.times||[]).findLastIndex(x=>x.k===k);if(n>=0)m.times.splice(n,1);};
  function undoLast(m){
   const x=lastAct(m);if(!x)return null;
-  m.acts.pop();
+  m.acts.pop();forget(m,x.kind+x.player);if(x.kind==='g'&&x.assister!==null)forget(m,'a'+x.assister);
   const drop=(player,slot)=>{if(m.s[player][slot]>0)m.s[player][slot]--;};
   drop(x.player,{g:0,a:1,r:2}[x.kind]);
   if(x.kind==='g'){

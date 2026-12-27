@@ -29,8 +29,31 @@
   return [...out,...added];
  }
  const goals=m=>(m.goalLog||[]).map((g,i)=>[g,m.assistLog?.[i]??null]); // skytt och passare hör ihop
+ const DOUBLE_MS=5000;
+ function forget(m,k){const n=(m.times||[]).findLastIndex(x=>x.k===k);if(n>=0)m.times.splice(n,1);}
+ // Samma mål eller assist intryckt på båda skärmarna inom fem sekunder räknas en gång: trycket härifrån stryks.
+ function dropDoubles(b,m,t){
+  const fresh=l=>(l||[]).filter(x=>!(b.times||[]).some(y=>same(x,y))),theirs=fresh(t.times);
+  const fromEnd=(times,x)=>times.slice(times.indexOf(x)+1).filter(y=>y.k===x.k).length;
+  const nth=(list,v,skip)=>{for(let i=list.length-1;i>=0;i--)if(list[i]===v&&skip--===0)return i;return -1;};
+  for(const x of fresh(m.times)){
+   const n=theirs.findIndex(y=>y.k===x.k&&Math.abs(y.at-x.at)<DOUBLE_MS);if(n<0)continue;
+   const y=theirs.splice(n,1)[0],p=Number(x.k[1]),skip=fromEnd(m.times,x);
+   m.s[p][x.k[0]==='g'?0:1]--;
+   const a=nth(m.acts||[],x.k,skip);if(a>=0)m.acts.splice(a,1);
+   if(x.k[0]==='g'){
+    const g=nth(m.goalLog||[],p,skip),tg=nth(t.goalLog||[],p,fromEnd(t.times,y));
+    const by=g<0?null:m.assistLog?.[g]??null;
+    if(g>=0){m.goalLog.splice(g,1);m.assistLog?.splice(g,1);}
+    if(by!==null&&tg>=0&&t.assistLog&&t.assistLog[tg]==null)t.assistLog[tg]=by; // passningen kan ha tryckts in bara här
+   }
+   m.times.splice(m.times.indexOf(x),1);
+  }
+ }
  function match(b,m,t){
-  const out=object(b,m,t,['s','acts','goalLog','assistLog']);
+  dropDoubles(b,m,t);
+  const out=object(b,m,t,['s','acts','goalLog','assistLog','times']);
+  if(m.times||t.times)out.times=log(b.times||[],m.times||[],t.times||[]);
   out.s=count(b.s,m.s,t.s);
   if(m.acts||t.acts)out.acts=log(b.acts||[],m.acts||[],t.acts||[]);
   if(m.goalLog||t.goalLog){
@@ -96,7 +119,8 @@
     if(x.finished||!extra(x))return true;
     if(blank(x))return false;
     if(!now||now.finished||known(b,now.id))return true;
-    now.s=count([],x.s,now.s);
+    dropDoubles({},x,now);
+    now.s=count([],x.s,now.s);if(x.times)now.times=[...(now.times||[]),...x.times];
     if(x.acts)now.acts=[...(now.acts||[]),...x.acts];
     const g=[...goals(now),...goals(x)];if(g.length){now.goalLog=g.map(y=>y[0]);now.assistLog=g.map(y=>y[1]);}
     return false;
@@ -114,6 +138,6 @@
    if(open)d.activeMatch=open.id;else if(!live)d.activeMatch=null;
   }
  }
- const api={merge,same,clone};
+ const api={merge,same,clone,forget,DOUBLE_MS};
  if(typeof module!=='undefined')module.exports=api;else root.BB_MERGE=api;
 })(typeof window==='undefined'?globalThis:window);
