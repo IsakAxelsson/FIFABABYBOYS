@@ -20,6 +20,12 @@ function past(evenings,opponent,skipId){
 }
 const per=list=>list.map(([g,a],i)=>`${N[i]} ${g} mål, ${a} assist, ${g+a} poäng`).join('; ');
 const row=x=>{const who=root.BB_ARENA.who;return`- ${day(x.date)}, ${x.phase||'match'} med ${x.team||'okänt lag'} mot ${x.rival||'okänt lag'}: ${x.our}–${x.opp}. Mål: ${who(x.scored)||'inga'}. Assist: ${who(x.assists)||'inga'}.`;};
+// Bara det som är intressant ska sägas i studion: betydligt mer än de andra, helt utan, eller väldigt jämnt.
+function worth(t){
+ const x=root.BB_AI_LINES.notable(t);
+ if(!x)return 'INGEN SPELARSIFFRA HÄR ÄR VÄRD ATT TA UPP: prata om resultaten och känslan i stället.';
+ return 'VÄRT ATT TA UPP: '+(x.kind==='big'?`${N[x.p]} har ${x.did(x.a)} mot dem, ${x.than}`:x.kind==='zero'?`${N[x.r]} har inte ${x.did(1)} mot dem, till skillnad från de andra två`:`det är väldigt jämnt mellan de tre i ${x.what}`)+'.';
+}
 function pastText(p,withFinals){
  if(!p)return '';
  const r=p.record,n=p.list.length,out=[];
@@ -27,6 +33,7 @@ function pastText(p,withFinals){
   out.push(`TIDIGARE MÖTEN MED ${p.opponent.toUpperCase()} (alla sparade, senaste först): ${n} ${n===1?'match':'matcher'}, ${r.win} V / ${r.draw} O / ${r.loss} F, målskillnad ${r.our}–${r.opp}.`,...p.list.slice(0,6).map(row));
   if(n>1)out.push(`Sammanlagt i alla ${n} mötena: ${per(p.total)}.`);
  }else out.push(`TIDIGARE MÖTEN MED ${p.opponent.toUpperCase()}: inga sparade. Matcherna sparas sedan 23 oktober 2026, så säg att det inte finns något i arkivet, inte att lagen aldrig har mötts. Hitta inte på något gammalt möte.`);
+ if(n)out.push(worth(p.total));
  if(p.own)out.push(`Trion har själva spelat som ${p.opponent} i ${p.own} ${p.own===1?'match':'matcher'}.`);
  if(withFinals&&p.finals.length)out.push(`TRIONS TIDIGARE SPARADE FINALER (senaste först):`,...p.finals.slice(0,5).map(row),`Sammanlagt i de finalerna: ${per(p.finalsTotal)}.`);
  return out.join('\n');

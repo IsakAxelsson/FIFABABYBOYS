@@ -135,50 +135,109 @@ function pressConf(phase,tourMatches,eveningMatches,past){
 const EXPERT_NAMES={djordjic:'PIXEL-DJORDJIC',niva:'PIXEL-NIVA',andersson:'PIXEL-ANDERSSON',olsson:'PIXEL-OLSSON'};
 const DATE=d=>{const [,m,n]=String(d).slice(0,10).split('-').map(Number);return n?n+' '+['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'][m-1]:'';};
 const PHASE={Final:'finalen',Semifinal:'semifinalen',Kvartsfinal:'kvartsfinalen',Åttondelsfinal:'åttondelsfinalen',Sextondelsfinal:'sextondelsfinalen',Gruppspel:'gruppspelet'};
-const listed=v=>v.map((n,i)=>[N[i],n]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([w,n])=>w+' '+n).join(', ');
 const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' och '+a.at(-1);
-// Gamla möten med finalmotståndaren (Marlin 2026-12-27): resultat, mål, assist och poäng, sedan får experterna tycka.
+const word=n=>['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv'][n]??String(n);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+// Marlin 2026-12-27: experterna ska prata, inte läsa upp ett papper. En siffra tas bara upp när den är intressant:
+// någon har betydligt mer än de andra, någon står helt utan, eller så är det väldigt jämnt. Annars null.
+const STATS=[['mål',v=>v[0],n=>'gjort '+(n===1?'ett':word(n))+' mål'],['assist',v=>v[1],n=>'slagit '+(n===1?'en':word(n))+' assist'],['poäng',pts,n=>'gjort '+word(n)+' poäng']];
+function notable(s){
+ let best=null;const add=(score,x)=>{if(!best||score>best.score)best={score,...x};};
+ for(const [what,f,did] of STATS){
+  const o=[0,1,2].map(i=>[i,f(s[i])]).sort((a,b)=>b[1]-a[1]),[[p,a],[q,b],[r,c]]=o,all=a+b+c,base={what,did,p,q,r,a,b,c};
+  if(a>=3&&a>b+c)add(300+10*a/(b+c+1),{kind:'big',...base,than:b+c?`fler än ${join([N[q],N[r]].sort())} har tillsammans`:'och de andra två har inte ett enda'});
+  else if(a-b>=3&&a>=2*b)add(200+a-b,{kind:'big',...base,than:`${a>2*b?'mer än ':''}dubbelt så många som ${b===c?'någon av de andra':N[q]}`});
+  else if(b>=2&&c===0)add(100+b,{kind:'zero',...base});
+  else if(all>=8&&a-c<=1)add(50+all/100,{kind:'even',...base});
+ }
+ return best;
+}
+const FIRST={djordjic:'Bojan',niva:'Erik',andersson:'Janne',olsson:'Jonas'};
+// Första experten om en siffra som sticker ut. w = "mot Barcelona" eller "i turneringen".
+const TELL={
+ djordjic:{
+  big:[(x,w)=>`Men alltså, ${N[x.p]}! Han har ${x.did(x.a)} ${w}. Det är ${x.than}! Hur kan man ens diskutera vem som ska ha bollen?`,(x,w)=>`Jag säger en sak. ${N[x.p]} har ${x.did(x.a)} ${w}, ${x.than}. En sån kille ber du inte om hjälp hemåt, du ger honom bollen och håller käften!`],
+  zero:[(x,w)=>`Vad gör ${N[x.r]} då? Han har inte ${x.did(1)} ${w}. Inte ${x.what==='mål'||x.what==='poäng'?'ett':'en'}! Jag älskar killen, men kom igen nu, det är final!`],
+  even:[(x,w)=>`Vet du vad jag gillar? Ingen av dem gömmer sig. De har typ lika många ${x.what} ${w}, alla tre. Det är tre killar som vill vara kung, och jag älskar det!`]
+ },
+ niva:{
+  big:[(x,w)=>`Jag fastnar för ${N[x.p]}, jag gör faktiskt det. Han har ${x.did(x.a)} ${w}, vilket alltså är ${x.than}. Någonstans där slutar det vara form och börjar bli en berättelse.`,(x,w)=>`Det finns ju spelare som har sitt lag, eller sin motståndare. Att ${N[x.p]} har ${x.did(x.a)} ${w}, ${x.than}, det är ganska anmärkningsvärt när man smakar på det.`],
+  zero:[(x,w)=>`Den jag tänker på är ${N[x.r]}. Han har fortfarande inte ${x.did(1)} ${w}, och det är nästan alltid de som ingen frågar om som finalerna till slut handlar om.`],
+  even:[(x,w)=>`Det som fascinerar mig är hur jämnt det är. De har i princip lika många ${x.what} ${w}, alla tre. Tänk på hur få band som har hållit ihop med tre sångare.`]
+ },
+ andersson:{
+  big:[(x,w)=>`Ja, ${N[x.p]} har ju ${x.did(x.a)} ${w}. Det är ${x.than}. Då behöver man ingen taktiktavla, då ger man honom bollen.`,(x,w)=>`${N[x.p]} är bra ${w}. Han har ${x.did(x.a)}, ${x.than}. Men någon har ju hämtat bollen åt honom också, glöm inte det.`],
+  zero:[(x,w)=>`${N[x.r]} har inte ${x.did(1)} ${w}. Jag hade inte sagt ett ord om det till honom. Jag hade gett honom en kaffe och en klapp på axeln.`],
+  even:[(x,w)=>`Det är jämnt ${w}, alla tre har ungefär lika många ${x.what}. Så ska det se ut. Då har ingen något att vara sur för i bilen hem.`]
+ },
+ olsson:{
+  big:[(x,w)=>`Hade jag mött dem ikväll hade jag bara frågat en sak: var är ${N[x.p]}? Han har ${x.did(x.a)} ${w}, ${x.than}. Honom vill man inte upptäcka för sent.`,(x,w)=>`Ska man vara ärlig är det ${N[x.p]} som gör ont. ${cap(x.did(x.a).replace('gjort ','').replace('slagit ',''))} ${w}, ${x.than}. Som back börjar man må lite illa redan i tunneln.`],
+  zero:[(x,w)=>`Alla kommer prata om att ${N[x.r]} inte har ${x.did(1)} ${w}. Jag hade varit försiktig med det. Han kan mycket väl vara den som gör det tråkiga jobbet.`],
+  even:[(x,w)=>`Det värsta som finns för en försvarare är när hotet är jämnt fördelat, och här har alla tre ungefär lika många ${x.what} ${w}. Du vet aldrig vem du ska vara elak mot.`]
+ }
+};
+// Wenström följer upp, och den andra experten svarar honom.
+const ASK={
+ big:x=>[`Men är det inte farligt att hänga upp en hel final på ${N[x.p]}?`,`Fast det vet ju motståndarna också. Vad händer om de stänger av ${N[x.p]}?`],
+ zero:x=>[`Är det orättvist att lägga det på ${N[x.r]}, precis före en final?`,`Hur går man in i en final med det i ryggen, som ${N[x.r]}?`],
+ even:()=>['Men behöver inte ett lag någon som kliver fram när det gäller?','Är det en styrka eller ett sätt att slippa ta ansvar?']
+};
+const REPLY={
+ djordjic:{big:['Farligt? Det är final! Ska du förlora, förlora med din bästa spelare på bollen. Allt annat är fegt.','Då får de väl försöka! Tre gubbar på honom, och bakom dem är det helt tomt. Tack så mycket, säger jag då!'],zero:['Nej, det är underbart! Ett mål ikväll så minns ingen någonting annat. Det är därför man spelar final!','Han ska vara förbannad! Inte ledsen, förbannad. Det är en jäkla skillnad.'],even:['Jo! Någon måste vilja ha bollen när benen skakar. Det kan man inte rösta om i en gruppchatt.','Snälla, säg inte ansvar, jag får utslag. Gå ut och vinn matchen!']},
+ niva:{big:['Jo, men de vackraste finalerna har ju ofta en huvudperson. De tragiska också, tyvärr. Fråga en Tottenham-supporter.','Då öppnar sig utrymmet för någon annan, och det är oftast där legenden börjar. Jag ska försöka låta bli att berätta om alla gånger.'],zero:['Kanske lite. Men fotbollen har en förmåga att betala tillbaka sent, och med ränta.','Med en sorts lätthet, tror jag. Den som inte har ett rykte att försvara kan ju faktiskt skapa ett.'],even:['Jag tänker att det är tvärtom. De som litar på varandra behöver inte bestämma i förväg vem det blir.','Det är en gammal fråga, och jag har ett långt svar. Olas blick säger att jag ska spara det.']},
+ andersson:{big:['Nej. Är någon bra så använder man honom. Det är inte konstigare än så.','Då får de andra två göra det. Det är ju därför man är tre.'],zero:['Vi behöver inte prata om det. Han vet det själv. Ut och spela.','Man knyter skorna och går ut. Det är nästa match som gäller.'],even:['Någon kliver fram. Det brukar vara den som inte pratade i omklädningsrummet.','Det är en lagsport. Jag vet att det låter tråkigt, men det är ju faktiskt det.']},
+ olsson:{big:['Jag köper oron, delvis. Men stänger man en dörr så drar det från en annan. Man blir ganska kall om fötterna som mittback.','Det går att stänga av en spelare. Problemet är att man samtidigt glömmer den som står och ser ofarlig ut.'],zero:['Lite orättvist, ja. Alla gör inte sitt jobb framför kameran.','Det är ganska mänskligt att känna av det. Fast ibland är det skönt att ingen förväntar sig något.'],even:['Till slut är det alltid någon som tar det. Oftast den som är för trött för att tänka.','En styrka. Jag hade i alla fall inte sovit gott kvällen innan, som motståndare.']}
+};
+// När ingen spelarsiffra sticker ut pratar de om resultaten i stället: good, bad eller mixed.
+const MOOD={
+ djordjic:{good:['De äger ju dem! Då går man in med bröstet före och låter dem känna det redan i tunneln.'],bad:['Och? Jag bryr mig inte! Det finns inget skönare än att slå ett lag som tror att de har dig.'],mixed:['Den där historien kan ni slänga. Det är final! Den som är modigast ikväll vinner.']},
+ niva:{good:['Det finns en trygghet i att ha slagit någon förut. Men också en fälla, för man börjar gärna spela mot minnet i stället för mot laget.'],bad:['Där har ni ju en spökmotståndare. Alla lag har en. Och ikväll finns chansen att bli av med den för gott.'],mixed:['Det är som en långfilm där ingen riktigt vet vem som är hjälten än. Jag tycker om att vi får se slutet ikväll.']},
+ andersson:{good:['Då vet de att det går. Mer än så behöver man inte säga i omklädningsrummet.'],bad:['Det är bara att göra fler mål än dem. Det har fungerat förr, för andra.'],mixed:['Det säger ingenting om ikväll. Ät ordentligt, gå ut och spela.']},
+ olsson:{good:['Jag hade varit lite vaksam. Det är när man känner sig hemma som man glömmer att låsa dörren.'],bad:['Sådant sitter i huvudet, det går inte att låtsas annat. Men det kan sitta kvar på ett bra sätt också, som irritation.'],mixed:['Det är två lag som känner varandra lite för väl. Sådana matcher brukar avgöras av något dumt.']}
+};
+const YES={
+ djordjic:['Spelar roll? Fråga dem i tunneln! Man ser direkt vem som minns.'],niva:['Mer än spelarna vill erkänna, tror jag. Men mindre än vad jag skulle vilja.'],
+ andersson:['Nej.'],olsson:['I tio minuter, ungefär. Sedan har man fullt upp med att andas.']
+};
+const BLANK={
+ djordjic:['Skönt! Ingen historia, inga ursäkter. Ut och kör över dem!','Vad ska jag med ett arkiv till? De har ju ögon! Titta på dem i tunneln och avgör vem som är rädd.'],
+ niva:['Ett tomt blad är ju också en sorts historia, det är bara att ingen har skrivit den än. Jag blir lite rörd, faktiskt.','Jag ska erkänna att jag har letat längre än vad som är sunt.'],
+ andersson:['Då vet inte de något om oss heller. Bra.','Man hälsar, och sedan vinner man. Det är inte svårare än så.'],
+ olsson:['Jag har aldrig sovit bättre för att jag visste mer om en anfallare. Det är nog en fördel.','Då får man lära känna dem på gammalt vis. Med axeln, i första duellen.']
+};
+// Gamla möten med finalmotståndaren (Marlin 2026-12-27): Wenström berättar kort, sedan pratar experterna.
 function studioPast(past,x1,x2){
  if(!past)return [];
- const opp=past.opponent,n=past.list.length,last=past.list[0];
- if(!n){
-  const f=past.finals[0];if(!f)return [{who:'wenstrom',text:`Mot ${opp} är arkivet tomt. Inte en sparad match. Var börjar man då?`},{who:x1,text:rnd(BLANK[x1])}];
-  return [{who:'wenstrom',text:`Den senaste finalen slutade ${f.our}–${f.opp} mot ${f.rival||'okänt motstånd'} den ${DATE(f.date)}${listed(f.scored)?', med mål av '+listed(f.scored):''}. Men mot ${opp} är arkivet tomt. Vad gör man med det?`},{who:x1,text:rnd(BLANK[x1])},{who:x2,text:rnd(BLANK[x2])}];
- }
- const r=past.record,t=past.total,h=topBy(t,pts),hero=join(h.who.map(i=>N[i])),many=h.who.length>1,ta=topBy(t,v=>v[1]),server=join(ta.who.map(i=>N[i]));
- const out=[{who:'wenstrom',text:n===1?`Vi backar bandet. Ett sparat möte med ${opp}: ${last.our}–${last.opp} i ${PHASE[last.phase]||'en match'} den ${DATE(last.date)}. ${listed(last.scored)?'Mål: '+listed(last.scored)+'.':'Inget Babyboys-mål.'}${listed(last.assists)?' Assist: '+listed(last.assists)+'.':''}`:`Vi har grävt fram alla möten med ${opp}. ${n} matcher: ${r.win} V, ${r.draw} O, ${r.loss} F, och ${r.our}–${r.opp} i mål. Senast ${last.our}–${last.opp} i ${PHASE[last.phase]||'en match'} den ${DATE(last.date)}.`}];
- if(!h.value){out.push({who:x1,text:`Noll poäng på hela trion mot ${opp}. ${rnd(['Då kan det bara bli bättre.','Någon kväll ska vara den första.'])}`});return out;}
- const g=listed(t.map(v=>v[0])),a=listed(t.map(v=>v[1])),nP=h.value+' poäng'+(many?' var':'');
- const say={
-  djordjic:[`${hero}! ${nP} mot ${opp}. Ge ${many?'dem':'honom'} bollen och gå ur vägen, det är inte svårare än så!`,`Mål mot ${opp}: ${g||'inga'}. Där har ni det. Vissa spelare ser en tröja och blir förbannade, på ett bra sätt.`],
-  niva:[`Det finns ju någonting ganska fascinerande i det där. ${nP} för ${hero} mot just ${opp}. ${n<3?'Underlaget är litet, det ska sägas, men det är ändå ett litet eftermäle.':'Det är inte längre en slump, det är en relation.'}`,`Om vi läser målen mot ${opp} som en berättelse så står det: ${g||'ingen alls'}. Och i marginalen, assisten: ${a||'inga'}. Det är där jag stannar.`],
-  andersson:[`Mål: ${g||'inga'}. Assist: ${a||'inga'}. Det är så man läser en match. Resten är kaffe.`,`${hero} har flest poäng mot dem, ${nP}. Då gör man så igen. Jag tycker inte att vi behöver krångla till det.`],
-  olsson:ta.value?[`Alla tittar på målen. Jag tittar på ${server}, ${assists(ta.value)}${ta.who.length>1?' var':''} mot ${opp}. Hade jag varit deras mittback hade jag sjukanmält mig.`,`Assist mot ${opp}: ${a}. Det är där det börjar göra ont för en försvarare, innan någon ens har skjutit.`]:[`Målen mot ${opp}: ${g}. Och inte en assist. Som mittback hade jag haft svårt att veta vem jag skulle vara arg på.`]
- };
- out.push({who:x1,text:rnd(say[x1])});
- const min=Math.min(...t.map(pts)),low=[0,1,2].filter(i=>pts(t[i])===min);
- if(min<h.value&&min*2>h.value)out.push({who:'wenstrom',text:`Men riktigt så enkelt är det kanske inte. Det är jämnt: ${join(low.map(i=>N[i]))} har minst, och det är ändå ${min} poäng. Vem ska ${opp} egentligen markera?`},{who:x2,text:rnd(MARK[x2])});
- else if(min<h.value){const who=join(low.map(i=>N[i]));out.push({who:'wenstrom',text:rnd([`Men riktigt så enkelt är det kanske inte. ${who} har ${min||'noll'} poäng mot samma motstånd. Ska vi vara oroliga?`,`Och i andra änden: ${who}, ${min||'noll'} poäng. Är det ett problem ikväll?`])},{who:x2,text:rnd(LOW[x2])});}
- else out.push({who:'wenstrom',text:`Alla tre har exakt lika många poäng mot ${opp}. Vem ska de egentligen markera?`},{who:x2,text:rnd(MARK[x2])});
+ const opp=past.opponent,n=past.list.length,last=past.list[0],r=past.record,f=past.finals[0];
+ if(!n)return [{who:'wenstrom',text:rnd([`Babyboys har aldrig mött ${opp}, i alla fall inte så länge någon har antecknat. ${FIRST[x1]}, vad gör man då?`,`Vi har letat, men det finns inget sparat möte med ${opp}. ${FIRST[x1]}, är det en fördel?`])},{who:x1,text:rnd(BLANK[x1])},
+  ...(f&&f.our!==f.opp?[{who:'wenstrom',text:`Finalvana har de i alla fall. Senast blev det ${f.our>f.opp?'vinst':'förlust'} mot ${f.rival||'ett lag som vi inte har namnet på'}. ${FIRST[x2]}, sitter det kvar i kroppen?`},{who:x2,text:rnd(f.our>f.opp?MOOD[x2].good:MOOD[x2].bad)}]:[])];
+ const won=last.our>last.opp,lost=last.our<last.opp,where=PHASE[last.phase]?'i '+PHASE[last.phase]:'',score=`${last.our}–${last.opp}`;
+ const story=n===1?`Babyboys har mött ${opp} en gång förut, ${where?where+' ':''}den ${DATE(last.date)}. Då ${won?'vann de med '+score:lost?'förlorade de med '+last.opp+'–'+last.our:'blev det '+score}.`
+  :(r.win===n?`Babyboys har mött ${opp} ${word(n)} gånger och vunnit varenda gång.`:r.loss===n?`${cap(word(n))} möten med ${opp}, ${word(n)} förluster. Det är ingen rolig läsning.`:!r.loss?`Babyboys har mött ${opp} ${word(n)} gånger och har faktiskt aldrig förlorat.`:!r.win?`Det här är ett lag som Babyboys aldrig har lyckats slå, trots ${word(n)} försök.`:`Babyboys och ${opp} har setts ${word(n)} gånger, och det har gått lite upp och ner.`)
+  +` Senast${where?', '+where+',':''} ${won?'blev det vinst med '+score:lost?'blev det förlust med '+last.opp+'–'+last.our:'slutade det '+score}.`;
+ const x=notable(past.total),mood=!r.loss&&r.win?'good':!r.win&&r.loss?'bad':'mixed';
+ const out=[{who:'wenstrom',text:story+` ${FIRST[x1]}, ${rnd(['vad tänker du?','vad tar du med dig av det?','hur läser du det?'])}`}];
+ if(x)out.push({who:x1,text:rnd(TELL[x1][x.kind])(x,'mot '+opp)},{who:'wenstrom',text:rnd(ASK[x.kind](x))},{who:x2,text:rnd(REPLY[x2][x.kind])});
+ else out.push({who:x1,text:rnd(MOOD[x1][mood])},{who:'wenstrom',text:`${FIRST[x2]}, spelar gamla möten någon roll en kväll som den här?`},{who:x2,text:rnd(YES[x2])});
  return out;
 }
-const BLANK={
- djordjic:['Skit i arkivet! En final är nittio minuter, inte en släktforskning.','Bra! Ingen historia, inga ursäkter. Kör över dem.'],
- niva:['Ett tomt blad är ju också en sorts historia. Det är bara att ingen har skrivit den än.','Jag har letat i tre pärmar. Det är anmärkningsvärt tomt, och jag har inte sovit.'],
- andersson:['Då vet inte de något om oss heller. Det är nästa match som gäller.','För mig är det ganska enkelt. Man hälsar, och sedan vinner man.'],
- olsson:['Ibland är det skönt att inte veta. Man sover bättre utan pärmen.','Siffrorna berättar ju inte hela historien. Här berättar de ingenting, och det är nästan befriande.']
+// Turneringen hittills. Bara det som sticker ut, annars pratar de om känslan.
+function studioForm(t,tl,x){
+ const s=notable(t.s),many=tl.n>=4;
+ const ask=s?`Och den här turneringen då, ${FIRST[x]}? Vad har du sett?`:many?`${FIRST[x]}, har du lagt märke till hur ofta ${N[tl.from]} hittar ${N[tl.to]}?`:`Vilka är de här tre just ikväll, ${FIRST[x]}?`;
+ return[{who:'wenstrom',text:ask},{who:x,text:s?rnd(TELL[x][s.kind])(s,'i den här turneringen'):many?rnd(PAIR[x])(N[tl.from],N[tl.to]):rnd(FEEL[x])}];
+}
+const PAIR={
+ djordjic:[(a,b)=>`Det är ju kärlek! ${a} letar efter ${b} hela tiden. Sånt kan man inte träna in, det bara finns där.`],
+ niva:[(a,b)=>`Jag har tänkt mycket på det. ${a} spelar bollen dit ${b} ska vara, inte dit han är. Det är ganska vackert, och lite obehagligt.`],
+ andersson:[(a,b)=>`${a} passar, ${b} skjuter. Ändra inget. Rör det inte ens.`],
+ olsson:[(a,b)=>`Ja, och hade jag varit back hade jag struntat i ${b} och ställt mig i vägen för ${a}. Det är där det börjar.`]
 };
-const MARK={
- djordjic:['Det går inte! Tar du bort en så kommer det två till. Som mina parkeringsböter.','Den som är varmast ikväll! Vad någon gjorde i november hjälper ingen i en final.'],
- niva:['Det är just det som är det anmärkningsvärda. Tre hot, och inget facit. Jag har försökt rita det, och det liknar en älg.','Jag ska försöka fatta mig kort: ingen aning. Och det är det vackra.'],
- andersson:['Alla tre. Och så får de hoppas på hörna.','Den som har bollen. Jag tycker inte att vi behöver krångla till det.'],
- olsson:['Som mittback vill man ha en att hata. Tre är för många, det blir en heltidstjänst.','Jag hade tagit den som passar. Målskytten är bara den man skyller på.']
-};
-const LOW={
- djordjic:['Oroliga? Det är final! Den som har varit osynlig har två timmar på sig att bli legend.','Visa mig att jag har fel då! Jag ber om det. Snälla.'],
- niva:['Finaler har en märklig förkärlek för den som ingen pratade om dagen innan.','Jag håller på Tottenham. Jag har viss vana av att vänta på att det ska vända.'],
- andersson:['Inte alls. Någon har sprungit för de andra två. Det syns aldrig i tabellen.','Jag hade satt mig bredvid i omklädningsrummet och sagt ingenting. Det räcker långt.'],
- olsson:['Jag är inte orolig. Det är ganska mänskligt, egentligen. Alla har ett lag som ligger illa till för dem.','Jag köper oron, delvis. Men motståndaren markerar aldrig den som inte har gjort något. Det är en fördel.']
+const FEEL={
+ djordjic:['De är hungriga! Man ser det på hur de går. Och på att ingen av dem har bytt tröja sedan i morse.'],
+ niva:['Tre vänner som har hållit på så länge att de inte längre vet vem som började. Det är en underskattad form av storhet.'],
+ andersson:['Tre killar som vill vinna. Och äta efteråt. Det är en bra grund.'],
+ olsson:['Jag tycker de ser lugna ut. Antingen är de trygga eller så har de inte förstått att det är final. Båda brukar fungera.']
 };
 // Sidospår: något annat än statistiken. Ett per studio, ibland i stället för experternas vanliga gnabb.
 const SIDE=[
@@ -190,18 +249,10 @@ const SIDE=[
  ['Champagnen är alkoholfri och redan lagd på kylning. Är det att utmana ödet?',{djordjic:'Nej, det är vinnarmentalitet! Fast alkoholfri… okej, vi tar en sak i taget.',niva:'Ödet har en tendens att läsa etiketten. Men jag är supporter till ett lag som knappt behövt en korkskruv.',andersson:'Ställ in den bakom mjölken och säg inget till någon.',olsson:'Jag köper delar av det. Kylen är okej. Att redan ha glasen framme är oprofessionellt.'}]
 ];
 function studio(experts,tourMatches,team,past){
- const t=sum(tourMatches),L=linkCounts(tourMatches),tl=topLink(L);
- const tg=topBy(t.s,v=>v[0]),ta=topBy(t.s,v=>v[1]),tp=topBy(t.s,pts);
- const nm=w=>join(w.map(i=>N[i]));
+ const t=sum(tourMatches),tl=topLink(linkCounts(tourMatches));
+ const tg=topBy(t.s,v=>v[0]),ta=topBy(t.s,v=>v[1]),us=team||'Babyboys';
  const [x1,x2]=experts,where=past?' mot '+past.opponent:'';
- const lines=[{who:'wenstrom',text:pick([`God kväll och välkommen till finalstudion. ${team||'Babyboys'} har ${t.w} ${t.w===1?'seger':'segrar'} på vägen hit. Låt oss stanna upp vid det en sekund.`,`Finalen${where}. ${t.our} gjorda mål i turneringen, och ${tg.value?`${nm(tg.who)} har flest, ${tg.value}${tg.who.length>1?' var':''}`:'ingen som sticker ut'}. Hur mycket ska vi egentligen läsa in i det?`,`Det är final${where}. Tre män, en soffa och ${x1==='andersson'||x2==='andersson'?'en Janne som redan har tittat på klockan':'två experter som redan är osams'}. Välkomna.`,`Man säger att finaler inte ska spelas utan vinnas. Ikväll försöker ${team||'Babyboys'}${where} göra båda. God kväll.`,`Kostymen är struken, statistiken är läst och panelen har redan börjat käbbla. Då är det final${where}.`])}];
- const say={
-  djordjic:()=>pick([`Men kom igen nu! ${nm(tg.who)}, ${goals(tg.value)}${tg.who.length>1?' var':''}. Någon måste sätta dit bollen också!`,`${nm(tp.who)} har ${tp.value} poäng${tp.who.length>1?' var':''} i turneringen. Det är skillnad på att vara bra och att vara avgörande, och ikväll får vi se vilket.`]),
-  niva:()=>tl.n>0?`Det finns ju någonting ganska fascinerande i det där. ${N[tl.from]} har spelat fram ${N[tl.to]} ${tl.n} ${tl.n===1?'gång':'gånger'} i turneringen. Det är ett samarbete som förtjänar sitt eftermäle.`:`Om vi tillåter oss att backa bandet lite grann så har den här trion aldrig varit så jämn som nu. Det är anmärkningsvärt.`,
-  andersson:()=>pick([`För mig är det ganska enkelt. ${t.our} mål, och ingen har gjort dem själv. Det är ju faktiskt en lagsport.`,`${t.our} framåt och ${t.opp} bakåt i turneringen. Behåll den första siffran, jobba på den andra.`]),
-  olsson:()=>pick([`Jag köper delar av det resonemanget. Men ${nm(ta.who)} har ${assists(ta.value)}${ta.who.length>1?' var':''}. Någon måste ju göra det mindre glamorösa jobbet också.`,`${t.opp} insläppta på ${t.played} ${t.played===1?'match':'matcher'}. Jag vet inte vem som är mittback, men jag vill ge honom en kram.`])
- };
- const form=[{who:x1,text:say[x1]()},{who:x2,text:say[x2]()}];
+ const lines=[{who:'wenstrom',text:pick([`God kväll och välkommen till finalstudion. Det är dags för ${us}${where}, och jag har ${FIRST[x1]} och ${FIRST[x2]} med mig. Ingen av dem har suttit still sedan sminket.`,`Finalkväll. ${us}${where}. Man skulle kunna tro att det bara är en match, men då har man inte träffat de här tre.`,`Det är final${where}. Tre män, en soffa och ${x1==='andersson'||x2==='andersson'?'en Janne som redan har tittat på klockan':'två experter som redan är osams'}. Välkomna.`,`Man säger att finaler inte ska spelas utan vinnas. Ikväll försöker ${us}${where} göra båda. God kväll.`,`Kostymen är struken, kaffet är urdrucket och panelen har redan börjat käbbla. Då är det final${where}.`])}];
  const pair=[x1,x2].sort().join('+');
  const banter={
   'andersson+djordjic':[{who:'djordjic',text:'Janne, du går väl inte härifrån nu bara för att jag har rätt?'},{who:'andersson',text:'Inte ikväll, Bojan. Det är nästa match som gäller.'}],
@@ -212,17 +263,16 @@ function studio(experts,tourMatches,team,past){
   'niva+olsson':[{who:'olsson',text:'Erik, man kan inte vinna en final på historia.'},{who:'niva',text:'Nej, men man kan förlora den på att glömma den.'}]
  }[pair]||[];
  // Blocken byter plats, så att inslaget inte alltid är upplagt likadant.
- const meet=studioPast(past,x1,x2),[ask,replies]=rnd(SIDE),first=rnd([x1,x2]);
+ const meet=studioPast(past,x1,x2),form=studioForm(t,tl,x2),[ask,replies]=rnd(SIDE),first=rnd([x1,x2]);
  const side=[{who:'wenstrom',text:ask},{who:first,text:replies[first]}],order=Math.floor(Math.random()*3);
  const before=order===0?form.at(-1):order===1?meet.at(-1)||form.at(-1):lines[0];
  const talk=Math.random()<.35&&before.who!==banter[0].who?banter:side;
  lines.push(...[[meet,form,talk],[form,meet,talk],[talk,meet,form]][order].flat());
  lines.push({who:'wenstrom',text:pick(['Vi närmar oss avspark. Jag vill ha ett namn från er båda. Vem avgör finalen?','Ett namn var. Vem blir finalens hjälte?','Inga utläggningar nu. Vem kliver fram ikväll?'])});
- const vs=past?.list?.length?topBy(past.total,pts):null,foe=vs?.value&&vs.who.length===1?N[vs.who[0]]:null;
  const pickName={
-  djordjic:()=>foe&&Math.random()<.5?`${foe}. ${vs.value} poäng mot ${past.opponent}. Visa mig ett bättre argument!`:`${N[tg.who[0]]}. Visa mig siffrorna då! Det står där.`,
+  djordjic:()=>pick([`${N[tg.who[0]]}. Han är hetast just nu, och i en final går man på det som är hett!`,`${N[tg.who[0]]}! Och om jag har fel får ni ringa mig. Jag svarar inte, men ni får ringa.`]),
   niva:()=>{const u=[0,1,2].sort((a,b)=>pts(t.s[a])-pts(t.s[b]))[0];return pick([`Jag säger ${N[u]}. Finaler älskar en upprättelse.`,`${N[u]}. Jag har ingen statistik för det, bara en känsla, och det är nästan pinsamt att säga i den här kostymen.`]);},
-  andersson:()=>pick(['Alla tre. Det är ingen som vinner en fotbollsmatch själv.','Den som orkar springa hem i sista minuten. Så alla tre, hoppas jag.']),
+  andersson:()=>pick(['Alla tre. Det är ingen som vinner en fotbollsmatch själv.','Jag tar alla tre. Du får sura om du vill.']),
   olsson:()=>pick([`${N[ta.who[0]]}. Den som serverar avgör oftare än man tror.`,`${N[ta.who[0]]}. Och han kommer inte få beröm för det förrän på måndag.`])
  };
  lines.push({who:x1,text:pickName[x1]()});lines.push({who:x2,text:pickName[x2]()});
@@ -431,5 +481,5 @@ function chantText(key){
 function chant(scorer,assister,h){return chantText(chantKey(scorer,assister,h));}
 function chantKeys(){const k=[];for(const p of [0,1,2])CHANTS[p].forEach((_,i)=>k.push('p'+p+'-'+i));for(const a of [0,1,2])for(const s of [0,1,2])if(a!==s)k.push('a'+a+'-'+s);return k;}
 
-window.BB_AI_LINES={N,interview,pressConf,studio,podcast,podcastFacts,tourAwards,formUp,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
+window.BB_AI_LINES={N,notable,interview,pressConf,studio,podcast,podcastFacts,tourAwards,formUp,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
 })();

@@ -234,5 +234,6 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – Varierade samtal i scenerna (Marlins önskemål)
 - scen-amnen.js: `past` letar upp alla sparade möten med motståndaren (via BB_ARENA, så felstavningar räknas rätt) och tidigare finaler. Studion och presskonferensen får dem som underlag. Studion går alltid igenom dem när de finns och är därför 11–13 repliker i stället för 9.
 - `plan` lottar ämnen till intervjun, presskonferensen och podden. De fem senaste valen hoppas över (`state.sceneTopics`). En spelares vanligaste käpphäst (Jonatans roll, Isaks fjäsk, Augusts kaptensbindel) får vara med ungefär var femte gång, i högst en replik. Studion har kvar sina vinklar (`STUDIO_ANGLES`).
+- Studion ska låta som ett samtal, inte som uppläst statistik. `notable` i ai-lines.js släpper bara fram en spelarsiffra när någon har betydligt mer, någon står helt utan eller det är väldigt jämnt. `STUDIO_TAL` i api/ai-scene.js ger AI:n samma regler.
 - `BREDD_TEXT` i api/ai-scene.js säger att planen går före utkastets ämnen. Personligheterna i databasen är oförändrade.
 - De färdiga replikerna i ai-lines.js är fler, och samma replik lottas inte två gånger i rad.

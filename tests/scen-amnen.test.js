@@ -26,12 +26,14 @@ test('utan gamla möten får AI:n veta det, och matchen som ska spelas räknas i
 test('studion: går igenom mötena, är längre än förut och slutar med tips och överlämning',()=>{
  for(const opp of ['PSG','Portugal','Arsenal'])for(const x1 of EX)for(const x2 of EX)if(x1!==x2)for(let k=0;k<20;k++){
   const l=L.studio([x1,x2],evenings[1].tournaments[0].matches,'Chelsea',T.past(evenings,opp)),all=l.map(x=>x.text).join(' ');
-  assert.ok(l.length>=11&&l.length<=13,String(l.length));
+  assert.ok(l.length>=12&&l.length<=13,String(l.length));
   assert.doesNotMatch(all,/undefined|NaN|null|\[object/);assert.ok(all.includes(opp));
   for(let i=1;i<l.length;i++)assert.notEqual(l[i].who,l[i-1].who==='wenstrom'?'':l[i-1].who,all);
   assert.equal(l[0].who,'wenstrom');assert.match(l.at(-1).text,/finalen\.$/);
   assert.deepEqual([...l.slice(-3,-1).map(x=>x.who)],[x1,x2]);
-  if(opp==='Portugal')assert.match(all,/5–1 i finalen den 18 december\. Mål: Isak 3, Jonatan 1, August 1\. Assist: Isak 2, August 2, Jonatan 1\./);
+  if(opp==='Portugal')assert.match(all,/mött Portugal en gång förut, i finalen den 18 december\. Då vann de med 5–1/);
+  if(opp==='Portugal')assert.match(all,/tre mål/i);
+  assert.doesNotMatch(all,/(Isak|Jonatan|August) \d|\d+ [VOF]\b|Mål:|Assist:/,'uppläsning: '+all);
  }
 });
 test('studion klarar 0–0, en ensam poängplockare och helt lika',()=>{
@@ -59,4 +61,12 @@ test('samtalsplanen byter ämnen och minns tidigare frågor',()=>{
  assert.match(T.plan(sc('press'),mem,[{type:'press',lines:[['kukkasslan','Isak, vad åt du?'],['0','Korv.']]}]),/"Isak, vad åt du\?"/);
  assert.equal(T.plan(sc('gala'),mem,[]),'');assert.equal(T.plan(sc('studio'),mem,[]),'');assert.equal(T.plan(sc('meeting'),mem,[]),'');
  assert.match(T.plan(sc('podcast'),mem),/Värdarnas snack/);assert.ok(JSON.parse(JSON.stringify(mem)).p1.length<=5);
+});
+test('bara intressant statistik tas upp: mycket mer, helt utan eller väldigt jämnt',()=>{
+ const k=(...s)=>{const x=L.notable(s);return x&&[x.kind,x.what,x.p];};
+ assert.deepEqual(k([1,0],[6,0],[1,0]),['big','mål',1]);assert.match(L.notable([[1,0],[6,0],[1,0]]).than,/fler än August och Isak har tillsammans/);
+ assert.deepEqual(k([3,1],[3,1],[0,1]).slice(0,2),['zero','mål']);
+ assert.equal(k([3,2],[3,3],[3,2])[0],'even');
+ assert.equal(k([1,0],[0,1],[0,0]),null);assert.equal(k([4,2],[3,3],[2,1]),null);
+ assert.match(T.pastText(T.past(evenings,'Portugal'),true),/VÄRT ATT TA UPP: Isak har gjort tre mål mot dem, fler än/);
 });
