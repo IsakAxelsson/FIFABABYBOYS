@@ -20,7 +20,7 @@
     Champagne: första bilden skakar flaskorna, andra sprutar från flaskhalsarna [x,y,riktning] i delar av bildrutan. */
  const POSES={
   lyft:{takt:[1000,620],hopp:4,egen:true},puss:{takt:[1100,1100],hopp:0,egen:true},dans:{takt:[480,480],hopp:3,egen:true},hatt:{takt:[1300,800],hopp:0,egen:true},
-  kram:{takt:[620,520],hopp:3},hissa:{takt:[620,760],hopp:0},champagne:{takt:[1500,2600],hopp:0,sprut:[[.2,.5,-.45],[.5,.42,0],[.8,.5,.45]]},medalj:{takt:[1300,1300],hopp:0},glid:{takt:[1500,900],hopp:0,glider:true}
+  kram:{takt:[620,520],hopp:3},hissa:{takt:[620,760],hopp:0,hog:true},champagne:{takt:[1500,2600],hopp:0,sprut:[[.073,.475,-.5],[.61,.447,.22],[.927,.48,.55]]},medalj:{takt:[1300,1300],hopp:0},glid:{takt:[1500,900],hopp:0,glider:true}
  };
  const NAMES=Object.keys(POSES);
  // Lyftet kommer först. Sedan blandas alla, och samma firande kommer aldrig två gånger i rad.
@@ -120,7 +120,7 @@
   function setPose(now){
    nr++;const name=run[nr%run.length];pose=POSES[name];poseAt=now;frame=-1;beats=0;
    a.src=source(name,cup,'a');b.src=source(name,cup,'b');trophy.style.display=pose.egen?'none':'';
-   group.classList.remove('glider');if(pose.glider){void group.offsetWidth;group.classList.add('glider');}
+   group.classList.toggle('hog',!!pose.hog);group.classList.remove('glider');if(pose.glider){void group.offsetWidth;group.classList.add('glider');}
    cannons(calm.matches?20:150);
   }
   function setFrame(now){
@@ -133,7 +133,7 @@
    if(!pose||now-poseAt>POSE_MS&&frame===1&&now-frameAt>pose.takt[1])setPose(now);
    if(frame<0||now-frameAt>pose.takt[frame])setFrame(now);
    for(let n=dt*(calm.matches?6:85);n>0;n--)if(Math.random()<n)paper(Math.random()*W,-3,(Math.random()-.5)*12,14+Math.random()*16);
-   if(pose.sprut&&frame===1){const r=group.getBoundingClientRect();for(const [x,y,dir] of pose.sprut)spray(r.left+r.width*x,r.top+r.height*y,dir,2,H*1.1);}
+   if(pose.sprut&&frame===1){const r=group.getBoundingClientRect();for(const [x,y,dir] of pose.sprut)spray(r.left+r.width*x,r.top+r.height*y,dir,Math.ceil(dt*560),H*1.25);}
    else if(Math.random()<dt*2.2){const left=Math.random()<.5;spray(left?0:innerWidth,innerHeight*.8,left?.55:-.55,26,H*1.15);} // champagne från sidorna
    if(Math.random()<dt*7){g.fillStyle='#fff';const x=Math.floor(Math.random()*W),y=Math.floor(H*(.25+Math.random()*.3));g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);} // kamerablixtar på läktaren
   }
