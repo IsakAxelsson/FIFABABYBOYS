@@ -115,7 +115,7 @@
    nr++;const name=run[nr%run.length];pose=POSES[name];poseAt=now;frame=-1;beats=0;
    a.src=source(name,cup,'a');b.src=source(name,cup,'b');trophy.style.display=pose.egen?'none':'';
    group.classList.remove('glider');if(pose.glider){void group.offsetWidth;group.classList.add('glider');}
-   cannons(calm.matches?20:90);
+   cannons(calm.matches?20:150);
   }
   function setFrame(now){
    frame=frame===0?1:0;frameAt=now;beats++;
@@ -126,7 +126,7 @@
   function celebrate(now,dt){
    if(!pose||now-poseAt>POSE_MS&&frame===1&&now-frameAt>pose.takt[1])setPose(now);
    if(frame<0||now-frameAt>pose.takt[frame])setFrame(now);
-   if(Math.random()<dt*(calm.matches?6:34))paper(Math.random()*W,-3,(Math.random()-.5)*12,14+Math.random()*16);
+   for(let n=dt*(calm.matches?6:85);n>0;n--)if(Math.random()<n)paper(Math.random()*W,-3,(Math.random()-.5)*12,14+Math.random()*16);
    if(pose.sprut&&frame===1){const r=group.getBoundingClientRect();for(const [x,y,dir] of pose.sprut)spray(r.left+r.width*x,r.top+r.height*y,dir,2,H*1.1);}
    else if(Math.random()<dt*2.2){const left=Math.random()<.5;spray(left?0:innerWidth,innerHeight*.8,left?.55:-.55,26,H*1.15);} // champagne från sidorna
    if(Math.random()<dt*7){g.fillStyle='#fff';const x=Math.floor(Math.random()*W),y=Math.floor(H*(.25+Math.random()*.3));g.fillRect(x-1,y,3,1);g.fillRect(x,y-1,1,3);} // kamerablixtar på läktaren
