@@ -95,6 +95,7 @@ test('podden: formen jämför andelen med förra turneringen',()=>{
  let n=0;for(let k=0;k<400;k++)if(/August.*40|40 procent/.test(poddText(after,before)))n++;assert.ok(n>240&&n<360,String(n));
  assert.strictEqual(L.formUp(before,before),null);assert.strictEqual(L.formUp(null,after),null);
  assert.strictEqual(L.formUp({matches:before.matches.slice(0,2)},after),null);
+});
 test('Olof: ingen kallas bäst när alla har 0 poäng, och straffar märks',()=>{
  const zero=[[0,0,0],[0,0,0],[0,0,0]];
  for(let k=0;k<300;k++)for(const p of [0,1,2])for(const [opp,x] of [[3,{}],[0,{}],[0,{pens:'win'}],[0,{pens:'loss'}]]){
