@@ -63,7 +63,7 @@ module.exports=async function handler(req,res){
    const r=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.'+action);
    if(!r.ok)throw Error('Supabase HTTP '+r.status);
    const out={name:(await r.json())[0]?.content||''};
-   if(action==='agg_rop'){const l=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.agg_ljud');const ljud=l.ok&&(await l.json())[0]?.content;if(ljud)out.ljud=ljud;}
+   if(action==='agg_rop'){for(const k of ['ljud','fniss']){const l=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.agg_'+k),v=l.ok&&(await l.json())[0]?.content;if(v)out[k]=v;}}
    return send(res,200,out);
   }
 

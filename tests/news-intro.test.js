@@ -58,6 +58,8 @@ test('vakternas rop: bara admin, rösten tas bort igen, och ett sparat rop görs
  const prov=await run({action:'agg_ljud_prov',gid:'gid1'});
  assert.match(prov.data.audio,/^data:audio\/mpeg;base64,/);assert.match(prov.paid[1],/TESTROP!/);assert.ok(prov.log.some(l=>l.startsWith('DELETE /v1/voices/V1')));
  assert.equal((await run({action:'agg_ljud_spara',audio:'data:text/html;base64,AA=='})).status,400);
+ const fniss=await run({action:'agg_ljud_prov',ljud:'fniss'});assert.match(fniss.data.audio,/^data:audio/);assert.ok(fniss.log.some(l=>l.startsWith('POST /v1/sound-generation')));assert.equal(fniss.paid.length,0); // ingen röst skapas
+ assert.ok((await run({action:'agg_ljud_spara',ljud:'fniss',audio:fniss.data.audio})).log.some(l=>l.startsWith('POST /rest')&&l.includes('"agg_fniss"')));
  assert.deepEqual((await run({action:'agg_ljud_spara',audio:prov.data.audio})).data,{have:true});
  for(const action of ['agg_ljud_roster','agg_ljud_prov','agg_ljud_spara']){const r=await run({action,gid:'gid1',audio:prov.data.audio},{have:true});assert.deepEqual([r.data,r.paid.length],[{have:true},0]);assert.ok(!r.log.some(l=>l.startsWith('POST /rest')));}
 });

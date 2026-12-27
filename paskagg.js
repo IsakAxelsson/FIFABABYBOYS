@@ -81,7 +81,7 @@
  // Vakternas vrål innehåller ett namn. Det ligger i den privata databasen, eftersom koden är öppen. Utan inloggning ropar de STANNA.
  async function fetchShout(){
   const token=typeof sessionToken==='function'&&sessionToken();
-  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok){const d=await r.json();return{text:String(d.name||'').slice(0,24)||'STANNAAAA!',ljud:/^data:audio\//.test(d.ljud||'')?d.ljud:null};}}catch{}
+  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok){const d=await r.json(),au=v=>/^data:audio\//.test(v||'')?v:null;return{text:String(d.name||'').slice(0,24)||'STANNAAAA!',ljud:au(d.ljud),fniss:au(d.fniss)};}}catch{}
   return{text:'STANNAAAA!'};
  }
  // Han springer tills någon fångar honom (Marlin 2026-12-27), bara på datorn: håll inne musknappen på honom så sprattlar han
@@ -91,44 +91,48 @@
  const computer=matchMedia('(hover:hover) and (pointer:fine)'),OTHER=BUSY.replace(',.bb-agg','');
  async function streaker(){
   if(document.querySelector('.bb-agg'))return;
-  const [{text:shout,ljud}]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort','streaker-fangad','streaker-bortford'])]);
+  const [{text:shout,ljud,fniss}]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort','streaker-fangad','streaker-bortford'])]);
   if(document.querySelector(BUSY))return;
   const box=el('div','bb-agg',document.body);box.setAttribute('aria-hidden','true');
-  const W=()=>innerWidth,size=innerHeight*.5,floor=()=>innerHeight-size*.97,speed=Math.max(420,innerWidth*.42)/1000,w=size*.75;
+  const W=()=>innerWidth,size=innerHeight*.32,floor=()=>innerHeight-size*.97,speed=Math.max(420,innerWidth*.38)/1000,w=size*.75;
   const cast={lang:figure(box,'vakt-lang',size),kort:figure(box,'vakt-kort',size),he:figure(box,'streaker',size)},{he,lang,kort}=cast;
   const say=(f,text,top='9%')=>{f.b?.remove();f.b=null;if(!text)return;f.b=bubble(f,text);f.b.classList.toggle('rop',text===shout);f.b.style.top=top;};
   const put=f=>{f.node.style.transform=`translate(${f.x}px,${f.y-(f.hopp||0)}px)`;f.node.classList.toggle('vand',!!f.left);};
   // Flyttar mot en punkt med högst max bildpunkter. Tittar åt det håll den rör sig.
   const move=(f,x,y,max)=>{const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>4)f.left=dx<0;const k=d>max?max/d:1;f.x+=dx*k;f.y+=dy*k;return d<=max;};
-  const away=right=>right?W()+w*.15:-w*1.15,lane=()=>floor()-Math.random()*innerHeight*.28;
+  const away=right=>right?W()+w*.15:-w*1.15,top=innerHeight*.07,lane=()=>top+Math.random()*(floor()-top);
   for(const f of Object.values(cast)){f.x=away(false);f.y=floor();put(f);}he.walk(440);lang.walk(620);kort.walk(700);
   lang.x-=w*.5;kort.x-=w*1.4;
   box.classList.add('las');document.activeElement?.blur();
 
   // Vakternas inspelade rop, den korta strax efter och lite mörkare. Högtalarknappen tystar.
   const sounds=ljud?[1,.86].map(v=>{const a=new Audio(ljud);a.preservesPitch=false;a.playbackRate=v;a.volume=.8;return a;}):[];let late=0;
-  const quietNow=()=>{clearTimeout(late);sounds.forEach(a=>a.pause());};
+  const giggle=fniss?new Audio(fniss):null;if(giggle)giggle.volume=.8;
+  const quietNow=()=>{clearTimeout(late);sounds.forEach(a=>a.pause());giggle?.pause();};
+  // Streakern fnissar när han är lös och syns
+  const laugh=()=>{if(!giggle||window.bbVoicesMuted?.())return;giggle.currentTime=0;giggle.play().catch(()=>{});};let nextLaugh=2200;
   const roar=()=>{if(!sounds.length||window.bbVoicesMuted?.())return;quietNow();const play=a=>{a.currentTime=0;a.play().catch(()=>{});};play(sounds[0]);late=setTimeout(play,650,sounds[1]);};
   const onMute=()=>{if(window.bbVoicesMuted?.())quietNow();};addEventListener('bb-mute-change',onMute);
 
   let mode='spring',route=[],rest=0,held=0,carry=null,pace=1,pass=0;
-  function plan(){ // ett varv: in från ena kanten, kanske några vändningar, ut igen
-   const right=he.x<0,turns=pass++?Math.floor(Math.random()*4):0;route=[];he.y=lane();pace=1;
+  function plan(){ // ett varv: in från ena kanten, kors och tvärs över hela skärmen, ut igen
+   const right=he.x<0,turns=pass++?2+Math.floor(Math.random()*4):1;route=[];he.y=lane();pace=1;
    say(he,'');say(lang,shout);say(kort,shout,'31%');roar();
-   for(let i=0,r=right;i<turns;i++,r=!r)route.push({x:(r?.62+Math.random()*.2:.05+Math.random()*.2)*W(),y:lane()});
+   // Varannan gång högt upp, varannan långt ner
+   for(let i=0,r=right,up=he.y>(top+floor())/2;i<turns;i++,r=!r,up=!up)route.push({x:(r?.5+Math.random()*.35:.03+Math.random()*.35)*W(),y:top+(up?Math.random()*.3:.7+Math.random()*.3)*(floor()-top)});
    route.push({x:away(turns%2?!right:right),y:lane()});
   }
-  const leave=quick=>{pace=quick;route=[{x:away(he.x+w/2>W()/2),y:floor()}];};
+  const leave=quick=>{pace=quick;route=[{x:away(he.x+w/2>W()/2),y:lane()}];};
 
   let mouse={x:-1,y:-1};
-  const over=()=>mode!=='gripen'&&mouse.x>he.x&&mouse.x<he.x+w&&mouse.y>he.y-(he.hopp||0)-20&&mouse.y<he.y-(he.hopp||0)+size;
+  const over=()=>mode!=='gripen'&&mouse.x>he.x-15&&mouse.x<he.x+w+15&&mouse.y>he.y-(he.hopp||0)-20&&mouse.y<he.y-(he.hopp||0)+size;
   const at=e=>{mouse={x:e.clientX,y:e.clientY};};
-  function letGo(quick){he.picture('streaker');he.walk(400);mode='spring';leave(1.45);say(he,quick?'Du måste hålla fast mig!':'HAHA! Hej då!','6%');}
+  function letGo(quick){he.picture('streaker');he.walk(400);mode='spring';leave(1.45);laugh();nextLaugh=4000;say(he,quick?'Du måste hålla fast mig!':'HAHA! Hej då!','6%');}
   const drop=()=>{if(mode==='fast')letGo(held<400);};
   const on={
    pointerdown(e){at(e);if(e.button!==0||!e.isPrimary||mode!=='spring'||giveUp)return;
     if(!over()){if(route.length)say(he,'Fånga mig först!','6%');return;}
-    mode='fast';held=0;he.y-=he.hopp||0;he.hopp=0;he.picture('streaker-fangad');he.walk(520);say(he,'NEJ! SLÄPP MIG!','6%');say(lang,shout);say(kort,shout,'31%');roar();},
+    mode='fast';held=0;giggle?.pause();he.y-=he.hopp||0;he.hopp=0;he.picture('streaker-fangad');he.walk(520);say(he,'NEJ! SLÄPP MIG!','6%');say(lang,shout);say(kort,shout,'31%');roar();},
    pointermove:at,pointerup(e){at(e);drop();},pointercancel:drop,blur(e){if(e.target===window)drop();},
    dragstart:stop,selectstart:stop,contextmenu:stop,touchmove:stop,wheel:locked,
    keydown(e){if(!giveUp&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^F\d/.test(e.key)&&e.key!=='Escape'){e.preventDefault();e.stopImmediatePropagation();}}
@@ -147,25 +151,25 @@
     }
    }
    if(mode==='spring'){
+    if(!giveUp&&route.length&&(nextLaugh-=dt)<0){nextLaugh=4500+Math.random()*2500;laugh();}
     if(route.length){if(move(he,route[0].x,route[0].y,step*pace))route.shift();if(!route.length)say(kort,'Var tog han vägen?','31%');}
     else if(!giveUp&&(rest+=dt)>1500){rest=0;plan();}
     // Springer han mot en vakt hoppar han över honom
-    const near=Math.min(...[lang,kort].map(f=>Math.abs(f.x-he.x))),up=near<w*1.1?Math.cos(near/(w*1.1)*Math.PI/2)*Math.max(0,Math.min(size*.75,he.y-innerHeight*.06)):0;
+    const near=Math.min(...[lang,kort].map(f=>Math.hypot(f.x-he.x,f.y-he.y))),up=near<w*1.1?Math.cos(near/(w*1.1)*Math.PI/2)*Math.max(0,size*.75):0;
     he.hopp=(he.hopp||0)+(up-(he.hopp||0))*(1-Math.exp(-dt/70));put(he);let out=!route.length;
     for(const [f,v] of [[lang,.4],[kort,.33]]){ // alltid efter honom, alltid för sent
      const x=giveUp?away(f.x+w/2>W()/2):Math.min(W()-w*.6,Math.max(-w*.4,he.x+(he.left?w*.5:-w*.5)));
-     if(!move(f,x,floor(),step*(giveUp?1.7:v))&&giveUp)out=false;put(f);
+     if(!move(f,x,giveUp?f.y:he.y,step*(giveUp?1.7:v))&&giveUp)out=false;put(f);
     }
     if(giveUp&&out)return true;
    }else if(mode==='fast'){
     held+=dt;const k=1-Math.exp(-dt/60);he.x+=(mouse.x-w*.5-he.x)*k;he.y+=(mouse.y-size*.3-he.y)*k;put(he);
-    const l=he.x-w*.62,r=he.x+w*.62;move(lang,l,floor(),step*.85);move(kort,r,floor(),step*.8);
-    const a=Math.abs(lang.x-l)<w*.2,b=Math.abs(kort.x-r)<w*.2;if(a)lang.left=false;if(b)kort.left=true;put(lang);put(kort);
+    const l=he.x-w*.62,r=he.x+w*.62;const y=Math.max(top,Math.min(floor(),he.y));move(lang,l,y,step*.95);move(kort,r,y,step*.9);
+    const a=Math.hypot(lang.x-l,lang.y-y)<w*.25,b=Math.hypot(kort.x-r,kort.y-y)<w*.25;if(a)lang.left=false;if(b)kort.left=true;put(lang);put(kort);
     if(held>1500&&a&&b||held>9000){mode='gripen';for(const f of Object.values(cast))say(f,'');}
-   }else if(!carry){ // ner på marken innan de går iväg med honom
-    he.y=Math.min(floor(),he.y+step*2.2);put(he);
-    if(he.y>=floor()){
-     carry=figure(box,'streaker-bortford',size,1.5);carry.x=he.x+w/2-carry.w/2;carry.y=floor();carry.walk(720);put(carry);
+   }else if(!carry){ // ner till vakterna innan de går iväg med honom
+    if(move(he,he.x,lang.y,step*2.2)){
+     carry=figure(box,'streaker-bortford',size,1.5);carry.x=he.x+w/2-carry.w/2;carry.y=lang.y;carry.walk(720);put(carry);
      say(carry,'Okej, okej! Det var värt det!','4%');for(const f of Object.values(cast))f.node.remove();
     }
    }else{
