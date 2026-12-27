@@ -2,7 +2,7 @@
    Streakern: 1 match av 100, när resultatet är sparat. Samma matcher på alla skärmar.
    Gåsen: 1 gång av 100 när någon öppnar Statistik, högst varannan månad på samma skärm. Lånar bara siffran på skärmen, aldrig ur statistiken.
    Fel nummer i podden: 1 podd av 25 (Marlin). Replikerna läggs till efter att AI:n har skrivit klart, så det kostar inget.
-   Inget här tar emot klick, så det går alltid att fortsätta trycka på sidan.
+   Streakern finns bara på datorn (Marlin), och där kan man fånga honom. Annars går alla klick igenom, så det går alltid att fortsätta trycka på sidan.
    Bilderna klipps med /mnt/project-files/hemliga-handelser/klipp.py. Ta bort paskagg-raderna i index.html för att stänga av. */
 (function(root){
  'use strict';
@@ -55,7 +55,7 @@
  const DIR='/ai/agg/',calm=matchMedia('(prefers-reduced-motion:reduce)');
  // Mått i delar av bildrutan (768x1024): näbbspetsen
  // Antal bilder i varje rörelse: a, b, c ...
- const FRAMES={streaker:6,'vakt-lang':6,'vakt-kort':6,'gas-gar':6},letters=n=>[...'abcdefgh'].slice(0,FRAMES[n]||2);
+ const FRAMES={streaker:6,'vakt-lang':6,'vakt-kort':6,'gas-gar':6,'streaker-fangad':6,'streaker-bortford':4},letters=n=>[...'abcdefgh'].slice(0,FRAMES[n]||2);
  const BEAK={'gas-gar':[.92,.385],'gas-tjuv':[.92,.6]};
  const el=(tag,cls,parent)=>{const x=document.createElement(tag);if(cls)x.className=cls;parent?.append(x);return x;};
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -65,15 +65,15 @@
  const playing=()=>{const m=activeM();return !!m&&!m.finished;};
  const quiet=()=>!document.hidden&&!calm.matches&&!typing()&&!document.querySelector(BUSY);
 
- function figure(box,name,height){
+ function figure(box,name,height,shape=.75){
   const f=el('div','bb-agg-figur',box),body=el('div','bb-agg-kropp',f);let imgs=[],at=0,timer=0;
-  f.style.setProperty('--h',height+'px');
+  f.style.setProperty('--h',height+'px');f.style.setProperty('--w',height*shape+'px');
   const frame=k=>{at=k%imgs.length;imgs.forEach((i,n)=>{i.style.visibility=n===at?'':'hidden';});};
   const picture=(n,k=0)=>{imgs=letters(n).map(x=>{const i=new Image();i.alt='';i.src=DIR+n+'-'+x+'.webp';return i;});body.replaceChildren(...imgs);frame(k);};
   // ms = ett helt varv genom bilderna, 0 = stå still
   const walk=ms=>{clearInterval(timer);f.classList.toggle('gar',!!ms);if(ms){f.style.setProperty('--takt',ms+'ms');timer=setInterval(()=>f.isConnected?frame(at+1):clearInterval(timer),ms/imgs.length);}};
   picture(name);
-  return{node:f,w:height*.75,h:height,picture,walk};
+  return{node:f,w:height*shape,h:height,picture,walk};
  }
  function bubble(f,text){const b=el('div','bb-agg-prat',f.node);b.textContent=text;return b;}
 
@@ -84,27 +84,106 @@
   if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok)return String((await r.json()).name||'').slice(0,24)||'STANNAAAA!';}catch{}
   return 'STANNAAAA!';
  }
+ // Han springer tills någon fångar honom (Marlin 2026-12-27), bara på datorn: håll inne musknappen på honom så sprattlar han
+ // tills vakterna är framme. Släpper man innan dess rymmer han. Vanliga klick går igenom honom till sidan under.
+ // Startar nästa match, eller kommer något annat upp på skärmen, springer han ut själv.
+ const computer=matchMedia('(hover:hover) and (pointer:fine)'),OTHER=BUSY.replace(',.bb-agg',''),HOLD=200,GIVE_UP=10*60e3;
  async function streaker(){
   if(document.querySelector('.bb-agg'))return;
-  const [shout]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort'])]);
+  const [shout]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort','streaker-fangad','streaker-bortford'])]);
   if(document.querySelector(BUSY))return;
   const box=el('div','bb-agg',document.body);box.setAttribute('aria-hidden','true');
-  const W=innerWidth,size=Math.min(innerHeight*.56,W*.95),time=1100+W*1.15;
-  function run(name,{left,delay=0,ms=time,say,beat=480}){
-   const f=figure(box,name,size),y=innerHeight-size*.97;f.walk(beat);f.node.classList.toggle('vand',!!left);
-   if(say){const b=bubble(f,say);b.classList.toggle('rop',say===shout);b.style.top=name==='vakt-kort'?'31%':'9%';} // precis över huvudet
-   const x=[-f.w*1.1,W+f.w*.1];if(left)x.reverse();
-   return f.node.animate(x.map(v=>({transform:`translate(${v}px,${y}px)`})),{duration:ms,delay,fill:'both'}).finished.then(()=>f.node.remove());
+  const W=()=>innerWidth,size=innerHeight*.5,floor=()=>innerHeight-size*.97,speed=Math.max(420,innerWidth*.42)/1000,w=size*.75;
+  const cast={lang:figure(box,'vakt-lang',size),kort:figure(box,'vakt-kort',size),he:figure(box,'streaker',size)},{he,lang,kort}=cast;
+  const say=(f,text,top='9%')=>{f.b?.remove();f.b=null;if(!text)return;f.b=bubble(f,text);f.b.classList.toggle('rop',text===shout);f.b.style.top=top;};
+  const put=f=>{f.node.style.transform=`translate(${f.x}px,${f.y}px)`;f.node.classList.toggle('vand',!!f.left);};
+  // Flyttar mot en punkt med högst max bildpunkter. Tittar åt det håll den rör sig.
+  const move=(f,x,y,max)=>{const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>1)f.left=dx<0;const k=d>max?max/d:1;f.x+=dx*k;f.y+=dy*k;return d<=max;};
+  const away=right=>right?W()+w*.15:-w*1.15,lane=()=>floor()-Math.random()*innerHeight*.28;
+  for(const f of Object.values(cast)){f.x=away(false);f.y=floor();f.walk(480);put(f);}kort.walk(560);
+
+  // Den som leder springer efter punkterna i route. De andra följer hans spår en stund efter.
+  let mode='spring',route=[],trail=[],lead={x:he.x,y:he.y},clock=0,rest=0,pass=0,back=false,held=0,carry=null,pace=1;
+  const NORMAL={he:0,lang:750,kort:1500},BACK={kort:0,he:1000};let lag=NORMAL;
+  function plan(){
+   const right=lead.x<0;back=++pass%4===3;lag=back?BACK:NORMAL;pace=back?.65:1; // var fjärde gång är det han som jagar vakten
+   say(lang,shout);say(kort,back?'Var tog han vägen?':shout,'31%');say(he,'');
+   const turns=back?0:Math.floor(Math.random()*3);route=[];lead.y=lane();
+   for(let i=0,r=right;i<turns;i++,r=!r)route.push({x:(r?.62+Math.random()*.2:.05+Math.random()*.2)*W(),y:lane()});
+   route.push({x:away(turns%2?!right:right),y:lane()});
+  }
+  const leave=quick=>{pace=quick;back=false;lag=NORMAL;lead.x=he.x;lead.y=he.y;trail=[];route=[{x:away(he.x+w/2>W()/2),y:floor()}];};
+
+  let mouse={x:-1,y:-1},pending=0,swallow=false;
+  const over=()=>mode!=='gripen'&&mouse.x>he.x+w*.1&&mouse.x<he.x+w*.9&&mouse.y>he.y&&mouse.y<he.y+size;
+  const at=e=>{mouse={x:e.clientX,y:e.clientY};};
+  function grab(){
+   pending=0;if(mode!=='spring')return;
+   mode='fast';held=0;swallow=true;he.picture('streaker-fangad');he.walk(520);say(he,'NEJ! SLÄPP MIG!','6%');say(lang,shout);say(kort,shout,'31%');
+  }
+  function letGo(){
+   he.picture('streaker');he.walk(400);mode='spring';leave(1.45);say(he,'HAHA! Hej då!','6%');
+  }
+  const on={
+   pointerdown(e){at(e);swallow=false;clearTimeout(pending);pending=0;if(e.button===0&&e.isPrimary&&mode==='spring'&&over())pending=setTimeout(grab,HOLD);},
+   pointermove:at,
+   pointerup(e){at(e);if(pending){clearTimeout(pending);pending=0;if(mode==='spring')say(he,'Du måste hålla fast mig!','6%');}if(mode==='fast')letGo();},
+   pointercancel(){clearTimeout(pending);pending=0;if(mode==='fast')letGo();},
+   blur(e){if(e.target===window)on.pointercancel();},
+   click(e){if(swallow){swallow=false;e.preventDefault();e.stopImmediatePropagation();}},
+   dragstart:stop,selectstart:stop,contextmenu:stop,touchmove:stop
+  };
+  function stop(e){if((pending||mode==='fast')&&e.cancelable)e.preventDefault();}
+  for(const [k,fn] of Object.entries(on))addEventListener(k,fn,{capture:true,passive:false});
+
+  const begun=Date.now();let checked=0,giveUp=false;
+  function tick(dt){
+   clock+=dt;const step=speed*dt;
+   if(!giveUp&&(checked+=dt)>250){checked=0;
+    if(playing()||typing()||document.querySelector(OTHER)||Date.now()-begun>GIVE_UP){
+     giveUp=true;clearTimeout(pending);pending=0;
+     if(mode==='fast')letGo();if(mode==='spring')leave(1.9);
+    }
+   }
+   if(mode==='spring'){
+    if(!route.length){
+     if((rest+=dt)>(back?1900:1700)){if(giveUp)return true;rest=0;plan();}
+    }else if(move(lead,route[0].x,route[0].y,step*pace))route.shift();
+    trail.push({t:clock,x:lead.x,y:lead.y});while(trail.length>2&&trail[1].t<clock-3000)trail.shift();
+    for(const [n,f] of Object.entries(cast)){
+     if(lag[n]===undefined)continue; // väntar utanför skärmen
+     let p=trail[0];for(const q of trail)if(q.t<=clock-lag[n]/pace)p=q;else break;
+     move(f,p.x,p.y,step*pace*1.6);put(f);
+    }
+   }else if(mode==='fast'){
+    held+=dt;const k=1-Math.exp(-dt/60);he.x+=(mouse.x-w*.5-he.x)*k;he.y+=(mouse.y-size*.3-he.y)*k;put(he);
+    move(lang,he.x-w*.62,floor(),step*1.5);move(kort,he.x+w*.62,floor(),step*1.35);
+    const near=(f,x)=>Math.abs(f.x-x)<w*.2,a=near(lang,he.x-w*.62),b=near(kort,he.x+w*.62);if(a)lang.left=false;if(b)kort.left=true;put(lang);put(kort);
+    if(held>1500&&a&&b||held>9000){
+     mode='gripen';for(const f of Object.values(cast))say(f,'');
+    }
+   }else if(!carry){ // ner på marken innan de går iväg med honom
+    he.y=Math.min(floor(),he.y+step*2.2);put(he);
+    if(he.y>=floor()){
+     carry=figure(box,'streaker-bortford',size,1.25);carry.x=he.x+w/2-carry.w/2;carry.y=floor();carry.walk(720);put(carry);
+     say(carry,'Okej, okej! Det var värt det!','4%');for(const f of Object.values(cast))f.node.remove();
+    }
+   }else{
+    carry.x+=step*(giveUp?1.2:.42);put(carry);if(carry.x>W()+20)return true;
+   }
+   document.documentElement.classList.toggle('bb-agg-hand',over());
+   return false;
   }
   try{
-   // 1: förbi med båda vakterna efter sig
-   await Promise.all([run('streaker',{}),run('vakt-lang',{delay:time*.2,say:shout}),run('vakt-kort',{say:shout,delay:time*.42,ms:time*1.25,beat:560})]);
-   // 2: tillbaka, och den korta vakten springer åt fel håll
-   await Promise.all([run('streaker',{left:true}),run('vakt-lang',{left:true,delay:time*.17,say:shout}),run('vakt-kort',{say:shout,delay:time*.1,ms:time*1.2,beat:560})]);
-   await wait(700);
-   // 3: nu är det streakern som jagar vakten
-   await Promise.all([run('vakt-kort',{ms:time*1.7,beat:640,say:'Var tog han vägen?'}),run('streaker',{delay:time*.4,ms:time*1.7})]);
-  }finally{box.remove();}
+   plan();
+   await new Promise((ok,no)=>{let last=performance.now();requestAnimationFrame(function f(now){
+    try{if(tick(Math.min(50,Math.max(0,now-last))))return ok();}catch(e){return no(e);}
+    last=now;requestAnimationFrame(f);
+   });});
+  }finally{
+   clearTimeout(pending);for(const [k,fn] of Object.entries(on))removeEventListener(k,fn,{capture:true});
+   document.documentElement.classList.remove('bb-agg-hand');box.remove();
+  }
  }
  // Väntar tills resultatet, Olof och nyheterna är klara. Startar nästa match innan dess blir det inget.
  async function streakerWhenQuiet(){
@@ -120,7 +199,7 @@
   const done=(state.evenings||[]).flatMap(e=>e.tournaments||[]).flatMap(t=>t.matches||[]).filter(m=>m.finished).map(m=>m.id);
   if(!seen){seen=new Set(done);return;}
   const now=(activeT()?.matches||[]).filter(m=>m.finished&&!seen.has(m.id));done.forEach(id=>seen.add(id));
-  if(now.length===1&&isStreakerMatch(now[0].id))streakerWhenQuiet().catch(e=>console.warn('Streakern:',e));
+  if(computer.matches&&now.length===1&&isStreakerMatch(now[0].id))streakerWhenQuiet().catch(e=>console.warn('Streakern:',e));
  }
  const drawAll=root.render;
  root.render=function(...a){const r=drawAll.apply(this,a);try{follow();}catch(e){console.error('Streakern:',e);}return r;};

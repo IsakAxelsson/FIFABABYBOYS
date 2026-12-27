@@ -300,3 +300,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Ingen ramsa kommer igen förrän skyttens alla andra har hörts. Ohörda går först, sedan den som var längst sedan (`nextChant` i ai-lines.js). `state.chantsHeard` minns ordningen även till nästa kväll.
 - Den som registrerar målet drar ramsan och skickar den som `chant` i målhändelsen.
 - Nya ramsor ska få nya nycklar (nästa nummer i listan). Då räknas de som ohörda och den gamla inspelningen spelas inte med ny text.
+
+## 2026-12-28 – Fånga streakern (Marlins önskemål)
+- Streakern finns bara på datorn och springer tills någon fångar honom. Håll inne musknappen på honom: han sprattlar tills vakterna är framme och bär ut honom. Släpper man innan dess rymmer han.
+- Klick tas emot på fönstret, inte på figuren, så ett vanligt klick går alltid igenom till sidan. Bara klicket efter ett långt tryck stoppas.
+- Han springer ut själv när nästa match startar, när en scen, nyhet eller ruta öppnas, när någon skriver i ett fält, eller efter tio minuter.
+- Bilderna klipps med klipp-fanga.py i projektmappen hemliga-handelser.
