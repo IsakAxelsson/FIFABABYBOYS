@@ -7,6 +7,7 @@ const N=['Isak','Jonatan','August'];
 const KEEP=5;          // så många senaste val hoppas över
 // Hur ofta en spelares vanligaste käpphäst får vara med. Jonatans är den Marlin tröttnade på; de andra två är en större del av vilka de är.
 const ROLE_CHANCE=[.6,.35,.6];
+const FILM_CHANCE=.2;    // Marlin 2026-12-27: Isaks film- och dokumentärskämt bara ibland, aldrig två scener i rad
 
 // ---------- Gamla möten ----------
 const DAY=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
@@ -148,6 +149,7 @@ function plan(sc,mem,log){
  for(const p of cast){
   const themes=choose(mem,'p'+p,THEMES,2),last=mem['vana'+p],ok=!(p===1&&last)&&Math.random()<ROLE_CHANCE[p];mem['vana'+p]=ok;
   out.push(`- ${N[p]} kommer in på: ${themes.join('; ')}. Hans vanligaste skämt (${HABIT[p]}) ${ok?'får vara med i högst EN replik'+(p===1?' (låt befordran kännas nästan möjlig om han har presterat)':''):'används INTE i den här scenen'}.`);
+  if(p===0){const film=!mem.film&&Math.random()<FILM_CHANCE;mem.film=film;out.push(`- Isaks filmande, kameran och dokumentärerna ${film?'får nämnas i högst EN replik':'nämns INTE i den här scenen, av någon, även om utkastet, minnet eller nyheterna gör det'}.`);}
  }
  const old=asked(log,sc.type);
  if(old.length)out.push('- Frågor som redan har ställts tidigare (ställ dem inte igen, inte heller omskrivna): '+old.map(x=>'"'+x+'"').join(' / '));
