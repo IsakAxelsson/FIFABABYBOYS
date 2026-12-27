@@ -165,7 +165,7 @@
    }else if(!carry){ // ner på marken innan de går iväg med honom
     he.y=Math.min(floor(),he.y+step*2.2);put(he);
     if(he.y>=floor()){
-     carry=figure(box,'streaker-bortford',size,1.25);carry.x=he.x+w/2-carry.w/2;carry.y=floor();carry.walk(720);put(carry);
+     carry=figure(box,'streaker-bortford',size,1.5);carry.x=he.x+w/2-carry.w/2;carry.y=floor();carry.walk(720);put(carry);
      say(carry,'Okej, okej! Det var värt det!','4%');for(const f of Object.values(cast))f.node.remove();
     }
    }else{
