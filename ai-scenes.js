@@ -417,7 +417,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){if(canTest())settingCard('device',playerRole()?'🧪 Testläge':'🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte.'+(playerRole()?'':' Galan har påhittade siffror.')),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
+ hook('renderSettings',function(){if(canTest())settingCard('device',playerRole()?'🧪 Testläge':'🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte.'+(playerRole()?'':' Galan har påhittade siffror.')),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());secretSound();}settingCard('ai','💰 Kostnadsvakt',costGuard());});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -628,6 +628,34 @@ function testScenes(){
   playTest(d=>{const pr={proposal:makeProposal(),status:'pending'};pr.text=proposalText(pr.proposal);return{...makeMeeting(pr,d.e),preview:true};});
  }));
  return grid;
+}
+
+// Vakternas rop och streakerns fniss (paskagg.js) spelas in en enda gång var. Hemligt för August och Jonatan,
+// så kortet säger inget, och det försvinner när båda finns.
+let secretSounds=false;
+async function secretSound(){
+ if(secretSounds||window.bbTestMode?.())return;
+ const d=await apiVoice({action:'agg_ljud_status'});if(d.have&&d.fniss)secretSounds=true;
+ if(d.error||secretSounds||document.querySelector('.bb-hemligt-ljud'))return;
+ const parts=[settingNote('Varje ljud spelas in en gång. Sedan är det gratis.')];
+ for(const [ljud,name] of [['rop','ljud 1'],['fniss','ljud 2']]){
+  if(ljud==='rop'?d.have:d.fniss)continue;
+  const note=settingNote(''),grid=el('div','ai-test-grid');
+  const go=settingButton('🤫 Spela in hemligt '+name,async()=>{
+   if(!confirm('Ljudet är hemligt. Är du ensam vid skärmen?'))return;
+   go.disabled=true;grid.replaceChildren();note.textContent='Gör tre förslag. Det kan ta ett par minuter …';
+   const r=ljud==='rop'?await apiVoice({action:'agg_ljud_roster'},60000):{gids:[1,2,3]};
+   const takes=[];for(const gid of r.gids||[])takes.push(await apiVoice({action:'agg_ljud_prov',ljud,gid},60000)); // en i taget, så att det bara behövs en ledig röstplats
+   const ok=takes.filter(t=>t.audio),bad=[r,...takes].find(t=>t.error);go.disabled=false;
+   note.textContent=ok.length?'Lyssna, och välj sedan det du vill ha.':'Det gick inte: '+(bad?.detail||bad?.error||'inget ljud kom')+'. Prova igen.';
+   ok.forEach((t,i)=>{let au;grid.append(settingButton('▶ Lyssna på '+(i+1),()=>{au?.pause();au=new Audio(t.audio);au.play().catch(()=>{});}),settingButton('Använd '+(i+1),async()=>{
+    const s=await apiVoice({action:'agg_ljud_spara',ljud,audio:t.audio});
+    if(s.have){grid.remove();go.remove();note.textContent='Klart! Hemligt '+name+' är sparat.';}else note.textContent='Det gick inte att spara: '+(s.detail||s.error)+'. Prova igen.';
+   },'btn gold'));});
+  });
+  parts.push(go,note,grid);
+ }
+ settingCard('ai','🤫 Hemliga ljud',...parts)?.classList.add('bb-hemligt-ljud');
 }
 
 // ---------- Röster för Glenn och Holmgren ----------

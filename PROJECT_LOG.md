@@ -301,6 +301,14 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Den som registrerar målet drar ramsan och skickar den som `chant` i målhändelsen.
 - Nya ramsor ska få nya nycklar (nästa nummer i listan). Då räknas de som ohörda och den gamla inspelningen spelas inte med ny text.
 
+## 2026-12-28 – Fånga streakern (Marlins önskemål)
+- Streakern finns bara på datorn och springer tills någon fångar honom. Håll inne musknappen på honom: han sprattlar tills vakterna är framme och bär ut honom. Släpper man innan dess rymmer han.
+- Hela sidan på datorn är låst tills han är fångad (Marlins beslut). Mobilen påverkas inte, så mål går alltid att mata in där. Att ladda om sidan tar bort honom.
+- Vakterna är för långsamma för att hinna ikapp honom. Först när någon håller fast honom kommer de fram.
+- Vakternas rop och streakerns fniss spelas in en gång var av admin i Inställningar ("Hemliga ljud") och ligger under `agg_ljud` och `agg_fniss` i babyboys_ai_profiles, eftersom ropet säger ett namn. En sparad inspelning görs aldrig om, och kortet försvinner när båda finns.
+- Han springer ut själv, och sidan låses upp direkt, när nästa match startar från mobilen eller när en scen eller nyhet öppnas.
+- Bilderna klipps med klipp-fanga.py i projektmappen hemliga-handelser.
+
 ## 2026-12-28 – Mål från både mobilen och datorn (Marlins önskemål)
 - Admin kan vara inloggad på båda skärmarna och mata in om vartannat. Förut sparades hela statistiken rakt av, så en skärm som låg efter kunde skriva över den andras mål.
 - Varje sparning får ett nummer (`rev`) och går bara igenom om databasen fortfarande har det nummer som skärmen såg senast. Annars hämtas det nya och ändringarna läggs ihop (`merge` i sammanfoga.js, `writeState` i index.html). Mål, assist och kort räknas ihop.

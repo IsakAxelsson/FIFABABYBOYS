@@ -268,6 +268,39 @@ module.exports=async(req,res)=>{
    return send(res,200,{ok:true});
   }
 
+  // Vakternas rop i paskagg.js (Marlin 2026-12-27). Ropet säger ett namn, så texten och ljudet ligger i den privata tabellen
+  // och aldrig i Storage, som är öppet. En påhittad röst görs, läser ropet och tas bort igen. Finns ljudet spelas inget mer in.
+  if(String(action).startsWith('agg_ljud_')){
+   const saved=async k=>(await db('/rest/v1/babyboys_ai_profiles?select=key&key=eq.'+k)).length>0;
+   if(action==='agg_ljud_status')return send(res,200,{have:await saved('agg_ljud'),fniss:await saved('agg_fniss')});
+   const fniss=body.ljud==='fniss',key=fniss?'agg_fniss':'agg_ljud',have=await saved(key);
+   if(have)return send(res,200,{have});
+   const about='An elderly Swedish male security guard in his late sixties. Very dark, deep, gravelly and slightly worn voice, out of breath. He shouts angrily at the top of his lungs across a football pitch. Native Swedish speaker.';
+   if(action==='agg_ljud_roster'){
+    const d=await el('/v1/text-to-voice/design',{model_id:'eleven_ttv_v4',voice_description:about,text:'[shouting] Stanna! Hör du vad jag säger? Stopp! Kom tillbaka hit med detsamma! Jag är alldeles för gammal för att springa så här!'});
+    return send(res,200,{gids:(d?.previews||[]).slice(0,3).map(p=>p.generated_voice_id)});
+   }
+   // Streakerns fniss: en vuxen man, ett ljud utan ord. Kräver ingen röst.
+   if(action==='agg_ljud_prov'&&fniss){
+    const mp3=await el('/v1/sound-generation?output_format=mp3_44100_64',{text:'A grown man giggling mischievously to himself, high-pitched, silly and breathless, cartoon comedy, close-up, no words, no music, no background noise',duration_seconds:2.5,prompt_influence:.6},true);
+    return send(res,200,{audio:'data:audio/mpeg;base64,'+mp3.toString('base64')});
+   }
+   if(action==='agg_ljud_prov'){
+    if(!/^[\w-]{4,80}$/.test(String(body.gid)))return send(res,400,{error:'Ogiltigt val'});
+    const text=(await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.agg_rop'))[0]?.content;if(!text)throw Error('Texten till ropet saknas');
+    const v=await el('/v1/text-to-voice',{voice_name:'FIFA Babyboys – Vakten',voice_description:about,generated_voice_id:body.gid});
+    if(!v?.voice_id)throw Error('ElevenLabs gav inget voice_id');
+    try{const mp3=await el('/v1/text-to-speech/'+encodeURIComponent(v.voice_id)+'?output_format=mp3_44100_64',{text:'[shouting] '+text,model_id:'eleven_v4',language_code:'sv'},true);
+     return send(res,200,{audio:'data:audio/mpeg;base64,'+mp3.toString('base64')});}
+    finally{await delVoice(v.voice_id).catch(e=>console.error('ai-voice vakten',e.message));}
+   }
+   if(action==='agg_ljud_spara'){
+    if(typeof body.audio!=='string'||body.audio.length>400000||!/^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(body.audio))return send(res,400,{error:'Ogiltigt ljud'});
+    await db('/rest/v1/babyboys_ai_profiles',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify([{key,content:body.audio,updated_at:new Date().toISOString()}])});
+    return send(res,200,{have:true});
+   }
+  }
+
   // Uppläsning: lines=[{who:'holmgren'|'glenn',text}]. Ljudet ligger i Storage i högst 2 timmar.
   if(action==='tts'){
    const lines=body.lines||body.scene?.lines;
