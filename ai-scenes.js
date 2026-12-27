@@ -346,7 +346,7 @@ function previousTour(t){
  const at=t?.id?list.findIndex(x=>x.id===t.id):-1;
  return list.slice(0,Math.max(at,0)).filter(x=>(x.matches||[]).filter(m=>m.finished).length>=3).at(-1)||null;
 }
-function makePodcast(t){const prev=previousTour(t);const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg,prev),facts:factsFor('podcast',{t,first:L.podcastFacts(t,prev)+`\nSpelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t))})};}
+function makePodcast(t){const prev=previousTour(t);const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);const derby=L.derbyTalk(hosts,window.BB_DERBY?.derbies(state.derbyMatches)[0],state.sceneTopics?.derby);return{type:'podcast',hosts,call:p,bg,...(derby?{derby:derby.id}:{}),lines:L.podcast(hosts,t,p,bg,prev,derby),facts:factsFor('podcast',{t,first:L.podcastFacts(t,prev)+`\nSpelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`+(derby?'\n'+L.derbyFacts(derby,p):''),e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t))})};}
 function yearTotals(year){
  const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  try{for(const [hi,h] of HIST.entries()){if(!h[0].startsWith(year))continue;n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
@@ -651,7 +651,7 @@ async function playComment(parts){
  let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
  const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
  if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35; // kören fortsätter tyst under kommentaren
- try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);
+ try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);window.BB_MUN?.follow(au,p.who);
   await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
  finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
 }
@@ -897,12 +897,18 @@ function installPromo(){
 // i stället skriver Claude nya repliker gratis i chatten när Marlin ber om det (commentator-bank-claude.js).
 // state.freshLines={at,tour,sets:{typ:{H:[],G:[]}}}: senaste omgången, används före de gamla raderna.
 const BANK_GROUPS=[['goal','assist','firstOfEvening','hattrick'],['takesLead','red','newEvening','newTournament'],['newMatch','finishMatch','winTournament','loseTournament']];
-let bankOrig=null,freshSet=new Set(),freshAt=null,bankBusy=false;
+let bankOrig=null,freshSet=new Set(),freshAt=null,bankBusy=false,claudeExtras=[];
+// Spelarrader och dialoger finns bara i Claudes fil (inte i AI:ns påfyllning), så de läggs in en gång.
+function addClaudeExtras(B,C){
+ const add=(list,x)=>{const a=x||[];list.unshift(...a);claudeExtras.push(...a);};
+ Object.entries(C?.players||{}).forEach(([n,v])=>['goal','assist'].forEach(k=>['H','G'].forEach(w=>{if(B.player?.[n]?.[k]?.[w])add(B.player[n][k][w],v?.[k]?.[w]);})));
+ if(B.dialog)add(B.dialog,C?.dialog);
+}
 function applyFresh(){
  const C=window.BB_CLAUDE_LINES,S=state.freshLines;const f=(S?.at||0)>(C?.at||0)?S:C; // nyaste omgången vinner
  const B=window.BB_BANK;if(!B||(f?.at||null)===freshAt)return;
- if(!bankOrig){bankOrig={};BANK_GROUPS.flat().forEach(k=>{if(B[k])bankOrig[k]={H:[...B[k].H],G:[...B[k].G]};});}
- freshAt=f?.at||null;freshSet=new Set();
+ if(!bankOrig){bankOrig={};[...BANK_GROUPS.flat(),'goalRush'].forEach(k=>{if(B[k])bankOrig[k]={H:[...B[k].H],G:[...B[k].G]};});addClaudeExtras(B,C);}
+ freshAt=f?.at||null;freshSet=new Set(claudeExtras);
  Object.keys(bankOrig).forEach(k=>{B[k].H=[...bankOrig[k].H];B[k].G=[...bankOrig[k].G];});
  if(f?.sets)Object.entries(f.sets).forEach(([k,v])=>{if(!bankOrig[k])return;['H','G'].forEach(w=>{const add=(v?.[w]||[]).filter(x=>typeof x==='string'&&x.trim());add.forEach(x=>freshSet.add(x));B[k][w]=[...add,...bankOrig[k][w]];});});
 }

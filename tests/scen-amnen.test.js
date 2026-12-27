@@ -138,3 +138,26 @@ test('en gammal final som avgjordes på straffar kallas inte kryss',()=>{
   for(let i=0;i<100;i++)assert.doesNotMatch(L.studio(['niva','olsson'],[],'',p)[1].text,/kryss|ingen blev riktigt glad/);
  }
 });
+
+// Marlin 2026-12-27: "det blir roligast om det bara är han som tar upp det".
+test('derbyt: bara Hanäs tar upp det, med rätt resultat, och bara den uppringde svarar',()=>{
+ const t=evenings[1].tournaments[0],h=['svanemar','arnesson','spangberg','thapper'],about=/senaste derbyt|derbyt slutade|derbyt med|Derbyt, |prata om derbyt|säga derbyt|nämna derbyt|i derbyt/i;
+ for(const [ifk,hacken,won,score] of [[1,3,'hacken','3–1'],[2,1,'ifk','2–1'],[2,2,'even','2–2'],[0,0,'even','0–0']])for(let i=0;i<240;i++){
+  const hosts=['hanas',h[i%4],h[(i+1)%4]].sort(()=>Math.random()-.5),d=L.derbyTalk(hosts,{id:'d1',date:'2026-12-20',ifk,hacken},null);
+  assert.equal(d.won,won);assert.equal(d.score,score);
+  const l=L.podcast(hosts,t,i%3,i%20,null,d),at=l.map((x,k)=>x.text&&about.test(x.text)?k:-1).filter(k=>k>=0);
+  assert.equal(at.length,1,JSON.stringify(l));const k=at[0];
+  assert.equal(l[k].who,'hanas');assert.ok(l[k].text.includes(score),l[k].text);assert.equal(l[k+1].who,'caller');
+  for(let j=1;j<l.length;j++)if(l[j].who)assert.notEqual(l[j].who,l[j-1].who,JSON.stringify(l));
+  for(const x of l)if(x.text)assert.doesNotMatch(x.text,/undefined|NaN|=>/);
+  for(const x of hosts)assert.ok(l.slice(l.findIndex(y=>y.type==='call')).some(y=>y.who===x));
+ }
+ for(let i=0;i<100;i++)for(const x of L.podcast(['hanas','thapper','svanemar'],t,i%3,i%20))if(x.text)assert.doesNotMatch(x.text,about);
+});
+test('derbyt: nytt resultat tas alltid upp en gång, sedan ibland, och aldrig utan Hanäs',()=>{
+ const g={id:'d1',date:'2026-12-20',ifk:1,hacken:0},hs=['hanas','thapper','svanemar'];let n=0;
+ for(let i=0;i<1000;i++){assert.ok(L.derbyTalk(hs,g,'d0'));if(L.derbyTalk(hs,g,'d1'))n++;assert.equal(L.derbyTalk(['arnesson','thapper','svanemar'],g,null),null);}
+ assert.ok(n>180&&n<320,String(n));assert.equal(L.derbyTalk(hs,undefined,null),null);
+ const mem={};T.plan({type:'podcast',call:1,hosts:hs,derby:'d1',lines:[]},mem,[]);assert.equal(mem.derby,'d1');
+ assert.match(L.derbyFacts(L.derbyTalk(hs,g,null),1),/IFK Göteborg vann med 1–0.*bara Jonatan svarar/);assert.equal(L.derbyFacts(null,1),'');
+});

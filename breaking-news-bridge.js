@@ -42,7 +42,7 @@
   const line=intro.pick(news.id,last);
   try{localStorage.setItem(LAST_INTRO,line.key)}catch{}
   return new Promise(resolve=>{
-   const au=new Audio(intro.url(line.key));
+   const au=new Audio(intro.url(line.key));window.BB_MUN?.follow(au,line.who);
    const finish=()=>{clearTimeout(startTimer);clearTimeout(maxTimer);window.removeEventListener('bb-mute-change',onMute);window.bbStopNewsIntro=null;au.onended=au.onerror=au.onplaying=null;au.pause();resolve();};
    const onMute=()=>{if(window.bbVoicesMuted())finish();};
    const startTimer=setTimeout(finish,4000),maxTimer=setTimeout(finish,20000);
