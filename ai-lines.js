@@ -495,7 +495,42 @@ const CALLER_MOOD={
  1:{won:['Jag kollar på mina egna mål i repris och är lika förvånad varje gång.','Jag har ringt mamma, Häcken och grannen. I den ordningen. Grannen la på.','Jag har sprungit ett ärevarv runt kvarteret. Någon ringde vakten. Det var värt det.','Jag väntar på ett samtal från ledningen om min befordran. Det här är inte det samtalet.'],lost:['Jag mår bra. Jag har pratat med en vägg i en timme, och den höll med om allt.','Jag gör som jag säger åt barnen på fritids: jag är ledsen i fem minuter, sedan äter jag en banan.','Jag är inte sur. Jag är besviken på alla andra.','Ingen passade mig. Jag har redan bokat Isaks säng.']},
  2:{won:['En kapten firar inte. En kapten planerar nästa turnering.','Jag spelade ett trumsolo på köksbordet. Kaninerna applåderade, tror jag.','Jag har gett laget ledigt till klockan åtta i morgon. Man får inte bli för hård.'],lost:['Inte godkänt. Vi kommer se över vissa befattningar.','Jag har trummat av mig det värsta. Grannen har varit här två gånger.','Kaninerna har inte sagt något, men jag ser hur de tittar.']}
 };
-function podcast(hosts,tour,callPlayer,bgIndex,prev){
+// Marlin 2026-12-27: Hanäs, och bara han, tar ibland upp senaste derbyt (derby.js) med den som rings upp.
+// Ett nytt resultat kommer alltid upp första gången Hanäs är med, sedan bara då och då.
+const DERBY_AGAIN=.25;
+function derbyTalk(hosts,game,seenId){
+ if(!game||!hosts.includes('hanas')||(game.id===seenId&&Math.random()>=DERBY_AGAIN))return null;
+ const won=game.ifk>game.hacken?'ifk':game.hacken>game.ifk?'hacken':'even';
+ return{id:game.id,date:game.date,won,score:Math.max(game.ifk,game.hacken)+'–'+Math.min(game.ifk,game.hacken)};
+}
+const DERBY_ASK={
+ jonatan:{
+  ifk:[s=>`Jonatan, vi måste prata om derbyt. IFK Göteborg vann med ${s}, och jag har hållit inne med det hela avsnittet. Hur är stämningen på Hisingen?`,s=>`Du trodde att du slapp undan, Jonatan. ${s} till Blåvitt i senaste derbyt! Ska vi hålla en tyst minut för Häcken?`,s=>`Senaste derbyt, Jonatan. Blåvitt vann med ${s}. Jag har ramat in resultatet, vill du ha ett eget exemplar till toaletten?`],
+  hacken:[s=>`Det här gör ont att säga, Jonatan. Häcken slog IFK Göteborg med ${s} i senaste derbyt. Kan du njuta lite tystare?`,s=>`Jonatan, jag är blåvit men jag är ingen fegis. ${s} till Häcken i derbyt. Grattis. Så, nu behöver jag något starkt att dricka.`,s=>`Vi tar det jobbiga nu. Du vann derbyt med ${s}, Jonatan, ensam mot två blåvita. Hur länge tänker du leva på det?`],
+  even:[s=>`Derbyt, Jonatan! ${s} mellan IFK Göteborg och Häcken. Jag räknar det som en seger för Blåvitt, vad säger du?`,s=>`Senaste derbyt slutade ${s}, Jonatan. Ingen i Göteborg får skryta. Hur står du ut?`]
+ },
+ blue:{
+  ifk:[(s,n)=>`${n}, min blåvita broder, får jag bara säga derbyt? ${s} mot Häcken! Hur mycket har Jonatan fått höra?`,(s,n)=>`Vi kan inte lägga på utan att nämna derbyt, ${n}. Blåvitt slog Häcken med ${s}. Jag sov med halsduken på. Vad gjorde du?`],
+  hacken:[(s,n)=>`${n}, nu blir jag allvarlig. Häcken vann derbyt med ${s}. Ni var två blåvita mot en Jonatan. Förklara dig.`,(s,n)=>`Jag har försökt förtränga det, ${n}, men ${s} till Häcken i senaste derbyt? Vet du vad jag har fått höra på spårvagnen?`],
+  even:[(s,n)=>`${n}, derbyt slutade ${s} mot Häcken. Två blåvita mot en Jonatan, och ändå bara kryss. Hur gick det till?`,(s,n)=>`Senaste derbyt, ${n}. ${s} mot Häcken. Ska jag vara nöjd eller lägga mig på golvet?`]
+ }
+};
+const DERBY_REPLY={
+ 0:{ifk:['Jag har klippt ihop en film om det. Jonatans ansikte är med i slow motion. Länge.','Vi var ödmjuka i segern. Vi sjöng bara utanför hans dörr i en timme.','Jonatan fick en kram. Sedan fick han resultatet på en tårta.'],
+  hacken:['Vi tar det internt, jag och August. Det blir ett kort möte med långa tystnader.','Jag har letat efter fel i inspelningen. Felet var tyvärr vi.','Kameran råkade vara avstängd. Alltså har det inte hänt.'],
+  even:['Vi lät Jonatan ta en poäng. Det är välgörenhet, och det är avdragsgillt.','Det kändes som en förlust för honom och en seger för oss. Jag har klippt det så.']},
+ 1:{ifk:['Det var två mot en! Det är inget derby, det är ett överfall.','Hisingen sover inte. Hisingen laddar om. Och gråter lite, men mest laddar om.','Nu bryts det, Jocke. Tunnel. Jag är i en tunnel. Tuuut.'],
+  hacken:['Ensam mot två! Jag har börjat signera autografer på bussen. Ingen har bett om det.','Tills jag dör, Jocke. Och sedan ska det stå på stenen.','Säg det en gång till. Långsamt. Jag spelar in det och har det som väckarklocka.'],
+  even:['Jag var en, de var två. I min värld är det seger, guld och parad.','Oavgjort? Jag höll emot två vuxna män. Det kallas hjältedåd, Jocke.']},
+ 2:{ifk:['En kapten hånar inte en slagen motståndare. Jag gjorde det bara tills han gick hem.','Jag trummade segermarschen på hans dörr. Han öppnade inte.','Vi hade en plan, och den hette August. Isak var också där.'],
+  hacken:['Jag har utrett matchen. Utredningen visar att det var Isak.','Kaptenen tar ansvar. Isak tar straffet.','Vi pratar inte om det hemma. Kaninerna har fått munkavle.'],
+  even:['Ett strategiskt kryss. Jag förklarar strategin när jag har kommit på den.','Lägg dig på golvet, Jocke. Isak ligger redan där, på min order.']}
+};
+function derbyFacts(d,cp){
+ if(!d)return '';
+ return `DERBYSNACK: trions eget derby, där Isak och August är IFK Göteborg och Jonatan är BK Häcken. Senaste derbyt (${d.date}): ${d.won==='even'?'oavgjort '+d.score:(d.won==='ifk'?'IFK Göteborg':'BK Häcken')+' vann med '+d.score}. Bara Hanäs tar upp det, på sin plats i mallen, och bara ${N[cp]} svarar. De andra värdarna nämner det inte. Behåll ämnet, vinnaren och resultatet på de två replikerna, men formulera dem på nytt. Hitta inte på målskyttar eller händelser som om de vore fakta. Derbyt räknas inte in i statistiken.`;
+}
+function podcast(hosts,tour,callPlayer,bgIndex,prev,derby){
  const ms=tour.matches||[];const t=sum(ms),L=linkCounts(ms);
  const won=!!(tour.outcome==='winner'||tour.won),how=won?'won':'lost';const {goals:tg,assists:ta,best}=tourAwards(ms);
  const lead=hosts.includes('svanemar')?'svanemar':hosts[0];const [second,third]=hosts.filter(h=>h!==lead);
@@ -524,7 +559,8 @@ function podcast(hosts,tour,callPlayer,bgIndex,prev){
  say('caller',CALLER_MOOD[cp][how]);
  const fedBy=[0,1,2].filter(x=>x!==cp&&L[x][cp]>0).sort((a,b)=>L[b][cp]-L[a][cp])[0];
  const fedTo=[0,1,2].filter(x=>x!==cp&&L[cp][x]>0).sort((a,b)=>L[cp][b]-L[cp][a])[0];
- if(fedBy!==undefined){
+ if(derby&&q2==='hanas'){/* derbyt nedan är hans fråga */}
+ else if(fedBy!==undefined){
   say(q2,HOST[q2].fedBy,N[fedBy]);
   say('caller',{0:['Jag gav honom en hyllningsfilm. Sex minuter, varav fem är jag.','Han får vara med på omslaget. Lite i bakgrunden, men i fokus.',fedBy===2?'Tacket är dokumenterat på film. Kaptenen grät. Eller så var det lök.':'Jag har noterat det i protokollet, med understrykning.'],1:[`Jag tackade ${N[fedBy]} genom att göra mål. Det är det finaste man kan ge en vän.`,`Jag köpte en öl till ${N[fedBy]}. Sedan drack jag den. Men tanken räknas.`,`Jag kramade ${N[fedBy]} så länge att han bad mig sluta. Två gånger.`],2:['Han har fått ett handslag. Fast, torrt, två sekunder.','Jag sa "bra jobbat" till honom. Han har skrivit upp datumet.','Jag köper honom en kebab. Utan extra kött, han ska inte bli bortskämd.']}[cp]);
  }else if(fedTo!==undefined){
@@ -535,9 +571,15 @@ function podcast(hosts,tour,callPlayer,bgIndex,prev){
   say('caller',{0:['Vi har en öppen dialog. Internt.','Vi hörs dagligen. Via ombud.'],1:['Vi pratar jättemycket. Mest jag. Det kanske är där skon klämmer.','Vi kommunicerar med blickar. Mina är väldigt tydliga.'],2:['Det behövs inte. Alla vet vad kaptenen tycker.','Vi hade tyst vecka. Det var min idé, och ingen protesterade.','Bra fråga. Jag kallar till möte.']}[cp]);
  }
  const mate=[0,1,2].filter(x=>x!==cp)[Math.random()<.5?0:1];
- const [ask,answers]=rnd(POD_LAST);
- lines.push({who:q3,text:ask(N[mate])});
- say('caller',answers[cp]);
+ if(derby){
+  lines.push({who:'hanas',text:rnd(DERBY_ASK[cp===1?'jonatan':'blue'][derby.won])(derby.score,n)});
+  say('caller',DERBY_REPLY[cp][derby.won]);
+ }
+ if(!derby||q3!=='hanas'){
+  const [ask,answers]=rnd(POD_LAST);
+  lines.push({who:q3,text:ask(N[mate])});
+  say('caller',answers[cp]);
+ }
  // Marlin 2026-12-27: ett ordentligt hejdå till spelaren, och sedan en vanlig poddavslutning.
  const host=q3===lead?q1:q3;say(host,HOST[host].bye,n);
  say('caller',CALLER_BYE[cp]);
@@ -656,5 +698,5 @@ function chantText(key){
 function chant(scorer,assister,h){return chantText(chantKey(scorer,assister,h));}
 function chantKeys(){const k=[];for(const p of [0,1,2])CHANTS[p].forEach((_,i)=>k.push('p'+p+'-'+i));for(const a of [0,1,2])for(const s of [0,1,2])if(a!==s)k.push('a'+a+'-'+s);return k;}
 
-window.BB_AI_LINES={N,notable,interview,pressConf,studio,podcast,podcastFacts,tourAwards,formUp,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
+window.BB_AI_LINES={N,notable,interview,pressConf,studio,podcast,podcastFacts,derbyTalk,derbyFacts,tourAwards,formUp,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
 })();

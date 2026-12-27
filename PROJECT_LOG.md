@@ -265,3 +265,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - `commentator-bank-claude.js` har en ny omgång: reservreplikerna vid mål och kort (när AI:n är av, för långsam eller slut på budget) och allt som aldrig är AI (hälsningar, avspark, slutsignal, turneringens början och slut). Raderna från 21 december hade aldrig hörts på en spelkväll och ligger kvar, utom elva svaga.
 - Filen kan nu också ha `players` (rader för en viss spelare), `dialog`, `goalRush` och `welcome` (hälsningen när sidan öppnas, ersätter `V8_WELCOMES`). `addClaudeExtras` i ai-scenes.js lägger in dem.
 - Filen är offentlig: ta aldrig med något ur spelarnas egna karaktärsbeskrivningar. Aldrig ställningen i matchen.
+
+## 2026-12-27 – Derbysnack i podden (Marlins önskemål)
+- Pixel-Hanäs, och bara han, tar upp senaste resultatet från derbyt (`state.derbyMatches`) med den som rings upp. Ingen annan figur börjar prata om derbyt (`BREDD_TEXT` i api/ai-scene.js).
+- Ett nytt resultat tas alltid upp första gången Hanäs är med, sedan i ungefär vart fjärde avsnitt med honom. `state.sceneTopics.derby` minns vilket derby som har tagits upp. Kod: `derbyTalk`, `derbyFacts`, `DERBY_ASK` och `DERBY_REPLY` i ai-lines.js.
