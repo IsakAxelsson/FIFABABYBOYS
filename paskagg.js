@@ -2,7 +2,7 @@
    Streakern: 1 match av 100, när resultatet är sparat. Samma matcher på alla skärmar.
    Gåsen: 1 gång av 100 när någon öppnar Statistik, högst varannan månad på samma skärm. Lånar bara siffran på skärmen, aldrig ur statistiken.
    Fel nummer i podden: 1 podd av 25 (Marlin). Replikerna läggs till efter att AI:n har skrivit klart, så det kostar inget.
-   Streakern finns bara på datorn (Marlin), och där kan man fånga honom. Annars går alla klick igenom, så det går alltid att fortsätta trycka på sidan.
+   Streakern finns bara på datorn (Marlin), och där kan man fånga honom. Under tiden är sidan låst där. Gåsen tar inte emot klick, så det går alltid att fortsätta trycka på sidan.
    Bilderna klipps med /mnt/project-files/hemliga-handelser/klipp.py. Ta bort paskagg-raderna i index.html för att stänga av. */
 (function(root){
  'use strict';
@@ -81,87 +81,87 @@
  // Vakternas vrål innehåller ett namn. Det ligger i den privata databasen, eftersom koden är öppen. Utan inloggning ropar de STANNA.
  async function fetchShout(){
   const token=typeof sessionToken==='function'&&sessionToken();
-  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok)return String((await r.json()).name||'').slice(0,24)||'STANNAAAA!';}catch{}
-  return 'STANNAAAA!';
+  if(token)try{const r=await fetch('/api/konto',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{"action":"agg_rop"}'});if(r.ok){const d=await r.json();return{text:String(d.name||'').slice(0,24)||'STANNAAAA!',ljud:/^data:audio\//.test(d.ljud||'')?d.ljud:null};}}catch{}
+  return{text:'STANNAAAA!'};
  }
  // Han springer tills någon fångar honom (Marlin 2026-12-27), bara på datorn: håll inne musknappen på honom så sprattlar han
- // tills vakterna är framme. Släpper man innan dess rymmer han. Vanliga klick går igenom honom till sidan under.
+ // tills vakterna är framme. Släpper man innan dess rymmer han. Vakterna är för långsamma för att ta honom själva.
+ // Hela sidan är låst tills han är fångad (Marlin). Mobilen påverkas inte.
  // Startar nästa match, eller kommer något annat upp på skärmen, springer han ut själv.
- const computer=matchMedia('(hover:hover) and (pointer:fine)'),OTHER=BUSY.replace(',.bb-agg',''),HOLD=200,GIVE_UP=10*60e3;
+ const computer=matchMedia('(hover:hover) and (pointer:fine)'),OTHER=BUSY.replace(',.bb-agg','');
  async function streaker(){
   if(document.querySelector('.bb-agg'))return;
-  const [shout]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort','streaker-fangad','streaker-bortford'])]);
+  const [{text:shout,ljud}]=await Promise.all([fetchShout(),load(['streaker','vakt-lang','vakt-kort','streaker-fangad','streaker-bortford'])]);
   if(document.querySelector(BUSY))return;
   const box=el('div','bb-agg',document.body);box.setAttribute('aria-hidden','true');
   const W=()=>innerWidth,size=innerHeight*.5,floor=()=>innerHeight-size*.97,speed=Math.max(420,innerWidth*.42)/1000,w=size*.75;
   const cast={lang:figure(box,'vakt-lang',size),kort:figure(box,'vakt-kort',size),he:figure(box,'streaker',size)},{he,lang,kort}=cast;
   const say=(f,text,top='9%')=>{f.b?.remove();f.b=null;if(!text)return;f.b=bubble(f,text);f.b.classList.toggle('rop',text===shout);f.b.style.top=top;};
-  const put=f=>{f.node.style.transform=`translate(${f.x}px,${f.y}px)`;f.node.classList.toggle('vand',!!f.left);};
+  const put=f=>{f.node.style.transform=`translate(${f.x}px,${f.y-(f.hopp||0)}px)`;f.node.classList.toggle('vand',!!f.left);};
   // Flyttar mot en punkt med högst max bildpunkter. Tittar åt det håll den rör sig.
-  const move=(f,x,y,max)=>{const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>1)f.left=dx<0;const k=d>max?max/d:1;f.x+=dx*k;f.y+=dy*k;return d<=max;};
+  const move=(f,x,y,max)=>{const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy);if(Math.abs(dx)>4)f.left=dx<0;const k=d>max?max/d:1;f.x+=dx*k;f.y+=dy*k;return d<=max;};
   const away=right=>right?W()+w*.15:-w*1.15,lane=()=>floor()-Math.random()*innerHeight*.28;
-  for(const f of Object.values(cast)){f.x=away(false);f.y=floor();f.walk(480);put(f);}kort.walk(560);
+  for(const f of Object.values(cast)){f.x=away(false);f.y=floor();put(f);}he.walk(440);lang.walk(620);kort.walk(700);
+  lang.x-=w*.5;kort.x-=w*1.4;
+  box.classList.add('las');document.activeElement?.blur();
 
-  // Den som leder springer efter punkterna i route. De andra följer hans spår en stund efter.
-  let mode='spring',route=[],trail=[],lead={x:he.x,y:he.y},clock=0,rest=0,pass=0,back=false,held=0,carry=null,pace=1;
-  const NORMAL={he:0,lang:750,kort:1500},BACK={kort:0,he:1000};let lag=NORMAL;
-  function plan(){
-   const right=lead.x<0;back=++pass%4===3;lag=back?BACK:NORMAL;pace=back?.65:1; // var fjärde gång är det han som jagar vakten
-   say(lang,shout);say(kort,back?'Var tog han vägen?':shout,'31%');say(he,'');
-   const turns=back?0:Math.floor(Math.random()*3);route=[];lead.y=lane();
+  // Vakternas inspelade rop, den korta strax efter och lite mörkare. Högtalarknappen tystar.
+  const sounds=ljud?[1,.86].map(v=>{const a=new Audio(ljud);a.preservesPitch=false;a.playbackRate=v;a.volume=.8;return a;}):[];let late=0;
+  const quietNow=()=>{clearTimeout(late);sounds.forEach(a=>a.pause());};
+  const roar=()=>{if(!sounds.length||window.bbVoicesMuted?.())return;quietNow();const play=a=>{a.currentTime=0;a.play().catch(()=>{});};play(sounds[0]);late=setTimeout(play,650,sounds[1]);};
+  const onMute=()=>{if(window.bbVoicesMuted?.())quietNow();};addEventListener('bb-mute-change',onMute);
+
+  let mode='spring',route=[],rest=0,held=0,carry=null,pace=1,pass=0;
+  function plan(){ // ett varv: in från ena kanten, kanske några vändningar, ut igen
+   const right=he.x<0,turns=pass++?Math.floor(Math.random()*4):0;route=[];he.y=lane();pace=1;
+   say(he,'');say(lang,shout);say(kort,shout,'31%');roar();
    for(let i=0,r=right;i<turns;i++,r=!r)route.push({x:(r?.62+Math.random()*.2:.05+Math.random()*.2)*W(),y:lane()});
    route.push({x:away(turns%2?!right:right),y:lane()});
   }
-  const leave=quick=>{pace=quick;back=false;lag=NORMAL;lead.x=he.x;lead.y=he.y;trail=[];route=[{x:away(he.x+w/2>W()/2),y:floor()}];};
+  const leave=quick=>{pace=quick;route=[{x:away(he.x+w/2>W()/2),y:floor()}];};
 
-  let mouse={x:-1,y:-1},pending=0,swallow=false;
-  const over=()=>mode!=='gripen'&&mouse.x>he.x+w*.1&&mouse.x<he.x+w*.9&&mouse.y>he.y&&mouse.y<he.y+size;
+  let mouse={x:-1,y:-1};
+  const over=()=>mode!=='gripen'&&mouse.x>he.x&&mouse.x<he.x+w&&mouse.y>he.y-(he.hopp||0)-20&&mouse.y<he.y-(he.hopp||0)+size;
   const at=e=>{mouse={x:e.clientX,y:e.clientY};};
-  function grab(){
-   pending=0;if(mode!=='spring')return;
-   mode='fast';held=0;swallow=true;he.picture('streaker-fangad');he.walk(520);say(he,'NEJ! SLÄPP MIG!','6%');say(lang,shout);say(kort,shout,'31%');
-  }
-  function letGo(){
-   he.picture('streaker');he.walk(400);mode='spring';leave(1.45);say(he,'HAHA! Hej då!','6%');
-  }
+  function letGo(quick){he.picture('streaker');he.walk(400);mode='spring';leave(1.45);say(he,quick?'Du måste hålla fast mig!':'HAHA! Hej då!','6%');}
+  const drop=()=>{if(mode==='fast')letGo(held<400);};
   const on={
-   pointerdown(e){at(e);swallow=false;clearTimeout(pending);pending=0;if(e.button===0&&e.isPrimary&&mode==='spring'&&over())pending=setTimeout(grab,HOLD);},
-   pointermove:at,
-   pointerup(e){at(e);if(pending){clearTimeout(pending);pending=0;if(mode==='spring')say(he,'Du måste hålla fast mig!','6%');}if(mode==='fast')letGo();},
-   pointercancel(){clearTimeout(pending);pending=0;if(mode==='fast')letGo();},
-   blur(e){if(e.target===window)on.pointercancel();},
-   click(e){if(swallow){swallow=false;e.preventDefault();e.stopImmediatePropagation();}},
-   dragstart:stop,selectstart:stop,contextmenu:stop,touchmove:stop
+   pointerdown(e){at(e);if(e.button!==0||!e.isPrimary||mode!=='spring'||giveUp)return;
+    if(!over()){if(route.length)say(he,'Fånga mig först!','6%');return;}
+    mode='fast';held=0;he.y-=he.hopp||0;he.hopp=0;he.picture('streaker-fangad');he.walk(520);say(he,'NEJ! SLÄPP MIG!','6%');say(lang,shout);say(kort,shout,'31%');roar();},
+   pointermove:at,pointerup(e){at(e);drop();},pointercancel:drop,blur(e){if(e.target===window)drop();},
+   dragstart:stop,selectstart:stop,contextmenu:stop,touchmove:stop,wheel:locked,
+   keydown(e){if(!giveUp&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^F\d/.test(e.key)&&e.key!=='Escape'){e.preventDefault();e.stopImmediatePropagation();}}
   };
-  function stop(e){if((pending||mode==='fast')&&e.cancelable)e.preventDefault();}
+  function locked(e){if(!giveUp&&e.cancelable)e.preventDefault();}
+  function stop(e){if(mode==='fast'&&e.cancelable)e.preventDefault();}
   for(const [k,fn] of Object.entries(on))addEventListener(k,fn,{capture:true,passive:false});
 
-  const begun=Date.now();let checked=0,giveUp=false;
+  let checked=0,giveUp=false;
   function tick(dt){
-   clock+=dt;const step=speed*dt;
+   const step=speed*dt;
    if(!giveUp&&(checked+=dt)>250){checked=0;
-    if(playing()||typing()||document.querySelector(OTHER)||Date.now()-begun>GIVE_UP){
-     giveUp=true;clearTimeout(pending);pending=0;
-     if(mode==='fast')letGo();if(mode==='spring')leave(1.9);
+    if(playing()||typing()||document.querySelector(OTHER)){
+     giveUp=true;drop();if(mode==='spring')leave(1.9);
+     box.classList.remove('las','hall');quietNow(); // sidan fungerar igen direkt
     }
    }
    if(mode==='spring'){
-    if(!route.length){
-     if((rest+=dt)>(back?1900:1700)){if(giveUp)return true;rest=0;plan();}
-    }else if(move(lead,route[0].x,route[0].y,step*pace))route.shift();
-    trail.push({t:clock,x:lead.x,y:lead.y});while(trail.length>2&&trail[1].t<clock-3000)trail.shift();
-    for(const [n,f] of Object.entries(cast)){
-     if(lag[n]===undefined)continue; // väntar utanför skärmen
-     let p=trail[0];for(const q of trail)if(q.t<=clock-lag[n]/pace)p=q;else break;
-     move(f,p.x,p.y,step*pace*1.6);put(f);
+    if(route.length){if(move(he,route[0].x,route[0].y,step*pace))route.shift();if(!route.length)say(kort,'Var tog han vägen?','31%');}
+    else if(!giveUp&&(rest+=dt)>1500){rest=0;plan();}
+    // Springer han mot en vakt hoppar han över honom
+    const near=Math.min(...[lang,kort].map(f=>Math.abs(f.x-he.x))),up=near<w*1.1?Math.cos(near/(w*1.1)*Math.PI/2)*Math.max(0,Math.min(size*.75,he.y-innerHeight*.06)):0;
+    he.hopp=(he.hopp||0)+(up-(he.hopp||0))*(1-Math.exp(-dt/70));put(he);let out=!route.length;
+    for(const [f,v] of [[lang,.4],[kort,.33]]){ // alltid efter honom, alltid för sent
+     const x=giveUp?away(f.x+w/2>W()/2):Math.min(W()-w*.6,Math.max(-w*.4,he.x+(he.left?w*.5:-w*.5)));
+     if(!move(f,x,floor(),step*(giveUp?1.7:v))&&giveUp)out=false;put(f);
     }
+    if(giveUp&&out)return true;
    }else if(mode==='fast'){
     held+=dt;const k=1-Math.exp(-dt/60);he.x+=(mouse.x-w*.5-he.x)*k;he.y+=(mouse.y-size*.3-he.y)*k;put(he);
-    move(lang,he.x-w*.62,floor(),step*1.5);move(kort,he.x+w*.62,floor(),step*1.35);
-    const near=(f,x)=>Math.abs(f.x-x)<w*.2,a=near(lang,he.x-w*.62),b=near(kort,he.x+w*.62);if(a)lang.left=false;if(b)kort.left=true;put(lang);put(kort);
-    if(held>1500&&a&&b||held>9000){
-     mode='gripen';for(const f of Object.values(cast))say(f,'');
-    }
+    const l=he.x-w*.62,r=he.x+w*.62;move(lang,l,floor(),step*.85);move(kort,r,floor(),step*.8);
+    const a=Math.abs(lang.x-l)<w*.2,b=Math.abs(kort.x-r)<w*.2;if(a)lang.left=false;if(b)kort.left=true;put(lang);put(kort);
+    if(held>1500&&a&&b||held>9000){mode='gripen';for(const f of Object.values(cast))say(f,'');}
    }else if(!carry){ // ner på marken innan de går iväg med honom
     he.y=Math.min(floor(),he.y+step*2.2);put(he);
     if(he.y>=floor()){
@@ -171,7 +171,7 @@
    }else{
     carry.x+=step*(giveUp?1.2:.42);put(carry);if(carry.x>W()+20)return true;
    }
-   document.documentElement.classList.toggle('bb-agg-hand',over());
+   box.classList.toggle('hall',mode==='fast');box.classList.toggle('over',over());
    return false;
   }
   try{
@@ -181,8 +181,8 @@
     last=now;requestAnimationFrame(f);
    });});
   }finally{
-   clearTimeout(pending);for(const [k,fn] of Object.entries(on))removeEventListener(k,fn,{capture:true});
-   document.documentElement.classList.remove('bb-agg-hand');box.remove();
+   quietNow();removeEventListener('bb-mute-change',onMute);for(const [k,fn] of Object.entries(on))removeEventListener(k,fn,{capture:true});
+   box.remove();
   }
  }
  // Väntar tills resultatet, Olof och nyheterna är klara. Startar nästa match innan dess blir det inget.

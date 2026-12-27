@@ -303,6 +303,17 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-28 – Fånga streakern (Marlins önskemål)
 - Streakern finns bara på datorn och springer tills någon fångar honom. Håll inne musknappen på honom: han sprattlar tills vakterna är framme och bär ut honom. Släpper man innan dess rymmer han.
-- Klick tas emot på fönstret, inte på figuren, så ett vanligt klick går alltid igenom till sidan. Bara klicket efter ett långt tryck stoppas.
-- Han springer ut själv när nästa match startar, när en scen, nyhet eller ruta öppnas, när någon skriver i ett fält, eller efter tio minuter.
+- Hela sidan på datorn är låst tills han är fångad (Marlins beslut). Mobilen påverkas inte, så mål går alltid att mata in där. Att ladda om sidan tar bort honom.
+- Vakterna är för långsamma för att hinna ikapp honom. Först när någon håller fast honom kommer de fram.
+- Vakternas röst spelas in en gång av admin i Inställningar ("Hemligt ljud") och ligger under `agg_ljud` i babyboys_ai_profiles, eftersom den säger ett namn. En sparad inspelning görs aldrig om, och kortet försvinner när den finns.
+- Han springer ut själv, och sidan låses upp direkt, när nästa match startar från mobilen eller när en scen eller nyhet öppnas.
 - Bilderna klipps med klipp-fanga.py i projektmappen hemliga-handelser.
+
+## 2026-12-28 – Mål från både mobilen och datorn (Marlins önskemål)
+- Admin kan vara inloggad på båda skärmarna och mata in om vartannat. Förut sparades hela statistiken rakt av, så en skärm som låg efter kunde skriva över den andras mål.
+- Varje sparning får ett nummer (`rev`) och går bara igenom om databasen fortfarande har det nummer som skärmen såg senast. Annars hämtas det nya och ändringarna läggs ihop (`merge` i sammanfoga.js, `writeState` i index.html). Mål, assist och kort räknas ihop.
+- `revs` är de senaste 200 numren. Försvinner svaret på en sparning ser skärmen där om den gick fram, så att målet inte räknas två gånger.
+- Rutor som står öppna medan den andra skärmen går vidare (Avsluta match, Ny match, turnering) sparar inget (`stillFits`).
+- Röst och AI beställs bara av skärmen där knappen trycktes (`foreignEventId`).
+- Trycker båda skärmarna in samma mål blir det två mål. Ångra tar bort det ena.
+- En flik med den gamla koden kan fortfarande skriva över. Ladda om alla admin-skärmar efter publicering.

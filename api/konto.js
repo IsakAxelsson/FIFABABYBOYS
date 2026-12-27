@@ -62,7 +62,9 @@ module.exports=async function handler(req,res){
    if(!can(who,'character'))return send(res,403,{error:'Välj ett eget lösenord först'});
    const r=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.'+action);
    if(!r.ok)throw Error('Supabase HTTP '+r.status);
-   return send(res,200,{name:(await r.json())[0]?.content||''});
+   const out={name:(await r.json())[0]?.content||''};
+   if(action==='agg_rop'){const l=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.agg_ljud');const ljud=l.ok&&(await l.json())[0]?.content;if(ljud)out.ljud=ljud;}
+   return send(res,200,out);
   }
 
   if(!who.admin)return send(res,403,{error:'Endast admin'});

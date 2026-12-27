@@ -95,6 +95,9 @@ test('namnet till pokallyftets bubbla lämnas bara till inloggade',async()=>{
  db.profiles.push({key:'agg_rop',content:'TESTROP!'});
  assert.equal((await call(konto,{body:{action:'agg_rop'}})).code,401);
  assert.deepEqual((await call(konto,{token:token(admin),body:{action:'agg_rop'}})).body,{name:'TESTROP!'});
+ db.profiles.push({key:'agg_ljud',content:'data:audio/mpeg;base64,AA=='});
+ assert.deepEqual((await call(konto,{token:token(admin),body:{action:'agg_rop'}})).body,{name:'TESTROP!',ljud:'data:audio/mpeg;base64,AA=='});
+ assert.equal((await call(konto,{body:{action:'agg_rop'}})).code,401);
  const temp=add({email:'j3@x.se',password:'tillfalligt',app_metadata:{babyboys_player:'Jonatan',babyboys_temp:true}});
  assert.equal((await call(konto,{token:token(temp),body:{action:'lyft_name'}})).code,403);
 });

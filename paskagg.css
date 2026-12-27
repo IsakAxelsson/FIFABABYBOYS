@@ -1,4 +1,4 @@
-/* Sällsynta händelser (paskagg.js). Ligger under scenerna och nyheterna, och går alltid att klicka igenom. */
+/* Sällsynta händelser (paskagg.js). Ligger under scenerna och nyheterna, och går att klicka igenom, utom på streakern. */
 .bb-agg{position:fixed;inset:0;z-index:9000;overflow:hidden;pointer-events:none;user-select:none}
 .bb-agg-figur{position:absolute;left:0;top:0;width:var(--w);height:var(--h);will-change:transform}
 .bb-agg-kropp{position:absolute;inset:0}
@@ -10,4 +10,7 @@
 .bb-agg-siffra{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
 .bb-agg-prat.rop{border-width:4px;color:#c4121a;font-size:clamp(17px,2.3vw,34px);animation:bbAggRop .16s steps(2) infinite}
 @keyframes bbAggRop{from{rotate:-2deg}to{rotate:2deg}}
-html.bb-agg-hand,html.bb-agg-hand *{cursor:grab!important}
+/* Sidan är låst tills streakern är fångad */
+.bb-agg.las{pointer-events:auto;touch-action:none}
+.bb-agg.las.over{cursor:grab}
+.bb-agg.las.hall{cursor:grabbing}
