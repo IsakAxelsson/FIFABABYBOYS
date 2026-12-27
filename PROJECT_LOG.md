@@ -256,6 +256,11 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Slumpnyheter visas efter en match bara när ingen annan nyhet passade.
 - Vid matchstart går final och fredagsmys före nyheter om att en ny match startar.
 
+## 2026-12-27 – Glenn och Niklas utan ramar, med munnar som rör sig (Marlins önskemål)
+- Marlins nya bilder: `ai/kommentator-{niklas,glenn}-{stangd,oppen}.webp`. De ersätter de runda porträtten i kommentatorsrutan, vid Kvällens Babyboy och på derbysidan.
+- kommentatorer.js styr munnarna: med röst följer de ljudet (även före Breaking News), utan röst rör de sig ungefär så länge som repliken tar att läsa. Medan rutan visar "…" är de stängda.
+- kommentatorer.css ställer figurerna på rutans nederkant. Storleken styrs av kolumnbredden (`--face` i arena.css för mobilen).
+
 ## 2026-12-27 – Nya repliker till Glenn och Niklas (Marlins önskemål)
 - `commentator-bank-claude.js` har en ny omgång: reservreplikerna vid mål och kort (när AI:n är av, för långsam eller slut på budget) och allt som aldrig är AI (hälsningar, avspark, slutsignal, turneringens början och slut). Raderna från 21 december hade aldrig hörts på en spelkväll och ligger kvar, utom elva svaga.
 - Filen kan nu också ha `players` (rader för en viss spelare), `dialog`, `goalRush` och `welcome` (hälsningen när sidan öppnas, ersätter `V8_WELCOMES`). `addClaudeExtras` i ai-scenes.js lägger in dem.
