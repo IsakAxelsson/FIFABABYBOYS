@@ -19,16 +19,20 @@
  const DUO_CHANCE=0.5; // hur ofta duobilden visas när det finns en som passar
  // Hemliga filmgester, väldigt sällsynta. En bild visas bara när alla på den var med om målet:
  // {mal:'Isak',...} kräver att Isak gjorde målet, {par:[...],...} att den ena gjorde mål och den andra assisterade.
+ // Varje filmgest är fyra rörelsebilder: <film>-1.webp till <film>-4.webp. takt = [bild, millisekunder], den sista takten ligger kvar.
  const FILM_DIR='/firanden/film/',FILM_CHANCE=0.005; // chans för var och en av dem, vid varje mål där den passar
+ const matrix=[[1,500],[2,350],[3,450],[4,450],[3,450],[4,450],[3,450],[4,900]];
  const FILMS=[
-  {mal:'Isak',bild:'film-matrix-isak.webp'},{mal:'Jonatan',bild:'film-matrix-jonatan.webp'},{mal:'August',bild:'film-matrix-august.webp'},
-  {mal:'August',bild:'film-hajen.webp'},
-  {par:['August','Jonatan'],bild:'film-svanbaten.webp'},{par:['August','Jonatan'],bild:'film-lejonet.webp'},
-  {par:['Isak','Jonatan'],bild:'film-cykeln.webp'},{par:['August','Isak'],bild:'film-danslyftet.webp'}
+  {mal:'Isak',film:'film-matrix-isak',takt:matrix},{mal:'Jonatan',film:'film-matrix-jonatan',takt:matrix},{mal:'August',film:'film-matrix-august',takt:matrix},
+  {mal:'August',film:'film-hajen',takt:[[1,900],[2,700],[3,500],[4,350],[3,350],[4,1200]]},
+  {par:['August','Jonatan'],film:'film-svanbaten',takt:[[1,450],[2,450],[3,450],[4,450],[1,450],[2,450],[3,450],[4,850]]},
+  {par:['August','Jonatan'],film:'film-lejonet',takt:[[1,700],[2,500],[3,700],[4,300],[3,300],[4,300],[3,300],[4,900]]},
+  {par:['Isak','Jonatan'],film:'film-cykeln',takt:[[1,700],[2,700],[3,900],[4,1700]]},
+  {par:['August','Isak'],film:'film-danslyftet',takt:[[1,650],[2,450],[3,1100],[4,300],[3,300],[4,300],[3,300],[4,600]]}
  ];
  // Hämta bilderna i förväg så att firandet syns direkt vid mål.
  const keep=[];
- const preload=()=>[...GOALS.flat(),...DUOS.map(d=>DIR+d.bild),...FILMS.map(f=>FILM_DIR+f.bild)].forEach(src=>{const img=new Image();img.src=src;keep.push(img);});
+ const preload=()=>[...GOALS.flat(),...DUOS.map(d=>DIR+d.bild)].forEach(src=>{const img=new Image();img.src=src;keep.push(img);});
  if(document.readyState==='complete')preload();else addEventListener('load',preload,{once:true});
  // Alla bilder visas en gång i slumpad ordning innan någon kommer igen.
  const bags={},last={};
@@ -44,7 +48,7 @@
  const fits=(d,scorer,assister)=>d.par?d.par.includes(scorer)&&d.par.includes(assister):d.mal===scorer&&d.assist===assister;
  const nextFilm=(scorer,assister)=>{
   const match=FILMS.filter(f=>f.par?assister&&assister!==scorer&&fits(f,scorer,assister):f.mal===scorer);
-  return match[Math.floor(Math.random()/FILM_CHANCE)]?.bild||null;
+  return match[Math.floor(Math.random()/FILM_CHANCE)]?.film||null;
  };
  const shown=[];
  // Returnerar filnamnet på en filmgest eller duobild, eller null för den vanliga målbilden.
@@ -58,7 +62,19 @@
   const pool=match.filter(b=>age(b)===oldest),pick=pool[Math.floor(Math.random()*pool.length)];
   shown.push(pick);return pick;
  };
- window.bbDuoSrc=name=>DUOS.some(d=>d.bild===name)?DIR+name:FILMS.some(f=>f.bild===name)?FILM_DIR+name:null;
+ window.bbDuoSrc=name=>DUOS.some(d=>d.bild===name)?DIR+name:null;
+ // Spelar upp filmgesten i bilden. Returnerar hur länge den ska synas, eller null om det inte är någon filmgest.
+ window.bbPlayFilm=(img,name)=>{
+  const f=FILMS.find(x=>x.film===name);if(!f)return null;
+  const src=n=>FILM_DIR+name+'-'+n+'.webp',frames=[1,2,3,4].map(n=>{const x=new Image();x.src=src(n);return x;});
+  const length=f.takt.reduce((sum,[,ms])=>sum+ms,0),WAIT=1500; // bilderna hämtas först när de behövs, högst så här länge väntar filmen på dem
+  let started=false;
+  const start=()=>{if(started)return;started=true;let at=0;for(const [n,ms] of f.takt){setTimeout(()=>{if(img.isConnected&&!img.dataset.reserv)img.src=src(n);},at);at+=ms;}};
+  img.src=src(1);
+  Promise.all(frames.map(x=>x.decode())).then(start,()=>{}); // saknas en bild tar bildens egen reserv över
+  setTimeout(start,WAIT);
+  return length+400;
+ };
  window.BB_DUOS=DUOS;window.BB_FILMS=FILMS;
  // Går en bild inte att hämta visas en av originalen i stället.
  window.bbPoseFallback=i=>POSES[i][0];

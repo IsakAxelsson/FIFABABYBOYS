@@ -22,8 +22,8 @@ test('tio duobilder per par, rätt personer och alla bilder finns',()=>{
  assert.equal(fs.readdirSync(file('/firanden/match')).length,60);
 });
 // Vilka som syns på varje filmgest. Alla som syns måste ha gjort mål eller assist.
-const ON_FILM={'film-matrix-isak.webp':[0],'film-matrix-jonatan.webp':[1],'film-matrix-august.webp':[2],'film-hajen.webp':[2],
- 'film-svanbaten.webp':[1,2],'film-lejonet.webp':[1,2],'film-cykeln.webp':[0,1],'film-danslyftet.webp':[0,2]};
+const ON_FILM={'film-matrix-isak':[0],'film-matrix-jonatan':[1],'film-matrix-august':[2],'film-hajen':[2],
+ 'film-svanbaten':[1,2],'film-lejonet':[1,2],'film-cykeln':[0,1],'film-danslyftet':[0,2]};
 test('filmgester visas bara för dem som gjorde mål eller assist, 0,5 procent var',()=>{
  const real=Math.random,N=4000,seen=new Set();
  try{
@@ -40,4 +40,9 @@ test('filmgester visas bara för dem som gjorde mål eller assist, 0,5 procent v
  }finally{Math.random=real;}
  assert.deepEqual([...seen].sort(),Object.keys(ON_FILM).sort());assert.equal(BB_FILMS.length,seen.size);
 });
-test('alla filmgesternas bilder finns',()=>{for(const f of BB_FILMS)assert.ok(fs.existsSync(file(bbDuoSrc(f.bild))),f.bild);});
+test('alla filmgesternas rörelsebilder finns, och varje film använder alla fyra',()=>{
+ for(const f of BB_FILMS){
+  assert.deepEqual([...new Set(f.takt.map(t=>t[0]))].sort(),[1,2,3,4],f.film);
+  for(const n of [1,2,3,4])assert.ok(fs.existsSync(file('/firanden/film/'+f.film+'-'+n+'.webp')),f.film+'-'+n);
+ }
+});
