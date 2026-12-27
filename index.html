@@ -738,8 +738,8 @@ function bbSendEvent(ev){
 function celebrate(i,poseIndex,duo){
  let x=document.createElement('div');x.className='celebrate';
  let poses=(window.bbGoalPoses||POSES)[i],pose=poses[Number.isInteger(poseIndex)?poseIndex%poses.length:Math.floor(Math.random()*poses.length)];
- let img=document.createElement('img');img.onerror=()=>{img.onerror=null;if(window.bbPoseFallback)img.src=bbPoseFallback(i)};img.src=(duo&&window.bbDuoSrc&&bbDuoSrc(duo))||pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
- document.body.appendChild(x);setTimeout(()=>x.remove(),2200);
+ let img=document.createElement('img');img.onerror=()=>{img.onerror=null;img.dataset.reserv=1;if(window.bbPoseFallback)img.src=bbPoseFallback(i)};const film=duo&&window.bbPlayFilm?bbPlayFilm(img,duo):null;if(!film)img.src=(duo&&window.bbDuoSrc&&bbDuoSrc(duo))||pose;img.alt=PEOPLE[i]+' firar';x.appendChild(img);
+ document.body.appendChild(x);setTimeout(()=>x.remove(),film||2200);return film||2200;
 }
 function modal(title,body){$('modal').innerHTML=`<div class="popup-bg" onclick="if(event.target===this)closeModal()"><div class="popup"><div class="row" style="justify-content:space-between"><h2>${title}</h2><button class="btn red" onclick="closeModal()">✕</button></div>${body}</div></div>`}function closeModal(){$('modal').innerHTML=''}
 function openEvening(){if(!state.admin){go('history');return}let e=activeE();modal('📅 Spelkväll',`<p class="muted">${e?'Pågående kväll: '+e.date:'Ingen aktiv spelkväll'}</p><label>Datum</label><input type="date" id="eveningDate" value="${new Date().toISOString().slice(0,10)}"><div class="row" style="margin-top:16px"><button class="btn green" onclick="createEvening()">Starta ny spelkväll</button>${e?'<button class="btn red" onclick="endEvening()">Avsluta spelkväll</button>':''}</div><p class="muted">En kväll kan innehålla flera turneringar och varje turnering flera matcher.</p>`)}
