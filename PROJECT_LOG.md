@@ -217,6 +217,20 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - När hjulet stannar på en klubb visas ligan (`LEAGUES` i laghjul.js) och landet under namnet, så att laget går att hitta i FC27. Landslag har ingen liga. Klubbar utan egen liga i spelet står under Rest of World.
 - Inter, Milan och Atalanta heter något annat i spelet; det står också på kortet (`GAME_NAME`). Leicester ligger i EFL League One.
 
+## 2026-12-27 – Podden hyllar turneringens spelare (Marlins önskemål)
+- Podden tar i åtta avsnitt av tio upp flest mål, flest assist och turneringens spelare (flest poäng), delat vid lika. Annars pratar värdarna fritt som förut (`podcast` och `podcastFacts` i ai-lines.js).
+- Formen: har någon ökat sin andel av lagets poäng, mål eller assist med minst 15 procentenheter sedan förra turneringen tas det oftast upp (`formUp`). Turneringar med färre än tre matcher hoppas över (`previousTour` i ai-scenes.js).
+- Jämför bara turneringar, aldrig hela året: det kan avslöja galans vinnare.
+
+## 2026-12-27 – Karaktärerna avslöjar inga nyheter (Marlins önskemål)
+- Scenerna får bara nyheter som redan har visats (`shownNews` i api/ai-scene.js, tabellen `babyboys_news_shown`), de 12 senast visade, med hela texten och inte bara rubriken. Förut kom de senast inlagda med, även hemliga.
+- Nyheter från de senaste två minuterna hoppas över: de kan vara framlottade men vänta på att scenen ska ta slut.
+- Glenns och Niklas målkommentarer får fortfarande inga nyheter (kostnaden).
+
+## 2026-12-27 – August och Jonatan kan testa scenerna (Marlins önskemål)
+- Inloggad som August eller Jonatan finns rutan "Testläge" i Inställningar med intervjun, presskonferensen, studion, podden och ramsan (`canTest` i ai-scenes.js). De behöver inte starta något testläge, får inga nya rättigheter i databasen och inget sparas. AI och röster anropas aldrig.
+- Galan och "Hemlig scen" visas bara för admin. Rutan nämner dem inte för August och Jonatan.
+
 ## 2026-12-27 – Svagheter inför nästa spelkväll (Marlins önskemål)
 - Nätstrul: ett mål som inte kunde sparas ligger kvar och sparas igen var tredje sekund, med en gul rad tills det är klart. En misslyckad läsning låser inte längre sidan (`setUnsaved`, `loadCloud` i index.html).
 - "Nästa", "Hoppa över" och stängda nyheter följs åt mellan mobil och dator (samspel.js, Supabase Realtime broadcast, inget sparas). Reserv: admin skickar en händelse via databasen. Icke-admins mobiler styr aldrig andra skärmar.

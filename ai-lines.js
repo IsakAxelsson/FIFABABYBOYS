@@ -164,21 +164,55 @@ function studio(experts,tourMatches,team){
 // ---------- Curva Babyboys: podden efter turneringen ----------
 const HOST_NAMES={svanemar:'PIXEL-SVANEMAR',arnesson:'PIXEL-ARNESSON',spangberg:'PIXEL-SPÅNGBERG',thapper:'PIXEL-THAPPER',hanas:'PIXEL-HANÄS'};
 const LOCATIONS=['framför FIFA i vardagsrummet','i köket','i gaminghörnan','i sängen','på toa','på balkongen, det snöar','i bilen, det öser ner','på spårvagnen','vid busshållplatsen i ösregnet','på en fotbollsmatch','på nöjesparken','i mataffären','på hamburgerhaket','på gymmet','i replokalen','i filmstudion','i jobbilen','på fritids','ute i skärgården','i bastun'];
-function podcast(hosts,tour,callPlayer,bgIndex){
+// Marlin 2026-12-27: podden tar oftast upp flest mål, flest assist och turneringens spelare (flest poäng), och
+// gärna den som ökat sin andel av lagets poäng, mål eller assist sedan förra turneringen.
+const names=who=>who.length<2?N[who[0]]:who.slice(0,-1).map(i=>N[i]).join(', ')+' och '+N[who.at(-1)];
+const each=who=>who.length>1?' var':'';
+const ALL_THREE=.8,FORM_CHANCE=.75;
+const FORM_MIN={matches:3,total:8,up:15}; // färre matcher eller mål än så säger inget om formen; up = procentenheter
+const METRICS=[['poängen',pts],['målen',v=>v[0]],['assisten',v=>v[1]]];
+function tourAwards(matches){const {s}=sum(matches);return{goals:topBy(s,v=>v[0]),assists:topBy(s,v=>v[1]),best:topBy(s,pts),s};}
+// Störst ökning av andelen, eller null när ingen ökat tydligt eller underlaget är för litet.
+function formUp(prev,tour){
+ const a=sum(prev?.matches),b=sum(tour?.matches);if(a.played<FORM_MIN.matches||b.played<FORM_MIN.matches)return null;
+ let top=null;
+ for(const [what,f] of METRICS){
+  const ta=a.s.reduce((x,v)=>x+f(v),0),tb=b.s.reduce((x,v)=>x+f(v),0);if(ta<FORM_MIN.total||tb<FORM_MIN.total)continue;
+  for(const p of [0,1,2]){const from=Math.round(100*f(a.s[p])/ta),to=Math.round(100*f(b.s[p])/tb);
+   if(to-from>=FORM_MIN.up&&(!top||to-from>top.to-top.from))top={p,what,from,to};}
+ }
+ return top;
+}
+const cupName=t=>`${t?.type||'turneringen'}${t?.team?' med '+t.team:''}`;
+// Underlaget till AI:n, så att namnen och siffrorna alltid stämmer.
+function podcastFacts(tour,prev){
+ const a=tourAwards(tour.matches),f=formUp(prev,tour);if(!a.best.value)return '';
+ return `TURNERINGENS PRISER: flest mål ${names(a.goals.who)} (${a.goals.value}${each(a.goals.who)}); flest assist ${names(a.assists.who)} (${a.assists.value}${each(a.assists.who)}); turneringens spelare, flest poäng: ${names(a.best.who)} (${a.best.value}${each(a.best.who)}).`+
+  (f?` FORM: ${N[f.p]} stod för ${f.to} % av ${f.what} i den här turneringen, mot ${f.from} % i ${cupName(prev)}.`:'')+
+  ' När mallen tar upp ett pris eller formen: behåll namn och siffror, men blanda in det personliga som vanligt. Jämför aldrig med hela året.';
+}
+function podcast(hosts,tour,callPlayer,bgIndex,prev){
  const ms=tour.matches||[];const t=sum(ms),L=linkCounts(ms),tl=topLink(L);
- const won=tour.outcome==='winner'||tour.won;const tg=topBy(t.s,v=>v[0]),ta=topBy(t.s,v=>v[1]);
+ const won=tour.outcome==='winner'||tour.won;const {goals:tg,assists:ta,best}=tourAwards(ms);
  const lead=hosts.includes('svanemar')?'svanemar':hosts[0];const others=hosts.filter(h=>h!==lead);
  const team=tour.team||'laget',type=tour.type||'turneringen';
- const scorer=N[tg.who[0]];const lines=[];
+ const scorer=names(tg.who),nGoals=goals(tg.value)+each(tg.who);const lines=[];
  lines.push({who:lead,text:won?pick([`Välkomna till Curva Babyboys! ${type} med ${team} är avgjord, och Babyboys VANN. Vad är det vi bevittnar?`,`Curva Babyboys, vi sänder direkt. Turneringsseger med ${team}! Mamma mia!`]):pick([`Välkomna till Curva Babyboys. ${type} med ${team} är över, och det slutade inte bra. Vi måste sätta det här i perspektiv.`,`Curva Babyboys. Ingen pokal ikväll. ${t.w} vinster och ${t.l} förluster. Nu måste vi faktiskt prata om det här.`])});
  const hostLine={
-  svanemar:()=>`${scorer} med ${goals(tg.value)}. Det är Maradona-nivå. Nästan.`,
-  arnesson:()=>won?`Så jävla vackert. ${scorer} med ${goals(tg.value)}, det är otroligt fint.`:`Fullständigt haveri. Men ${scorer} gjorde ${goals(tg.value)}, det ska sägas.`,
-  spangberg:()=>won?`Det här var ett kollektiv. ${N[ta.who[0]]} med ${assists(ta.value)}. Mentalità!`:`Vad är det vi håller på med? Någon måste faktiskt ta ansvar, och jag tittar på ledningen.`,
-  thapper:()=>won?`${scorer} har gjort ${goals(tg.value)}. Det är ändå något fint i det. Jag ger honom smeknamnet "Kranen".`:`${t.l} förluster. Det är en otrolig nivå av misär. Man får ju ändå respektera det.`,
+  svanemar:()=>`${scorer} med ${nGoals}. Det är Maradona-nivå. Nästan.`,
+  arnesson:()=>won?`Så jävla vackert. ${scorer} med ${nGoals}, det är otroligt fint.`:`Fullständigt haveri. Men ${scorer} gjorde ${nGoals}, det ska sägas.`,
+  spangberg:()=>won?`Det här var ett kollektiv. ${names(ta.who)} med ${assists(ta.value)}${each(ta.who)}. Mentalità!`:`Vad är det vi håller på med? Någon måste faktiskt ta ansvar, och jag tittar på ledningen.`,
+  thapper:()=>won?`${scorer} har gjort ${nGoals}. Det är ändå något fint i det. Jag ger ${tg.who.length>1?'dem':'honom'} smeknamnet "Kranen".`:`${t.l} förluster. Det är en otrolig nivå av misär. Man får ju ändå respektera det.`,
   hanas:()=>tl.n>0?`Vi ska inte glömma vem som serverar. ${N[tl.from]} till ${N[tl.to]}, ${tl.n} ${tl.n===1?'gång':'gånger'}. Det är Blåvitt-fotboll.`:(won?'Nu ska vi inte bli historielösa här. Det här var stort.':'Så jävla typiskt Babyboys. Vad har ni egentligen vunnit?')
  };
- others.forEach(h=>lines.push({who:h,text:hostLine[h]()}));
+ const form=Math.random()<FORM_CHANCE?formUp(prev,tour):null,third=others[1]||lead;
+ if(best.value>0&&Math.random()<ALL_THREE){
+  const gw=names(tg.who),aw=names(ta.who),bw=names(best.who),nA=assists(ta.value)+each(ta.who),nP=best.value+' poäng'+each(best.who);
+  lines.push({who:others[0],text:tg.value?pick([`Flest mål i turneringen: ${gw}, ${nGoals}. ${won?'Det är ju otroligt fint.':'Någon försökte i alla fall.'}`,`Vi börjar med skytteligan. ${gw} vann den på ${nGoals}. Vad skickar det för signaler till de andra?`]):'Skytteligan står tom. Alla mål saknas. Det är nästan imponerande.'});
+  lines.push({who:third,text:ta.value?pick([`Och flest assist: ${aw}, ${nA}. Vi ska inte glömma vem som serverar.`,`Assistligan då? ${aw} med ${nA}. Någon måste ju göra jobbet också.`]):'Och assistligan? Noll. Ingen har passat någon. Det finns en större problematik här.'});
+  lines.push({who:lead,text:best.who.length>1?`Då utser vi turneringens spelare. Det blir delat! ${bw}, ${nP}. Mamma mia, nu blir det bråk om vem som får hålla i priset.`:pick([`Då är det klart. Turneringens spelare: ${bw}, med ${nP}! Det är bara att kapitulera.`,`Och turneringens spelare, med ${nP}, är ${bw}! Grande!`])});
+ }else others.forEach(h=>lines.push({who:h,text:hostLine[h]()}));
+ if(form)lines.push({who:third===lines.at(-1).who?others[0]:third,text:pick([`Titta på formen också. ${N[form.p]} har gått från ${form.from} till ${form.to} procent av ${form.what} sedan ${cupName(prev)}. Vad har han börjat äta?`,`Nu måste vi prata om ${N[form.p]}. ${form.to} procent av ${form.what}, mot ${form.from} i ${cupName(prev)}. Det kallar jag att öka produktionen.`])});
  lines.push({who:lead,text:`Vi ringer upp ${N[callPlayer]} direkt. Han vet inte om det.`});
  lines.push({type:'call',player:callPlayer});
  const loc=LOCATIONS[bgIndex%LOCATIONS.length];
@@ -187,7 +221,7 @@ function podcast(hosts,tour,callPlayer,bgIndex){
  lines.push({who:others[0],text:`${N[callPlayer]}, ${line(v[0],v[1])} i turneringen. ${won?'Hur firar du?':'Hur mår du?'}`});
  lines.push({who:'caller',text:pick({0:won?['Med alkoholfri bubbel och kameran igång. Det här måste dokumenteras.']:['Vi tar det internt. Jag har fullt förtroende för kaptenen.'],1:won?['Jag väntar på ett samtal från ledningen om min befordran. Det här är inte det samtalet.']:['Ingen passade mig. Jag har redan bokat Isaks säng.'],2:won?['En kapten firar inte. En kapten planerar nästa turnering.']:['Inte godkänt. Vi kommer se över vissa befattningar.']}[callPlayer])});
  // Fler frågor till den som rings upp (Marlin: "lite fler frågor").
- const cp=callPlayer,third=others[1]||lead;
+ const cp=callPlayer;
  const fedBy=[0,1,2].filter(x=>x!==cp&&L[x][cp]>0).sort((a,b)=>L[b][cp]-L[a][cp])[0];
  const fedTo=[0,1,2].filter(x=>x!==cp&&L[cp][x]>0).sort((a,b)=>L[cp][b]-L[cp][a])[0];
  if(fedBy!==undefined){const k=L[fedBy][cp];
@@ -317,5 +351,5 @@ function chantText(key){
 function chant(scorer,assister,h){return chantText(chantKey(scorer,assister,h));}
 function chantKeys(){const k=[];for(const p of [0,1,2])CHANTS[p].forEach((_,i)=>k.push('p'+p+'-'+i));for(const a of [0,1,2])for(const s of [0,1,2])if(a!==s)k.push('a'+a+'-'+s);return k;}
 
-window.BB_AI_LINES={N,interview,pressConf,studio,podcast,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
+window.BB_AI_LINES={N,interview,pressConf,studio,podcast,podcastFacts,tourAwards,formUp,galaAwards,galaLines,chant,chantKey,chantText,chantKeys,sum,linkCounts,EXPERT_NAMES,HOST_NAMES,LOCATIONS};
 })();

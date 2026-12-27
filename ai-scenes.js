@@ -279,8 +279,9 @@ function careerArr(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  return {s,n};}
 function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
 const {goalsOf,tieText,firstLeg}=window.BB_SLUTSPEL; // slutspel.js
-function factsFor(kind,{m,t,e,extra}={}){
+function factsFor(kind,{m,t,e,extra,first}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
+ if(first)out.push(first); // servern kapar långa underlag i slutet
  if((kind==='interview'||kind==='commentary')&&m)out.push('MATCHEN: '+fmtMatch(m));
  if(t)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
@@ -324,7 +325,13 @@ function studioVariety(){
   'AVSLUTNINGEN ÄR ALLTID DENSAMMA: varje expert tippar vem som steppar upp och avgör finalen, och Wenström lämnar över till finalen. Personligheterna är exakt som i beskrivningarna.';
 }
 function makeStudio(t){const ex=shuffle(['djordjic','niva','andersson','olsson']).slice(0,2);return{type:'studio',experts:ex,lines:L.studio(ex,t?.matches||[],t?.team),facts:factsFor('studio',{t,e:activeE(),extra:'Finalen har inte spelats än.\n'+studioVariety()})};}
-function makePodcast(t){const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg),facts:factsFor('podcast',{t,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t)),extra:`Spelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`})};}
+// Turneringen närmast före, i spelad ordning. Avbrutna turneringar med nästan inga matcher hoppas över.
+function previousTour(t){
+ const list=(state.evenings||[]).map((e,k)=>({e,k})).sort((a,b)=>String(a.e.date).localeCompare(String(b.e.date))||b.k-a.k).flatMap(x=>x.e.tournaments||[]);
+ const at=t?.id?list.findIndex(x=>x.id===t.id):-1;
+ return list.slice(0,Math.max(at,0)).filter(x=>(x.matches||[]).filter(m=>m.finished).length>=3).at(-1)||null;
+}
+function makePodcast(t){const prev=previousTour(t);const hosts=shuffle(['svanemar','arnesson','spangberg','thapper','hanas']).slice(0,3);const p=rnd([0,1,2]);const bg=Math.floor(Math.random()*20);return{type:'podcast',hosts,call:p,bg,lines:L.podcast(hosts,t,p,bg,prev),facts:factsFor('podcast',{t,first:L.podcastFacts(t,prev)+`\nSpelaren som rings upp: ${N[p]}, befinner sig ${L.LOCATIONS[bg%L.LOCATIONS.length]}.`,e:(state.evenings||[]).find(x=>(x.tournaments||[]).includes(t))})};}
 function yearTotals(year){
  const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  try{for(const [hi,h] of HIST.entries()){if(!h[0].startsWith(year))continue;n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
@@ -392,7 +399,7 @@ function install(){
  const origNew=window.newMatch;
  if(typeof origNew==='function')window.newMatch=function(){try{if(state.admin&&activeE()&&!activeE().closed&&activeT()?.closed){openTournament();return;}}catch{}return origNew.apply(this,arguments);};
  swapNavButton();
- hook('renderSettings',function(){if(window.bbTestMode?.())settingCard('device','🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte. Galan har påhittade siffror.'),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
+ hook('renderSettings',function(){if(canTest())settingCard('device',playerRole()?'🧪 Testläge':'🎬 Testa scenerna',settingNote('Färdigskrivna repliker, så det kostar inget. Spelas bara på den här skärmen och sparas inte.'+(playerRole()?'':' Galan har påhittade siffror.')),testScenes());if(isAdmin()){settingCard('ai','🎬 Scener',sceneToggles());settingCard('ai','💬 Glenn och Holmgren',commentaryToggles(),voiceStatus());}settingCard('ai','💰 Kostnadsvakt',costGuard());});
  installCommentatorVoices();
  installPromo();
  installFreshBank();
@@ -558,7 +565,11 @@ function galaSection(){
 }
 
 // ---------- Testläget: alla scener med färdiga repliker (Marlin 2026-12-25) ----------
-// Bara i testläget och bara på den här skärmen. Replikerna kommer från ai-lines.js, så AI och röster anropas aldrig.
+// Bara på den här skärmen. Replikerna kommer från ai-lines.js, så AI och röster anropas aldrig.
+// Admin når dem i testläget. August och Jonatan når dem när de är inloggade (Marlin 2026-12-27), utan testrad i
+// databasen och utan rätt att spara. Galan och den hemliga scenen finns bara för admin.
+const playerRole=()=>{try{return role?.player||null}catch{return null}};
+const canTest=()=>!!window.bbTestMode?.()||!!playerRole();
 // Underlaget är en slumpad gammal match, så att det blir olika varje gång.
 function demoMatch(){
  const all=(state.evenings||[]).flatMap(e=>(e.tournaments||[]).flatMap(t=>(t.matches||[]).filter(m=>m.finished).map(m=>({e,m,t}))));
@@ -572,11 +583,10 @@ const TEST_SCENES=[
  ['🗞️ Presskonferensen',d=>makePress({phase:rnd(PLAYOFF)},d.t,d.e)],
  ['📺 Studion inför finalen',d=>makeStudio(d.t)],
  ['🎧 Podden efter vinst',d=>makePodcast({...d.t,outcome:'winner',won:true})],
- ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})],
- ["🏆 Ballon d'Baby-galan",()=>makeGalaDemo()]
+ ['🎧 Podden efter förlust',d=>makePodcast({...d.t,outcome:'loser',won:false})]
 ];
 function playTest(make){
- if(!window.bbTestMode?.()||current)return;
+ if(!canTest()||current)return;
  const sc=make(demoMatch());delete sc.facts;
  document.activeElement?.blur(); // annars trycker mellanslag på knappen igen under scenen
  playScene(sc);
@@ -584,6 +594,7 @@ function playTest(make){
 function testScenes(){
  const grid=el('div','ai-test-grid');
  for(const [label,make] of TEST_SCENES)grid.append(settingButton(label,()=>playTest(make)));
+ if(isAdmin())grid.append(settingButton("🏆 Ballon d'Baby-galan",()=>playTest(()=>makeGalaDemo())));
  grid.append(settingButton('📣 Ramsa',()=>showChant(Math.floor(Math.random()*3),Math.random()<.4?Math.floor(Math.random()*3):null,Math.floor(Math.random()*1e6))));
  // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
  if(isAdmin())grid.append(settingButton('🤫 Hemlig scen',()=>{
