@@ -74,7 +74,7 @@ function olofQ2(c){
 function ansQ2(c){const x=c.q2.x,X=N[x];
  if(c.q2.kind==='helped')return({
   0:[x===2?'Jag har fullt förtroende för kaptenen. Han ska ha sin del, absolut.':`${X} såg mig innan jag såg mig själv. Det är nästan obehagligt.`,'Det noteras i protokollet. Ett utmärkt samarbete.','Fyrtio procent. Resten är teknik, keps och god sömn.'],
-  1:[`${X} slog passningen, men jag gav den en mening.`,'Han ska ha en stor del. Jag bjuder på en öl. En liten.',x===2?'Äntligen fick jag bollen. Kom ihåg det nästa gång också, August.':'Vi har en kemi, Isak och jag. Han passar, jag får applåderna.'],
+  1:[`${X} slog passningen, men jag gav den en mening.`,'Han ska ha en stor del. Jag bjuder på en öl. En liten.',x===2?'Äntligen fick jag bollen. Det var den bästa idé August har haft på hela kvällen.':'Vi har en kemi, Isak och jag. Han passar, jag får applåderna.'],
   2:['Det är enkelt att göra mål med sådana framspelningar. Men någon måste avsluta också.',x===0?'Isak förstår åtminstone hur det fungerar.':'Jonatan levererade. Det ska han ha, och det säger jag inte ofta när det är mikrofoner i närheten.','Han slog an takten, jag spelade solot. Så fungerar ett band.']
  })[c.p];
  if(c.q2.kind==='fed')return({

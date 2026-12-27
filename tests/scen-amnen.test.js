@@ -89,7 +89,7 @@ test('ingen formulering återkommer i mer än 40 % av scenerna, och jämförelse
     assert.doesNotMatch(l.text,/undefined|NaN|\[object|=>/,l.text);
     if(type==='studio')assert.doesNotMatch(l.text,/tillsammans/,l.text);
     const w=l.text.replace(NAMES,'NAMN').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
-    for(let j=0;j+5<=w.length;j++)if(!w.slice(j,j+5).some(x=>/\d/.test(x)))seen.add(w.slice(j,j+5).join(' ')); // resultaten själva får återkomma
+    for(let j=0;j+5<=w.length;j++)if(!w.slice(j,j+5).some(x=>/\d|curva/.test(x)))seen.add(w.slice(j,j+5).join(' ')); // resultaten själva och poddens namn får återkomma
    }
    for(const x of seen)c.set(x,(c.get(x)||0)+1);
   }
