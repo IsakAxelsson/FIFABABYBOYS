@@ -8,3 +8,5 @@
 @keyframes bbAggStuds{0%{translate:0 0}50%,100%{translate:0 -1.2%}}
 .bb-agg-prat{position:absolute;left:50%;top:-2%;transform:translate(-50%,-100%);width:max-content;max-width:60vw;padding:9px 13px;background:#fff;color:#111;border:3px solid #111;box-shadow:4px 4px 0 #0006;font:400 clamp(12px,1.3vw,18px)/1.4 'BB Pixel',system-ui,sans-serif;text-align:center}
 .bb-agg-siffra{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
+.bb-agg-prat.rop{border-width:4px;color:#c4121a;font-size:clamp(17px,2.3vw,34px);animation:bbAggRop .16s steps(2) infinite}
+@keyframes bbAggRop{from{rotate:-2deg}to{rotate:2deg}}

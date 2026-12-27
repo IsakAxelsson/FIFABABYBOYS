@@ -284,3 +284,10 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Namnet i hennes pratbubbla får aldrig stå i koden, som är öppen. Det ligger under nyckeln `lyft_name` i babyboys_ai_profiles och lämnas bara till inloggade (`action:'lyft_name'` i api/konto.js). Utan inloggning visas repliken utan namn.
 - Bilderna hämtas tre firanden i förväg i stället för alla på en gång. hatt-bilderna är nya: hela kepsen syns och pokalen är rättvänd i båda.
 - "Hemliga firanden" i "Testa scenerna" syns bara för admin. Bilderna klipps med klipp-nya.py i projektmappen pokalfiranden.
+
+## 2026-12-27 – Sällsynta händelser (Marlins önskemål)
+- paskagg.js: streakern (1 match av 100, när resultatet är sparat, matchens id som frö så att alla skärmar visar samma), gåsen som lånar en siffra (1 av 100 gånger Statistik öppnas, högst varannan månad per skärm) och pizzabagaren som svarar i podden (1 av 25). Allt är hemligt för August och Jonatan, så det finns inga testknappar.
+- Gåsen ändrar aldrig statistiken, bara vad som syns. Inget tar emot klick. Streakern väntar tills scener, nyheter och rutor är stängda, och uteblir om nästa match har startat.
+- Pizzabagarens repliker är färdigskrivna och läggs till i `sendScene`, efter AI:n och minnet.
+- Vakternas vrål innehåller ett namn. Det får aldrig stå i koden, som är öppen. Det ligger under `agg_rop` i babyboys_ai_profiles och lämnas bara till inloggade (`/api/konto`).
+- Bilderna klipps med klipp.py och klipp-spring.py i projektmappen hemliga-handelser. `FRAMES` är antalet bilder per rörelse.

@@ -55,7 +55,7 @@
  const DIR='/ai/agg/',calm=matchMedia('(prefers-reduced-motion:reduce)');
  // Mått i delar av bildrutan (768x1024): näbbspetsen
  // Antal bilder i varje rörelse: a, b, c ...
- const FRAMES={'gas-gar':6},letters=n=>[...'abcdefgh'].slice(0,FRAMES[n]||2);
+ const FRAMES={streaker:6,'vakt-lang':6,'vakt-kort':6,'gas-gar':6},letters=n=>[...'abcdefgh'].slice(0,FRAMES[n]||2);
  const BEAK={'gas-gar':[.92,.385],'gas-tjuv':[.92,.6]};
  const el=(tag,cls,parent)=>{const x=document.createElement(tag);if(cls)x.className=cls;parent?.append(x);return x;};
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -90,20 +90,20 @@
   if(document.querySelector(BUSY))return;
   const box=el('div','bb-agg',document.body);box.setAttribute('aria-hidden','true');
   const W=innerWidth,size=Math.min(innerHeight*.56,W*.95),time=1100+W*1.15;
-  function run(name,{left,delay=0,ms=time,say,beat=300}){
+  function run(name,{left,delay=0,ms=time,say,beat=480}){
    const f=figure(box,name,size),y=innerHeight-size*.97;f.walk(beat);f.node.classList.toggle('vand',!!left);
-   if(say)bubble(f,say).style.top=name==='vakt-kort'?'31%':'9%'; // precis över huvudet
+   if(say){const b=bubble(f,say);b.classList.toggle('rop',say===shout);b.style.top=name==='vakt-kort'?'31%':'9%';} // precis över huvudet
    const x=[-f.w*1.1,W+f.w*.1];if(left)x.reverse();
    return f.node.animate(x.map(v=>({transform:`translate(${v}px,${y}px)`})),{duration:ms,delay,fill:'both'}).finished.then(()=>f.node.remove());
   }
   try{
    // 1: förbi med båda vakterna efter sig
-   await Promise.all([run('streaker',{}),run('vakt-lang',{delay:time*.2,say:shout}),run('vakt-kort',{delay:time*.42,ms:time*1.25,beat:400})]);
+   await Promise.all([run('streaker',{}),run('vakt-lang',{delay:time*.2,say:shout}),run('vakt-kort',{say:shout,delay:time*.42,ms:time*1.25,beat:560})]);
    // 2: tillbaka, och den korta vakten springer åt fel håll
-   await Promise.all([run('streaker',{left:true}),run('vakt-lang',{left:true,delay:time*.17,say:shout}),run('vakt-kort',{say:shout,delay:time*.1,ms:time*1.2,beat:400})]);
+   await Promise.all([run('streaker',{left:true}),run('vakt-lang',{left:true,delay:time*.17,say:shout}),run('vakt-kort',{say:shout,delay:time*.1,ms:time*1.2,beat:560})]);
    await wait(700);
    // 3: nu är det streakern som jagar vakten
-   await Promise.all([run('vakt-kort',{ms:time*1.7,beat:500,say:'Var tog han vägen?'}),run('streaker',{delay:time*.4,ms:time*1.7})]);
+   await Promise.all([run('vakt-kort',{ms:time*1.7,beat:640,say:'Var tog han vägen?'}),run('streaker',{delay:time*.4,ms:time*1.7})]);
   }finally{box.remove();}
  }
  // Väntar tills resultatet, Olof och nyheterna är klara. Startar nästa match innan dess blir det inget.
