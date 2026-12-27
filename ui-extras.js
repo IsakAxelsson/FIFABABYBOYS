@@ -44,7 +44,7 @@
  const party=window.celebrate;
  window.celebrate=function(i,...a){
   const r=party.call(this,i,...a);
-  setTimeout(()=>{const c=card(i);if(!c)return;c.classList.remove('goal-flash');void c.offsetWidth;c.classList.add('goal-flash');setTimeout(()=>c.classList.remove('goal-flash'),1500);},2100); // när firandet har stängts
+  setTimeout(()=>{const c=card(i);if(!c)return;c.classList.remove('goal-flash');void c.offsetWidth;c.classList.add('goal-flash');setTimeout(()=>c.classList.remove('goal-flash'),1500);},(r||2200)-100); // när firandet har stängts
   return r;
  };
  try{decorate();}catch(e){console.error(e);}

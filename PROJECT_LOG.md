@@ -291,3 +291,6 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Pizzabagarens repliker är färdigskrivna och läggs till i `sendScene`, efter AI:n och minnet.
 - Vakternas vrål innehåller ett namn. Det får aldrig stå i koden, som är öppen. Det ligger under `agg_rop` i babyboys_ai_profiles och lämnas bara till inloggade (`/api/konto`).
 - Bilderna klipps med klipp.py och klipp-spring.py i projektmappen hemliga-handelser. `FRAMES` är antalet bilder per rörelse.
+
+## 2026-12-28 – Niklas i brun tweed (Marlins önskemål)
+- Niklas har brun fiskbensmönstrad kavaj och grön slips, så att han och Glenn inte är likadant klädda. Bara `ai/kommentator-niklas-*.webp` är ändrade. Ansikte och mun är samma som förut.
