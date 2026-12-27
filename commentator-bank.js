@@ -241,7 +241,7 @@ Isak byggde sidan. Klart att han vill synas på den.
 Fint av Isak. August har inte godkänt det än.
 Isak siktade lågt. Ambitionerna ligger högre.
 Den som sköter tabellen gör mål. Vi säger inget om det.
-Isak tar ansvar. Det är annars kaptenens jobb.
+Isak tar ansvar. Det ska in i protokollet.
 Kepsen satt kvar. Bollen gjorde inte det.
 Isak kollar redan poängligan. Jag ser dig.
 Blåvitt avslut. Rakt och utan snack.
@@ -319,8 +319,8 @@ Det är rött, det är hett, det är kaptenen!
 `),G:L(`
 Kaptenen gjorde mål. Nu blir snacket långt.
 August höll takten. Försvaret räknade fel.
-August går före med gott exempel. För ovanlighetens skull.
-Kaptensbindeln är kvar tills vidare.
+August går före med gott exempel. Bara att följa efter.
+Kaptensbindeln sitter precis där den ska.
 Trummisar brukar komma in i tid. Den här gjorde det.
 Kaninerna där hemma är stolta. De visar det inte.
 August kommer vilja prata om det här. Länge.

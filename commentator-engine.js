@@ -106,6 +106,7 @@
  window.v8LifecycleQuote=kind=>{const who=next();return B[kind]?SPEAKER[who]+pick(B[kind][who],{kind,speaker:who}):null;};
  window.redCardQuote=i=>{const who=next();return SPEAKER[who]+pick(B.red[who],{player:name(i),kind:'red',speaker:who}).replaceAll('{n}',name(i));};
  window.v8FormatSpeakers=text=>/^(HOLMGREN|GLENN):/.test(text)?text:SPEAKER[next()]+text;
- // Välkomstrader utan verkliga karriärer, eftersom figurerna är påhittade.
- V8_WELCOMES.splice(0,V8_WELCOMES.length,...V8_WELCOMES.filter(x=>!/Bergamo|Premier League/.test(x)),...['H','G'].flatMap(w=>B.newEvening[w].map(x=>SPEAKER[w]+x)));
+ // Hälsningen när sidan öppnas. Claudes nyaste omgång gäller; annars de gamla raderna utan verkliga karriärer.
+ const welcome=window.BB_CLAUDE_LINES?.welcome;
+ V8_WELCOMES.splice(0,V8_WELCOMES.length,...(welcome?.length?welcome:[...V8_WELCOMES.filter(x=>!/Bergamo|Premier League/.test(x)),...['H','G'].flatMap(w=>B.newEvening[w].map(x=>SPEAKER[w]+x))]));
 })();
