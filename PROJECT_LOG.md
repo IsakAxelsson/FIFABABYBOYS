@@ -236,4 +236,5 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - `plan` lottar ämnen till intervjun, presskonferensen och podden. De fem senaste valen hoppas över (`state.sceneTopics`). En spelares vanligaste käpphäst (Jonatans roll, Isaks fjäsk, Augusts kaptensbindel) får vara med ungefär var femte gång, i högst en replik. Studion har kvar sina vinklar (`STUDIO_ANGLES`).
 - Studion ska låta som ett samtal, inte som uppläst statistik. `notable` i ai-lines.js släpper bara fram en spelarsiffra när någon har betydligt mer, någon står helt utan eller det är väldigt jämnt. `STUDIO_TAL` i api/ai-scene.js ger AI:n samma regler.
 - `BREDD_TEXT` i api/ai-scene.js säger att planen går före utkastets ämnen. Personligheterna i databasen är oförändrade.
-- De färdiga replikerna i ai-lines.js är fler, och samma replik lottas inte två gånger i rad.
+- Fraser ska inte återkomma. De färdiga replikerna i ai-lines.js är många fler, frågor och svar som hör ihop lottas som par, och `rnd` minns i webbläsaren vad som nyss har använts. `wornPhrases` i api/ai-scene.js letar upp fraser som redan har sagts i minst två sparade scener (namn räknas som samma ord) och förbjuder AI:n att använda dem. `FRASER` och `STAT_WAYS` styr resten.
+- Skriv aldrig exempelrepliker i AI:ns instruktioner: de blir stående fraser. Skriv principen i stället.

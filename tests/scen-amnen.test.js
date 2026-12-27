@@ -31,8 +31,7 @@ test('studion: går igenom mötena, är längre än förut och slutar med tips o
   for(let i=1;i<l.length;i++)assert.notEqual(l[i].who,l[i-1].who==='wenstrom'?'':l[i-1].who,all);
   assert.equal(l[0].who,'wenstrom');assert.match(l.at(-1).text,/finalen\.$/);
   assert.deepEqual([...l.slice(-3,-1).map(x=>x.who)],[x1,x2]);
-  if(opp==='Portugal')assert.match(all,/mött Portugal en gång förut, i finalen den 18 december\. Då vann de med 5–1/);
-  if(opp==='Portugal')assert.match(all,/tre mål/i);
+  if(opp==='Portugal')assert.match(all,/5–1/);
   assert.doesNotMatch(all,/(Isak|Jonatan|August) \d|\d+ [VOF]\b|Mål:|Assist:/,'uppläsning: '+all);
  }
 });
@@ -64,9 +63,43 @@ test('samtalsplanen byter ämnen och minns tidigare frågor',()=>{
 });
 test('bara intressant statistik tas upp: mycket mer, helt utan eller väldigt jämnt',()=>{
  const k=(...s)=>{const x=L.notable(s);return x&&[x.kind,x.what,x.p];};
- assert.deepEqual(k([1,0],[6,0],[1,0]),['big','mål',1]);assert.match(L.notable([[1,0],[6,0],[1,0]]).than,/fler än August och Isak har tillsammans/);
+ assert.deepEqual(k([1,0],[6,0],[1,0]),['big','mål',1]);assert.equal(L.notable([[1,0],[6,0],[1,0]]).n,'sex mål');
  assert.deepEqual(k([3,1],[3,1],[0,1]).slice(0,2),['zero','mål']);
  assert.equal(k([3,2],[3,3],[3,2])[0],'even');
  assert.equal(k([1,0],[0,1],[0,0]),null);assert.equal(k([4,2],[3,3],[2,1]),null);
- assert.match(T.pastText(T.past(evenings,'Portugal'),true),/VÄRT ATT TA UPP: Isak har gjort tre mål mot dem, fler än/);
+ assert.match(T.pastText(T.past(evenings,'Portugal'),true),/VÄRT ATT TA UPP: Isak sticker ut i mål \(3, de andra 1 och 1\)/);
+});
+
+// Marlin 2026-12-27: "jag vill ha variationer i alla scener så de inte alltid låter likadant".
+const NAMES=/(?<!\p{L})(Isak|Jonatan|August)s?(?!\p{L})/gu;
+test('ingen formulering återkommer i mer än 40 % av scenerna, och jämförelsen "tillsammans" är borta ur studion',()=>{
+ const t=evenings[1].tournaments[0],K=240,ex=[['djordjic','niva'],['andersson','olsson'],['niva','olsson'],['djordjic','andersson']],h=['svanemar','arnesson','spangberg','thapper','hanas'];
+ const gen={
+  studio:i=>L.studio(ex[i%4],t.matches,t.team,T.past(evenings,['PSG','Portugal','Arsenal'][i%3])),
+  press:i=>L.pressConf(['Åttondelsfinal','Kvartsfinal','Semifinal'][i%3],t.matches,t.matches,T.past(evenings,['PSG','Portugal','Arsenal'][i%3])),
+  interview:i=>L.interview(t.matches[i%t.matches.length],i%3,t.matches[i%t.matches.length].s),
+  podcast:i=>L.podcast([h[i%5],h[(i+1)%5],h[(i+3)%5]],t,i%3,i%20)
+ };
+ for(const [type,g] of Object.entries(gen)){
+  const c=new Map();
+  for(let i=0;i<K;i++){
+   const seen=new Set();
+   for(const l of g(i)){
+    if(!l.text)continue;
+    assert.doesNotMatch(l.text,/undefined|NaN|\[object|=>/,l.text);
+    if(type==='studio')assert.doesNotMatch(l.text,/tillsammans/,l.text);
+    const w=l.text.replace(NAMES,'NAMN').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+    for(let j=0;j+5<=w.length;j++)if(!w.slice(j,j+5).some(x=>/\d/.test(x)))seen.add(w.slice(j,j+5).join(' ')); // resultaten själva får återkomma
+   }
+   for(const x of seen)c.set(x,(c.get(x)||0)+1);
+  }
+  const [run,n]=[...c].sort((a,b)=>b[1]-a[1])[0];
+  assert.ok(n/K<.4,`${type}: "${run}" i ${Math.round(100*n/K)} % av scenerna`);
+ }
+});
+test('utslitna fraser hittas i minnet även när namnen är utbytta',()=>{
+ const {wornPhrases}=require('../api/ai-scene.js'),sc=t=>({type:'studio',lines:[['niva',t]]});
+ const w=wornPhrases([sc('Det är mer än Jonatan och August tillsammans.'),sc('Sex mål! Det är mer än Isak och August tillsammans!'),sc('Något helt annat den här gången, faktiskt.')]);
+ assert.ok(w.some(x=>/mer än NAMN/.test(x)),w.join());assert.ok(!w.some(x=>/helt annat/.test(x)));
+ assert.deepEqual(wornPhrases([sc('Bara en gång sagt, bara en gång sagt.')]),[]);assert.deepEqual(wornPhrases(null),[]);
 });

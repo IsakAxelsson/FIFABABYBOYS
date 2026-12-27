@@ -24,7 +24,7 @@ const row=x=>{const who=root.BB_ARENA.who;return`- ${day(x.date)}, ${x.phase||'m
 function worth(t){
  const x=root.BB_AI_LINES.notable(t);
  if(!x)return 'INGEN SPELARSIFFRA HÄR ÄR VÄRD ATT TA UPP: prata om resultaten och känslan i stället.';
- return 'VÄRT ATT TA UPP: '+(x.kind==='big'?`${N[x.p]} har ${x.did(x.a)} mot dem, ${x.than}`:x.kind==='zero'?`${N[x.r]} har inte ${x.did(1)} mot dem, till skillnad från de andra två`:`det är väldigt jämnt mellan de tre i ${x.what}`)+'.';
+ return 'VÄRT ATT TA UPP: '+(x.kind==='big'?`${N[x.p]} sticker ut i ${x.what} (${x.a}, de andra ${x.b} och ${x.c})`:x.kind==='zero'?`${N[x.r]} har inte ${x.did(1)} mot dem, till skillnad från de andra två`:`det är väldigt jämnt mellan de tre i ${x.what}`)+'.';
 }
 function pastText(p,withFinals){
  if(!p)return '';

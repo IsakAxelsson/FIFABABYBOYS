@@ -320,13 +320,20 @@ const STUDIO_ANGLES=[
  'Motståndaren och matchbilden: vad säger de gamla mötena, vad krävs mot just finalmotståndaren, och vem i trion passar bäst för det?',
  'Wenström utmanar experterna med en obekväm siffra direkt i början, och de får försvara sina förhandstips hela inslaget.'
 ];
+// Hur en siffra får användas i studion den här gången, så att jämförelserna inte låter likadant.
+const STAT_WAYS=[
+ 'Någon överdriver siffran vilt och blir rättad av den andre.','Ingen säger ett enda tal högt: allt sägs i bilder och känslor.','Siffran kommer som en fråga som ingen riktigt kan svara på.',
+ 'En expert vägrar tro på siffran, och den andre retas med honom för det.','Siffran används för att pika en av spelarna.','Siffran används för att försvara den som har det tungt.',
+ 'Experterna drar helt olika slutsatser av samma siffra.','Någon jämför siffran med något ur vardagen som inte har med fotboll att göra.'
+];
 function studioVariety(){
  const recent=Array.isArray(state.studioAngles)?state.studioAngles:[];
  const pool=STUDIO_ANGLES.map((_,i)=>i).filter(i=>!recent.includes(i));
  const k=rnd(pool.length?pool:STUDIO_ANGLES.map((_,i)=>i));
  state.studioAngles=[...recent,k].slice(-5);
+ const T=window.BB_AMNEN;let way='';if(T){state.sceneTopics={...(state.sceneTopics||{})};way=T.choose(state.sceneTopics,'siffra',STAT_WAYS,1)[0];}
  const prev=(state.aiLog||[]).filter(x=>x&&x.type==='studio').slice(-3).map(x=>String(x.lines?.[0]?.[1]||'').slice(0,90)).filter(Boolean);
- return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+
+ return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+(way?`OM EN SIFFRA TAS UPP: ${way}\n`:'')+
   'Börja på ett nytt sätt, inte med samma hälsning eller fras som förut'+(prev.length?'. Tidigare studior började så här (gör INTE likadant): '+prev.map(x=>'"'+x+'"').join(' / '):'')+'.\n'+
   'AVSLUTNINGEN ÄR ALLTID DENSAMMA: varje expert tippar vem som steppar upp och avgör finalen, och Wenström lämnar över till finalen. Personligheterna är exakt som i beskrivningarna.';
 }
