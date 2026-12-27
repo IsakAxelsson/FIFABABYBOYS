@@ -894,12 +894,18 @@ function installPromo(){
 // i stället skriver Claude nya repliker gratis i chatten när Marlin ber om det (commentator-bank-claude.js).
 // state.freshLines={at,tour,sets:{typ:{H:[],G:[]}}}: senaste omgången, används före de gamla raderna.
 const BANK_GROUPS=[['goal','assist','firstOfEvening','hattrick'],['takesLead','red','newEvening','newTournament'],['newMatch','finishMatch','winTournament','loseTournament']];
-let bankOrig=null,freshSet=new Set(),freshAt=null,bankBusy=false;
+let bankOrig=null,freshSet=new Set(),freshAt=null,bankBusy=false,claudeExtras=[];
+// Spelarrader och dialoger finns bara i Claudes fil (inte i AI:ns påfyllning), så de läggs in en gång.
+function addClaudeExtras(B,C){
+ const add=(list,x)=>{const a=x||[];list.unshift(...a);claudeExtras.push(...a);};
+ Object.entries(C?.players||{}).forEach(([n,v])=>['goal','assist'].forEach(k=>['H','G'].forEach(w=>{if(B.player?.[n]?.[k]?.[w])add(B.player[n][k][w],v?.[k]?.[w]);})));
+ if(B.dialog)add(B.dialog,C?.dialog);
+}
 function applyFresh(){
  const C=window.BB_CLAUDE_LINES,S=state.freshLines;const f=(S?.at||0)>(C?.at||0)?S:C; // nyaste omgången vinner
  const B=window.BB_BANK;if(!B||(f?.at||null)===freshAt)return;
- if(!bankOrig){bankOrig={};BANK_GROUPS.flat().forEach(k=>{if(B[k])bankOrig[k]={H:[...B[k].H],G:[...B[k].G]};});}
- freshAt=f?.at||null;freshSet=new Set();
+ if(!bankOrig){bankOrig={};[...BANK_GROUPS.flat(),'goalRush'].forEach(k=>{if(B[k])bankOrig[k]={H:[...B[k].H],G:[...B[k].G]};});addClaudeExtras(B,C);}
+ freshAt=f?.at||null;freshSet=new Set(claudeExtras);
  Object.keys(bankOrig).forEach(k=>{B[k].H=[...bankOrig[k].H];B[k].G=[...bankOrig[k].G];});
  if(f?.sets)Object.entries(f.sets).forEach(([k,v])=>{if(!bankOrig[k])return;['H','G'].forEach(w=>{const add=(v?.[w]||[]).filter(x=>typeof x==='string'&&x.trim());add.forEach(x=>freshSet.add(x));B[k][w]=[...add,...bankOrig[k][w]];});});
 }
