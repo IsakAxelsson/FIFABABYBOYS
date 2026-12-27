@@ -20,7 +20,7 @@
  // Hemliga filmgester, väldigt sällsynta. En bild visas bara när alla på den var med om målet:
  // {mal:'Isak',...} kräver att Isak gjorde målet, {par:[...],...} att den ena gjorde mål och den andra assisterade.
  // Varje filmgest är fyra rörelsebilder: <film>-1.webp till <film>-4.webp. takt = [bild, millisekunder], den sista takten ligger kvar.
- const FILM_DIR='/firanden/film/',FILM_CHANCE=0.005; // chans för var och en av dem, vid varje mål där den passar
+ const FILM_DIR='/firanden/film/',FILM_CHANCE=0.004; // chans för var och en av dem, vid varje mål där den passar
  const matrix=[[1,700],[2,600],[3,900],[4,1800]];
  const FILMS=[
   {mal:'Isak',film:'film-matrix-isak',takt:matrix},{mal:'Jonatan',film:'film-matrix-jonatan',takt:matrix},{mal:'August',film:'film-matrix-august',takt:matrix},
