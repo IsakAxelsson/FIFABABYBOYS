@@ -36,7 +36,7 @@ function buildCast(sc){
  const c={bg:null,fg:null,actors:{},frames:null,tag:['',''],names:{}};
  if(sc.type==='interview'){
   // Helbilder (Marlin 2026-12-25): spelaren står nära och vänd mot Olof framför glasväggen. Bara den som pratar har öppen mun.
-  const p=sc.player,base=IMG+'match/intervju-'+SLUG[p]+'-';c.tag=['● Live · efter matchen','Matchens lirare: '+N[p]];
+  const p=sc.player,base=IMG+'match/intervju-'+SLUG[p]+'-';c.tag=['● Live · efter matchen',(sc.zero?'Minst dålig: ':'Matchens lirare: ')+N[p]];
   c.frames={closed:base+'stangd.webp',olof:base+'olof.webp',player:base+'spelare.webp'};c.bg=c.frames.closed;
   c.actors.olof={frame:true,anchor:36};c.actors.player={frame:true,anchor:62};
   c.names={olof:'OLOF PUND',player:N[p].toUpperCase()};
@@ -69,8 +69,23 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(progress.get(opts.eventId)?.end)return;if(current){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
+// Nästa och Hoppa över på mobilen gäller också på datorn och tvärtom (samspel.js). done = så många repliker är klara.
+const progress=new Map();
+const progressOf=id=>{if(!progress.has(id))progress.set(id,{done:0,end:false});return progress.get(id);};
+// Tittar någon annan på sin egen mobil bläddrar den bara för sig själv.
+const leads=()=>isAdmin()||!IS_PHONE;
+function tellScene(id,change){
+ if(!id)return;const p=progressOf(id);
+ if(change.end?p.end:change.done<=p.done)return;
+ Object.assign(p,change);if(leads())window.BB_SYNC.send({kind:'scene',id,...change});
+}
+window.BB_SYNC.on('scene',msg=>{
+ const p=progressOf(msg.id);p.done=Math.max(p.done,Number(msg.done)||0);p.end=p.end||msg.end===true;
+ if(current?.id===msg.id){if(p.end)closeCurrent();else current.follow?.();return;}
+ if(p.end){const k=queue.findIndex(q=>q[1].eventId===msg.id);if(k>=0)queue.splice(k,1);}
+});
 // Webbläsare spelar inte ljud förrän någon klickat på sidan. Då visas en knapp en gång.
 function askForSound(){
  if(document.querySelector('.ai-sound-unlock'))return;
@@ -84,6 +99,7 @@ function duration(t){return Math.min(9500,Math.max(2600,1300+String(t||'').lengt
 async function run(sc,opts){
  const cast=buildCast(sc);
  await preload(imagesOf(cast));
+ const shared=opts.eventId?progressOf(opts.eventId):{done:0,end:false};if(shared.end)return;
  const root=el('div','ai-scene'+(cast.gala?' gala':''),document.body);root.setAttribute('role','dialog');root.setAttribute('aria-label',cast.tag.join(' – '));
  const stage=el('div','ai-stage',root);
  const bg=el('img','ai-bg',stage);bg.src=cast.bg;bg.alt='';
@@ -126,9 +142,10 @@ async function run(sc,opts){
  const onKey=e=>{if(e.key==='Escape')doSkip();else if(e.key==='ArrowRight'||e.key===' ')next.onclick?.();};
  document.addEventListener('keydown',onKey);
  next.onclick=()=>wake?.();
- const doSkip=()=>{close();if(opts.eventId&&isAdmin())broadcastSkip(opts.eventId);};
+ const doSkip=()=>{close();tellScene(opts.eventId,{end:true});};
  skip.onclick=doSkip;
  const speakable=sc.lines.filter(l=>l.who!==undefined).length;let spoken=0;
+ if(current)current.follow=()=>{if(spoken<=shared.done)wake?.();};
  const setFrame=src=>{bg.src=src;};
  const startMouth=(who,a)=>{
   clearInterval(mouth);let open=false;
@@ -152,6 +169,7 @@ async function run(sc,opts){
   if(ln.type){await gala?.step(ln);continue;}
   const who=ln.who;const a=cast.actors[who];if(!a){continue;}
   spoken++;prog.textContent=spoken+' / '+speakable;
+  if(spoken<=shared.done){gala?.line(ln);continue;} // redan läst på den andra skärmen
   const pl=typeof who==='number'||who==='player'||who==='caller';
   bubble.className='ai-bubble'+(who==='caller'?' call':pl?' player':'');
   bubble.innerHTML='<small></small><span></span>';bubble.children[0].textContent=cast.names[who]||'';bubble.children[1].textContent=ln.text.charAt(0).toUpperCase()+ln.text.slice(1);
@@ -161,9 +179,9 @@ async function run(sc,opts){
   if(ln.audio&&!window.bbVoicesMuted())await speak(ln);
   else{
    // Utan röst (Marlin 2026-12-21): pratbubblan står kvar tills någon trycker Nästa, så att alla hinner läsa.
-   let pressed=false;const w0=next.onclick;next.onclick=()=>{pressed=true;wake?.();};
+   let pressed=false;const w0=next.onclick;next.onclick=()=>{pressed=true;tellScene(opts.eventId,{done:spoken});wake?.();};
    await sleep(duration(ln.text));stopMouth(who,a);
-   if(!pressed&&!closed){next.classList.add('ai-next-wait');await new Promise(r=>{wake=r;});next.classList.remove('ai-next-wait');}
+   if(!pressed&&!closed&&spoken>shared.done){next.classList.add('ai-next-wait');await new Promise(r=>{wake=r;});next.classList.remove('ai-next-wait');}
    next.onclick=w0;
   }
   stopMouth(who,a);bubble.classList.remove('show');
@@ -243,7 +261,6 @@ function sendScene(sc,opts={}){
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
  logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{...opts,eventId:ev.id});
 }
-function broadcastSkip(sceneEventId){const ev={id:Date.now()+'-aiskip-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiSceneSkip',target:sceneEventId};state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();}
 
 // ---------- Scenbyggare ----------
 const allMatches=e=>(e?.tournaments||[]).flatMap(t=>t.matches||[]);
@@ -256,36 +273,18 @@ const fmtS=s=>s.map((v,i)=>`${N[i]} ${v[0]||0} mål, ${v[1]||0} assist${v[2]?', 
 function fmtLinks(matches){const K=L.linkCounts(matches);const out=[];for(let a=0;a<3;a++)for(let b=0;b<3;b++)if(K[a][b])out.push(`${N[a]}→${N[b]} ${K[a][b]}`);return out.length?'Assist (från→till): '+out.join(', '):'Inga registrerade assist mellan spelarna.';}
 function fmtMatch(m){const our=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0),opp=m.oppGoals??0;
  const seq=(m.goalLog||[]).map((g,k)=>Number.isInteger(g)?N[g]+(Number.isInteger(m.assistLog?.[k])&&m.assistLog[k]!==g?' (assist '+N[m.assistLog[k]]+')':''):null).filter(Boolean);
- return `${m.phase||'Match'}${m.opponent?' mot '+m.opponent:''}: ${our}–${opp}${m.finished?(our>opp?' vinst':our<opp?' förlust':' oavgjort'):' (pågår/ej spelad)'}. ${fmtS(m.s||[])}.${seq.length?' Målordning: '+seq.join(', ')+'.':''}`;}
-function fmtSum(label,matches){const x=L.sum(matches);return `${label}: ${x.played} spelade matcher, ${x.w} V / ${x.d} O / ${x.l} F, målskillnad ${x.our}–${x.opp}. ${fmtS(x.s)}. ${fmtLinks(matches)}`;}
+ const about=`${m.phase||'Match'}${m.opponent?' mot '+m.opponent:''}`;
+ const result=m.finished?`${our}–${opp}${our>opp?' vinst':our<opp?' förlust':m.pens==='win'?' oavgjort, VANN på straffar':m.pens==='loss'?' oavgjort, FÖRLORADE på straffar':' oavgjort'}`
+  :`pågår. Laget har gjort ${our} mål hittills. MOTSTÅNDARNAS MÅL ÄR OKÄNDA tills matchen är slut: nämn aldrig ställningen och säg aldrig att laget leder, ligger under, kvitterar eller vinner matchen`;
+ return `${about}: ${result}. ${fmtS(m.s||[])}.${seq.length?' Målordning: '+seq.join(', ')+'.':''}`;}
+function fmtSum(label,matches){const x=L.sum(matches),done=L.sum(matches.filter(m=>m.finished));return `${label}: ${x.played} spelade matcher, ${x.w} V / ${x.d} O / ${x.l} F, målskillnad ${done.our}–${done.opp}. ${fmtS(x.s)}. ${fmtLinks(matches)}`;}
 function careerTotals(){const {s,n}=careerArr();return `Karriären totalt (${n} spelkvällar): ${fmtS(s)}.`;}
 function careerArr(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  try{for(const [hi,h] of HIST.entries()){n++;const o=state.histOverrides?.[hi];(o?.s||h[2]).forEach((v,i)=>{s[i][0]+=v[0];s[i][1]+=v[1];s[i][2]+=(o?.reds||h[3]||[])[i]||0;});}}catch{}
  for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return {s,n};}
 function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
-// Slutspel som i riktiga Champions League (Marlin 2026-12-21): två matcher i rad mot samma lag i samma fas
-// är ett dubbelmöte, och det sammanlagda resultatet avgör vem som går vidare. Finalen är en match.
-const goalsOf=m=>(m.s||[]).reduce((a,x)=>a+(x[0]||0),0);
-function ties(t){
- const ms=(t?.matches||[]).filter(m=>m.finished&&m.phase&&m.phase!=='Gruppspel');const out=[];
- for(let k=0;k<ms.length;k++){const a=ms[k],b=ms[k+1];
-  const legs=b&&b.phase===a.phase&&String(b.opponent||'').trim().toLowerCase()===String(a.opponent||'').trim().toLowerCase()?[a,b]:[a];k+=legs.length-1;
-  const our=legs.reduce((x,m)=>x+goalsOf(m),0),opp=legs.reduce((x,m)=>x+(m.oppGoals??0),0);
-  const later=ms.slice(k+1).length>0,last=!later;
-  let res;if(our>opp)res='VIDARE';else if(our<opp)res='UTSLAGNA';else res=later?'VIDARE (lika sammanlagt, avgjort på annat sätt)':last&&t.closed&&!(t.outcome==='winner'||t.won)?'UTSLAGNA (lika sammanlagt, avgjort på annat sätt)':'lika sammanlagt';
-  if(a.phase==='Final'&&legs.length===1)res=our>opp?'VANN FINALEN':our<opp?'FÖRLORADE FINALEN':(t.outcome==='winner'||t.won?'VANN FINALEN (avgjort efter oavgjort)':'FÖRLORADE FINALEN (avgjort efter oavgjort)');
-  out.push({phase:a.phase,opponent:a.opponent||'okänt lag',legs:legs.map(m=>goalsOf(m)+'–'+(m.oppGoals??0)),our,opp,res,ids:legs.map(m=>m.id)});}
- return out;
-}
-function tieText(t,m){
- const list=ties(t);if(!list.length)return '';
- let s='SLUTSPELET (dubbelmöten som i Champions League, sammanlagt resultat avgör; finalen är en match):\n'+list.map(x=>`- ${x.phase} mot ${x.opponent}: ${x.legs.length>1?'match 1 '+x.legs[0]+', match 2 '+x.legs[1]+', sammanlagt '+x.our+'–'+x.opp:x.legs[0]} → ${x.res}`).join('\n');
- const cur=m&&list.find(x=>x.ids.includes(m.id));
- if(cur&&cur.legs.length>1&&cur.ids[1]===m.id)s+=`\nDen här matchen var RETURMÖTET i ${cur.phase} mot ${cur.opponent}. Prata om dubbelmötet och det sammanlagda resultatet (${cur.our}–${cur.opp}, ${cur.res}), inte om att "förlora/vinna igen". Åkte laget ut, säg det rakt: "ni åkte ut mot ${cur.opponent}".`;
- else if(cur&&cur.legs.length===1&&cur.phase!=='Final'&&m&&(t.matches||[]).indexOf(m)===(t.matches||[]).length-1)s+=`\nDen här matchen var första mötet i ${cur.phase} mot ${cur.opponent}; returen återstår.`;
- return s;
-}
+const {goalsOf,tieText,firstLeg}=window.BB_SLUTSPEL; // slutspel.js
 function factsFor(kind,{m,t,e,extra,first}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
  if(first)out.push(first); // servern kapar långa underlag i slutet
@@ -299,11 +298,12 @@ function factsFor(kind,{m,t,e,extra,first}={}){
  return out.join('\n\n');
 }
 function makeInterview(m,e){
- const s=m.s.map(v=>(v[0]||0)+(v[1]||0));const best=Math.max(...s);const p=rnd([0,1,2].filter(i=>s[i]===best));
- const ev=L.sum(allMatches(e)).s;
- return{type:'interview',player:p,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:`Matchens lirare (flest poäng): ${N[p]}.`})};
+ const s=m.s.map(v=>(v[0]||0)+(v[1]||0));const best=Math.max(...s);const ev=L.sum(allMatches(e)).s;
+ // Gjorde ingen poäng är alla lika, och Olof tar en slumpad som minst dålig (Marlin 2026-12-27).
+ const zero=best===0;const p=rnd([0,1,2].filter(i=>s[i]===best));
+ return{type:'interview',player:p,zero,lines:L.interview(m,p,ev),facts:factsFor('interview',{m,e,t:(e?.tournaments||[]).find(t=>(t.matches||[]).includes(m)),extra:zero?`INGEN av de tre gjorde mål eller assist i matchen, så det finns ingen matchens lirare. ${N[p]} är slumpad och intervjuas som den minst dåliga. ${(m.oppGoals??0)>0?'Olof kallar det en katastrofal insats från alla tre':'Matchen slutade 0–0, så Olof är mer förundrad än upprörd över att ingen gjorde något framåt'}. Påstå aldrig att ${N[p]} var bra eller hade flest poäng i matchen.`:`Matchens lirare (flest poäng): ${N[p]}.`})};
 }
-function returnNote(m,t){const prev=(t?.matches||[]).filter(x=>x.finished&&x!==m).at(-1);if(!prev||prev.phase!==m.phase||String(prev.opponent||'').trim().toLowerCase()!==String(m.opponent||'').trim().toLowerCase())return '';return ` Det är RETURMÖTET i dubbelmötet: första matchen slutade ${goalsOf(prev)}–${prev.oppGoals??0}, så laget ${goalsOf(prev)>(prev.oppGoals??0)?'leder':goalsOf(prev)<(prev.oppGoals??0)?'ligger under':'står lika'} inför returen.`;}
+function returnNote(m,t){const prev=firstLeg(t,m);if(!prev)return '';return ` Det är RETURMÖTET i dubbelmötet: första matchen slutade ${goalsOf(prev)}–${prev.oppGoals??0}, så laget ${goalsOf(prev)>(prev.oppGoals??0)?'leder':goalsOf(prev)<(prev.oppGoals??0)?'ligger under':'står lika'} inför returen.`;}
 function makePress(m,t,e){const past=pastMeetings(m.opponent,m.id);return{type:'press',phase:m.phase,letter:rnd(['A','B','C']),lines:L.pressConf(m.phase,t?.matches||[],allMatches(e),past),facts:factsFor('press',{t,e,extra:`Nästa match: ${m.phase}${m.opponent?' mot '+m.opponent:''} (inte spelad än).`+returnNote(m,t)+'\n'+pastText(past)})};}
 // Marlin 2026-12-25: studion får inte bli likadan varje gång. Varje final får en egen vinkel (aldrig någon av de
 // senaste), men avslutningen där experterna tippar vem som steppar upp i finalen är alltid kvar.
@@ -399,7 +399,6 @@ function install(){
  const show=window.showLiveEvent;
  window.showLiveEvent=function(ev){
   if(ev?.kind==='aiScene'&&ev.scene){if(current?.id!==ev.id)playScene(ev.scene,{eventId:ev.id});return;}
-  if(ev?.kind==='aiSceneSkip'){if(current?.id===ev.target)closeCurrent();else{const k=queue.findIndex(q=>q[1].eventId===ev.target);if(k>=0)queue.splice(k,1);}return;}
   const r=show.apply(this,arguments);
   if(ev?.kind==='goal')maybeChant(ev);
   return r;

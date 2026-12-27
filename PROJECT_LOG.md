@@ -240,3 +240,11 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Personligheten går före variationen: ämnet och orden växlar, aldrig vem personen är. Varje poddvärd har egna repliker i varje del av avsnittet (`HOST` och `HOST_PAIR` i ai-lines.js), `PODD_TAL` beskriver deras röster för AI:n, och `TRAITS` i scen-amnen.js lottar vad varje värd och expert särskilt visar. Podden slutar alltid med hejdå till spelaren och tack till lyssnarna.
 - `PERSON` i api/ai-scene.js gäller alla figurer i alla scentyper, även Glenn, Niklas, Zidane och befordringsmötet: profilen ska användas fullt ut. Figurernas egna uttryck får komma tillbaka ibland.
 - Skriv aldrig exempelrepliker i AI:ns instruktioner: de blir stående fraser. Skriv principen i stället.
+
+## 2026-12-27 – Svagheter inför nästa spelkväll (Marlins önskemål)
+- Nätstrul: ett mål som inte kunde sparas ligger kvar och sparas igen var tredje sekund, med en gul rad tills det är klart. En misslyckad läsning låser inte längre sidan (`setUnsaved`, `loadCloud` i index.html).
+- "Nästa", "Hoppa över" och stängda nyheter följs åt mellan mobil och dator (samspel.js, Supabase Realtime broadcast, inget sparas). Reserv: admin skickar en händelse via databasen. Icke-admins mobiler styr aldrig andra skärmar.
+- Slutspelets regler ligger i slutspel.js: första mötet i CL avgör inget, VM har inga returer. Vid lika i en avgörande slutspelsmatch frågar "Avsluta match" vem som vann på straffar (`pens` på matchen).
+- Glenn och Niklas får veta att motståndarnas mål är okända under matchen och nämner aldrig ställningen.
+- Har alla tre 0 poäng tar Olof en slumpad spelare som minst dålig.
+- "Korrigera spelkväll" under pågående kväll har knappen Klar i stället för Lås, så att kvällen inte avslutas.

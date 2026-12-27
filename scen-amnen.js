@@ -20,7 +20,7 @@ function past(evenings,opponent,skipId){
  return{opponent:name,list,record:A.record(list),total:total(list),finals,finalsTotal:total(finals),own:all.filter(x=>x.team===name).length};
 }
 const per=list=>list.map(([g,a],i)=>`${N[i]} ${g} mål, ${a} assist, ${g+a} poäng`).join('; ');
-const row=x=>{const who=root.BB_ARENA.who;return`- ${day(x.date)}, ${x.phase||'match'} med ${x.team||'okänt lag'} mot ${x.rival||'okänt lag'}: ${x.our}–${x.opp}. Mål: ${who(x.scored)||'inga'}. Assist: ${who(x.assists)||'inga'}.`;};
+const row=x=>{const who=root.BB_ARENA.who;return`- ${day(x.date)}, ${x.phase||'match'} med ${x.team||'okänt lag'} mot ${x.rival||'okänt lag'}: ${x.our}–${x.opp}${x.pens?`, ${x.pens==='win'?'vinst':'förlust'} på STRAFFAR`:''}. Mål: ${who(x.scored)||'inga'}. Assist: ${who(x.assists)||'inga'}.`;};
 // Bara det som är intressant ska sägas i studion: betydligt mer än de andra, helt utan, eller väldigt jämnt.
 function worth(t){
  const x=root.BB_AI_LINES.notable(t);

@@ -29,7 +29,7 @@ function linkCounts(matches){const L=[[0,0,0],[0,0,0],[0,0,0]];for(const m of ma
 function sum(matches){const s=[[0,0,0],[0,0,0],[0,0,0]];let our=0,opp=0,w=0,d=0,l=0,played=0;for(const m of matches||[]){(m.s||[]).forEach((v,i)=>v.forEach((n,j)=>s[i][j]+=n||0));const o=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0);our+=o;if(m.finished){played++;const og=m.oppGoals??0;opp+=og;if(o>og)w++;else if(o<og)l++;else d++;}}return{s,our,opp,w,d,l,played};}
 function topBy(s,f){let best=-1,who=[];s.forEach((v,i)=>{const x=f(v);if(x>best){best=x;who=[i]}else if(x===best)who.push(i)});return{value:best,who};}
 function topLink(L){let b={from:null,to:null,n:0};for(let a=0;a<3;a++)for(let c=0;c<3;c++)if(L[a][c]>b.n)b={from:a,to:c,n:L[a][c]};return b;}
-function matchCtx(m){const s=m.s.map(x=>[x[0]||0,x[1]||0,x[2]||0]);const our=s.reduce((a,x)=>a+x[0],0),opp=m.oppGoals??0;return{s,our,opp,result:our>opp?'win':our<opp?'loss':'draw',L:linkCounts([m]),phase:m.phase,opponent:m.opponent||''};}
+function matchCtx(m){const s=m.s.map(x=>[x[0]||0,x[1]||0,x[2]||0]);const our=s.reduce((a,x)=>a+x[0],0),opp=m.oppGoals??0;return{s,our,opp,result:our>opp?'win':our<opp?'loss':m.pens||'draw',pens:our===opp&&!!m.pens,L:linkCounts([m]),phase:m.phase,opponent:m.opponent||''};}
 
 // ---------- Olof Pund: intervju efter var 3:e match ----------
 const OLOF_Q1={
@@ -49,6 +49,13 @@ const OLOF_Q1={
        ()=>'Ingen vann och ingen förlorade. Vad gör man av en sådan kväll?',
        ()=>'Är det här en poäng ni tog, eller två ni tappade?']
 };
+// Avgjort på straffar, och matcher där ingen av de tre gjorde poäng (Marlin 2026-12-27).
+const OLOF_PENS={win:[c=>`${res(c)} och sedan vinst på straffar. Är det skicklighet, eller bara tur med snygg frisyr?`],loss:[c=>`${res(c)} och sedan förlust på straffar. Vem får sova i hallen i natt?`]};
+const OLOF_ZERO={
+ loss:[c=>`${res(c)}. Noll mål, noll assist, från alla tre. Det var en katastrofal insats. Du var möjligen minst dålig. Hur känns den titeln?`,c=>`${res(c)}. Jag letade efter matchens lirare och hittade ingen. Så jag tog dig. Vad hände?`],
+ draw:[c=>`0–0. Ingen av er gjorde någonting framåt, men ni släppte inte in något heller. Var det en plan?`]
+};
+const OLOF_ZERO_Q2=['Ingen av er tre gjorde en enda poäng. Vem var egentligen sämst?','Tre man, noll poäng. Var kontrollerna ens på?'];
 const ANS1={
  0:{win:['Det här är ytterligare ett kapitel i FIFA Babyboys historia. Det måste vi dokumentera.','Jag såg hela matchen som en film. Tyvärr klippte jag bort motståndarna.','Siffrorna ljuger inte. Det var en historisk insats, och jag har den på film.',c=>`${line(c.g,c.a)}. Jag åt en Bamse-korv i paus. Forskarna får dra sina egna slutsatser.`,'Jag vill lyfta de andra två. Inte högt, men jag vill lyfta dem.'],
     loss:['Vi ska inte fatta några förhastade beslut. Jag vill se siffrorna först.','Det här blir ett starkt avsnitt i dokumentären om motgångar. Sorglig pianomusik, slowmotion på mig.','Jag gjorde fel. Där, jag sa det. Klipp bort det.','Vi vann den moraliska halvleken. Den visades inte på skärmen.'],
@@ -93,12 +100,15 @@ const OLOF_Q3={
 };
 function interview(m,p,eveningTotals){
  const c=matchCtx(m);c.p=p;c.g=c.s[p][0];c.a=c.s[p][1];c.p2=pts(c.s[p]);c.ev=eveningTotals?pts(eveningTotals[p]):c.p2;
- const r=c.result,first=pick(ANS1[p][r],c),grumpy=p===1&&/materialare|passningar/.test(first); // rollen högst en gång per intervju
- let last=rnd(OLOF_Q3[p]);if(grumpy&&last===OLOF_Q3[p][0])last=rnd(OLOF_Q3[p]);
+ const r=c.result,zero=c.s.every(v=>pts(v)===0),q2=pick(OLOF_ZERO_Q2);if(zero)c.q2={kind:'solo'};
+ // Gjorde ingen poäng passar varken frågor om hur bra han var eller svar om lagets mål.
+ const first=pick(zero?ANS1[p][r].filter(x=>!/vi gjorde mål/.test(x)):ANS1[p][r],c),grumpy=p===1&&/materialare|passningar/.test(first); // rollen högst en gång per intervju
+ const thirds=zero?OLOF_Q3[p].filter(([q,a])=>typeof q!=='function'&&!/matchens lirare/.test(q)&&!/hur bra jag var/.test(a)):OLOF_Q3[p];
+ let last=rnd(thirds);if(grumpy&&last===OLOF_Q3[p][0])last=rnd(thirds);
  const [q3,a3]=last;
  return[
-  {who:'olof',text:pick(OLOF_Q1[r],c)},{who:'player',text:first},
-  {who:'olof',text:olofQ2(c)},{who:'player',text:rnd(ansQ2(c))},
+  {who:'olof',text:pick((c.pens?OLOF_PENS:zero?OLOF_ZERO:OLOF_Q1)[r],c)},{who:'player',text:first},
+  {who:'olof',text:zero?q2:olofQ2(c)},{who:'player',text:rnd(ansQ2(c))},
   {who:'olof',text:typeof q3==='function'?q3(c):q3},{who:'player',text:a3}
  ];
 }
@@ -254,7 +264,7 @@ function studioPast(past,x1,x2){
  const opp=past.opponent,n=past.list.length,last=past.list[0],r=past.record,f=past.finals[0],a=FIRST[x1],b=FIRST[x2];
  if(!n)return [{who:'wenstrom',text:rnd([`Babyboys har aldrig mött ${opp}, i alla fall inte så länge någon har antecknat. ${a}, vad gör man då?`,`Vi har letat, men ${opp} finns inte i arkivet. Är det en fördel, ${a}?`,`Isak, Jonatan och August har aldrig mött ${opp}. Hur förbereder man sig på det, ${a}?`,`Trion har aldrig ställts mot ${opp}, och jag fick ett tomt kuvert från arkivet. ${a}, blir du orolig?`])},{who:x1,text:rnd(BLANK[x1])},
   ...(f&&f.our!==f.opp?[{who:'wenstrom',text:rnd(f.our>f.opp?[`Finalvana har de i alla fall. Mot ${f.rival||'det förra laget'} gick det vägen. Sitter det kvar i kroppen, ${b}?`,`Den förra finalen vann de. Är det en tillgång eller en tröstfilt, ${b}?`,`${b}, de lyfte pokalen senast. Hur mycket är det värt ikväll?`]:[`Den förra finalen slutade i tårar mot ${f.rival||'ett bättre lag'}. Var har man det ikväll, ${b}?`,`${b}, senast de stod här förlorade de. Går det att lägga ifrån sig?`])},{who:x2,text:rnd(MOOD[x2][f.our>f.opp?'good':'bad'])}]:[])];
- const won=last.our>last.opp,lost=last.our<last.opp,where=PHASE[last.phase]?'i '+PHASE[last.phase]:'när de möttes',score=lost?`${last.opp}–${last.our}`:`${last.our}–${last.opp}`,ended=won?'vinst':lost?'förlust':'kryss',W=word(n);
+ const pens=last.our===last.opp&&last.pens,won=last.our>last.opp||pens==='win',lost=last.our<last.opp||pens==='loss',where=PHASE[last.phase]?'i '+PHASE[last.phase]:'när de möttes',score=lost?`${last.opp}–${last.our}`:`${last.our}–${last.opp}`,ended=(won?'vinst':lost?'förlust':'kryss')+(pens?' på straffar':''),W=word(n);
  const story=n===1?rnd([`Babyboys har mött ${opp} en gång förut, ${where} den ${DATE(last.date)}. Det blev ${ended}, ${score}.`,`Den ${DATE(last.date)} stod de mot ${opp} ${where}. ${cap(ended)} med ${score}, och sedan dess har de inte setts.`,`Det finns ett enda gammalt möte att luta sig mot. ${score} mot ${opp}, ${where}, och ${won?'pokalminen var på plats':lost?'det var väldigt tyst på vägen hem':'ingen blev riktigt glad'}.`,`De har träffats förut. ${cap(where)} den ${DATE(last.date)} slutade det ${score}, och ${won?`${opp} lär minnas det`:lost?'det är inget Babyboys har på väggen':'båda sa att de borde ha vunnit'}.`])
   :rnd(r.win===n?[`${cap(W)} matcher mot ${opp}, och Babyboys har vunnit varenda en.`,`${opp} har försökt ${W} gånger. Det har aldrig lyckats.`]:r.loss===n?[`${cap(W)} försök mot ${opp}, noll framgång. Det är ingen rolig läsning.`,`${opp} har vunnit varje gång. Jag säger det rakt ut, så är det gjort.`]:!r.loss?[`Babyboys har faktiskt aldrig förlorat mot ${opp}, trots att de har setts ${W} gånger.`,`${cap(W)} möten, och ${opp} väntar fortfarande på sin första seger.`,`Obesegrade mot ${opp}. Det är inte många lag man kan säga det om.`]:!r.win?[`Det här är ett lag som Babyboys aldrig har lyckats slå, trots ${W} försök.`,`${opp} har blivit något av ett spöke. ${cap(W)} möten utan en enda seger.`]:[`Babyboys och ${opp} har setts ${W} gånger, och det har gått lite upp och ner.`,`Man kan kalla ${opp} för en gammal bekant. Ibland har det varit trevligt, ibland inte alls.`])
   +' '+rnd([`Senast ${where} slutade det ${score}${lost?' åt fel håll':''}.`,`Det färskaste minnet är ${where}: ${ended}, ${score}.`,`${cap(where)} den ${DATE(last.date)} blev det ${ended}.`,'']);

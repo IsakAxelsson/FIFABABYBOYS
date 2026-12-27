@@ -131,3 +131,10 @@ test('alla scentyper får instruktionen om personlighet, även kommentering, gal
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../api/ai-scene.js'),'utf8');
  assert.match(src,/avslutar\)\. \$\{PERSON\}\$\{BREDD\[scene\.type\]/); // utanför villkoret på scentyp
 });
+test('en gammal final som avgjordes på straffar kallas inte kryss',()=>{
+ for(const [pens,word] of [['win','vinst'],['loss','förlust']]){
+  const p=T.past([{date:'2026-12-18',tournaments:[{team:'Celtic',type:'VM',matches:[{...m('x','Genk','Final',2,[1,0,0],[1,1,0],[0,1,0]),pens}]}]}],'Genk');
+  assert.match(T.pastText(p,true),new RegExp('2–2, '+word+' på STRAFFAR'));
+  for(let i=0;i<100;i++)assert.doesNotMatch(L.studio(['niva','olsson'],[],'',p)[1].text,/kryss|ingen blev riktigt glad/);
+ }
+});

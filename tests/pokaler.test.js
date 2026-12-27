@@ -75,3 +75,7 @@ test('statistik per turnering och match: äldst först, pågående räknas inte'
  assert.deepEqual([0,1,2].map(p=>playerCard(M,p).tops),[3,1,0]); // en mållös match har ingen bäst
  assert.equal(playerCard(M,0).night.name,'mot Norge');assert.deepEqual([form(M,0,3),form(M,0,2)[0]],[null,0]);
 });
+test('straffar avgör omgången',()=>{
+ const p=pens=>[{...m('Kvartsfinal','Italien',1,1),pens}];
+ assert.deepEqual([status(vm(p('win'))),status(vm(p('loss')))],[['won'],['lost']]);
+});

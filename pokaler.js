@@ -13,8 +13,8 @@
   const out=[];
   for(const m of t?.matches||[]){
    const rival=teamName(m.opponent),known=!!m.finished&&Number.isInteger(m.oppGoals),last=out.at(-1);
-   if(known&&last?.known&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){last.our+=sum(m.s);last.opp+=m.oppGoals;m.s.forEach((v,i)=>{last.scored[i]+=v[0];last.assists[i]+=v[1];last.reds[i]+=v[2]||0;});continue;}
-   out.push({phase:m.phase,rival,our:sum(m.s),opp:known?m.oppGoals:null,known,finished:!!m.finished,scored:m.s.map(v=>v[0]),assists:m.s.map(v=>v[1]),reds:m.s.map(v=>v[2]||0)});
+   if(known&&last?.known&&rival&&rival===last.rival&&SECOND_HALF.test(m.opponent)){if(m.pens)last.pens=m.pens;last.our+=sum(m.s);last.opp+=m.oppGoals;m.s.forEach((v,i)=>{last.scored[i]+=v[0];last.assists[i]+=v[1];last.reds[i]+=v[2]||0;});continue;}
+   out.push({phase:m.phase,rival,our:sum(m.s),opp:known?m.oppGoals:null,known,finished:!!m.finished,scored:m.s.map(v=>v[0]),assists:m.s.map(v=>v[1]),reds:m.s.map(v=>v[2]||0),...(m.pens?{pens:m.pens}:{})});
   }
   // Vunnen turnering utan sparad final: sista matchen räknas som finalen (Marlin om Barcelona 23 oktober 2026).
   const end=out.at(-1);if(t?.won&&end?.known&&!out.some(m=>m.phase==='Final'))end.phase='Final';
@@ -28,12 +28,12 @@
    if(!LADDER.includes(m.phase))continue;
    let r=out.at(-1);
    if(!r||r.phase!==m.phase||r.rival!==m.rival){r={phase:m.phase,rival:m.rival,our:0,opp:0,legs:0,live:false};out.push(r);}
-   if(m.known){r.our+=m.our;r.opp+=m.opp;r.legs++;}else r.live=true;
+   if(m.known){r.our+=m.our;r.opp+=m.opp;r.legs++;r.pens=m.pens;}else r.live=true;
   }
   const twoLegs=cupOf(t?.type)==='cl';
   out.forEach((r,i)=>{
    const later=out.slice(i+1).some(x=>LADDER.indexOf(x.phase)>LADDER.indexOf(r.phase));
-   r.status=later||(t.won&&i===out.length-1)?'won':r.live?'live':t.closed?'lost':twoLegs&&r.phase!=='Final'&&r.legs<2?'half':r.our>r.opp?'won':r.our<r.opp?'lost':'even';
+   r.status=later||(t.won&&i===out.length-1)?'won':r.live?'live':t.closed?'lost':twoLegs&&r.phase!=='Final'&&r.legs<2?'half':r.our>r.opp?'won':r.our<r.opp?'lost':r.pens==='win'?'won':r.pens==='loss'?'lost':'even';
   });
   return out;
  }
@@ -331,6 +331,7 @@
    const match=el('details','bb-match'),line=el('summary','bb-line'),facts=el('div','bb-match-facts'),kind=!m.known?'':m.our>m.opp?'win':m.our<m.opp?'loss':'draw';
    line.append(el('span','',m.phase),miniShirt(m.rival),el('b','',m.rival||'Okänt lag'),el('b','bb-res '+kind,m.our+'–'+(m.known?m.opp:'?')));
    if(!m.finished)line.append(el('small','','pågår'));
+   if(m.pens)line.append(el('small','',m.pens==='win'?'vann på straffar':'förlorade på straffar'));
    for(const [label,counts] of [['Mål',m.scored],['Assist',m.assists],['Rött kort',m.reds]]){
     const text=who(counts);if(text||label==='Mål'){const p=el('p');p.append(el('b','',label+': '),text||'Inga');facts.append(p);}
    }

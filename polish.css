@@ -124,3 +124,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .opp-picker button[aria-pressed=true]{background:#ffdc37;border-color:#fff3b0;color:#08204a;box-shadow:0 0 14px #ffdc3799}
 .opp-picker button:last-child{grid-column:span 2}
 .opp-picker button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* Vem vann på straffar, och raden som visas tills allt är sparat */
+.pens-picker{grid-template-columns:1fr 1fr}.pens-picker button,.pens-picker button:last-child{grid-column:auto;font-size:18px}
+#bbUnsaved{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);z-index:100001;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border:2px solid #111;border-radius:8px;background:#ffdb42;color:#111;font:700 15px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}
+/* Rutorna i mobilen slutar ovanför menyraden, så att spara-knappen alltid går att nå */
+.bb-mobil .popup-bg{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.bb-mobil .popup{max-height:100%;box-sizing:border-box}
