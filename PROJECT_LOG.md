@@ -217,6 +217,11 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - När hjulet stannar på en klubb visas ligan (`LEAGUES` i laghjul.js) och landet under namnet, så att laget går att hitta i FC27. Landslag har ingen liga. Klubbar utan egen liga i spelet står under Rest of World.
 - Inter, Milan och Atalanta heter något annat i spelet; det står också på kortet (`GAME_NAME`). Leicester ligger i EFL League One.
 
+## 2026-12-27 – Podden hyllar turneringens spelare (Marlins önskemål)
+- Podden tar i åtta avsnitt av tio upp flest mål, flest assist och turneringens spelare (flest poäng), delat vid lika. Annars pratar värdarna fritt som förut (`podcast` och `podcastFacts` i ai-lines.js).
+- Formen: har någon ökat sin andel av lagets poäng, mål eller assist med minst 15 procentenheter sedan förra turneringen tas det oftast upp (`formUp`). Turneringar med färre än tre matcher hoppas över (`previousTour` i ai-scenes.js).
+- Jämför bara turneringar, aldrig hela året: det kan avslöja galans vinnare.
+
 ## 2026-12-27 – Karaktärerna avslöjar inga nyheter (Marlins önskemål)
 - Scenerna får bara nyheter som redan har visats (`shownNews` i api/ai-scene.js, tabellen `babyboys_news_shown`), de 12 senast visade, med hela texten och inte bara rubriken. Förut kom de senast inlagda med, även hemliga.
 - Nyheter från de senaste två minuterna hoppas över: de kan vara framlottade men vänta på att scenen ska ta slut.
