@@ -42,6 +42,12 @@
  const picture=(cls,src,parent)=>{const i=el('img',cls,parent);i.alt='';i.src=src;return i;};
  const source=(pose,cup,frame)=>DIR+pose+(POSES[pose].egen?'-'+cup:'')+'-'+frame+'.webp';
  const loaded=urls=>Promise.race([Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=r;i.src=u;}))),new Promise(r=>setTimeout(r,8000))]);
+ // Lagets styrka (Marlin 2026-12-27): "vi vann med ett 3,5-stjärnigt lag". Saknas stjärnorna visas ingen rad.
+ function starRow(n){
+  const row=el('div','bb-lyft-stjarnor'),icons=el('i','',row);
+  for(let i=0;i<Math.ceil(n);i++)picture(n-i<1?'halv':'','/ikoner/stjarna.png',icons);
+  el('em','bb-px',row).textContent=String(n).replace('.',',')+'-stjärnigt lag';return row;
+ }
  let show=null;const closed=new Set();
 
  function play(info,shared){
@@ -53,7 +59,7 @@
   const group=el('div','bb-lyft-grupp',scene);el('div','bb-lyft-skugga',group);
   const figures=el('div','bb-lyft-figurer',group),a=el('img','a',figures),b=el('img','b',figures);a.alt=b.alt='';
   const trophy=picture('bb-lyft-pokal','/ikoner/pokal-'+cup+'.png',group);
-  const title=el('div','bb-lyft-titel',scene);el('b','bb-px',title).textContent=info.title;if(info.result)el('span','',title).textContent=info.result;
+  const title=el('div','bb-lyft-titel',box);el('b','bb-px',title).textContent=info.title;if(info.stars)title.append(starRow(info.stars));if(info.result)el('span','',title).textContent=info.result;
   el('div','bb-lyft-skymning',box);
   const canvas=el('canvas','',box),g=canvas.getContext('2d');
   const bottle=el('div','bb-lyft-flaska',box);
@@ -178,7 +184,7 @@
  function details(t,m){
   const cup=root.BB_POKALER.cupOf(t.type),name=x=>root.BB_ARENA.teamName(x);
   const rival=name(m.opponent);
-  return {id:m.id,cup,title:cup==='vm'?'VÄRLDSMÄSTARE!':'MÄSTARE I CHAMPIONS LEAGUE!',
+  return {id:m.id,cup,stars:root.BB_POKALER.starsOf(t.stars),title:cup==='vm'?'VÄRLDSMÄSTARE!':'MÄSTARE I CHAMPIONS LEAGUE!',
    result:(name(t.team)||'Vårt lag')+' '+root.BB_SLUTSPEL.goalsOf(m)+'–'+m.oppGoals+(rival?' '+rival:'')+(m.pens==='win'?' (straffar)':'')};
  }
  // Finaler som redan var vunna när sidan öppnades firas inte igen.
@@ -196,5 +202,5 @@
  follow(); // statistiken kan ha hunnit läsas in före den här filen
  root.BB_LYFT.busy=()=>!!show;
  // Testknapparna: bara på den här skärmen, med ett påhittat resultat.
- root.BB_LYFT.test=cup=>play({id:'test-'+Math.random(),cup,title:cup==='vm'?'VÄRLDSMÄSTARE!':'MÄSTARE I CHAMPIONS LEAGUE!',result:cup==='vm'?'Sverige 3–1 Brasilien':'Napoli 2–1 Real Madrid'},false);
+ root.BB_LYFT.test=cup=>play({id:'test-'+Math.random(),cup,stars:cup==='vm'?4:3.5,title:cup==='vm'?'VÄRLDSMÄSTARE!':'MÄSTARE I CHAMPIONS LEAGUE!',result:cup==='vm'?'Sverige 3–1 Brasilien':'Napoli 2–1 Real Madrid'},false);
 })(typeof window==='undefined'?globalThis:window);

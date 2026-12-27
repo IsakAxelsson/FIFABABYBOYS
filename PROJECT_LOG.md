@@ -259,6 +259,7 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – Pokallyftet (Marlins önskemål)
 - När finalens resultat sparas och ni har vunnit, även på straffar, skakar sidans egen champagneflaska, växer, poppar och täcker skärmen. När champagnen rinner av firar Isak, Jonatan och August med CL- eller VM-pokalen tills någon trycker på krysset. Podden kommer som vanligt när turneringen avslutas.
 - pokallyft.js: varje skärm ser i statistiken att finalen är nyvunnen (`follow`), så ingen händelse skickas och inget sparas. Finaler som redan var vunna när sidan öppnades firas inte. Ordningen lottas med matchens id som frö och blir därför lika på alla skärmar. Krysset följs åt via samspel.js.
+- Skylten visar lagets stjärnor från turneringen (`t.stars`). Saknas de visas ingen stjärnrad.
 - Olof och Breaking News väntar tills firandet är stängt. "Vägen till pokalen" visas inte efter en vunnen final, eftersom pokallyftet tar dess plats.
 - "Testa scenerna" har två knappar, en per pokal. De spelas bara på den skärmen och kostar inget.
 - Bilderna ligger i ai/lyft/ och klipps med klipp.py i projektmappen pokallyft. Varje firande har två bilder som växlar.

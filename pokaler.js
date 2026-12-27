@@ -109,7 +109,7 @@
  // Bara de senaste spelkvällarna får rättas, äldre är låsta även för admin (Marlin 2026-12-24). Samma datum räknas som en kväll.
  const OPEN_NIGHTS=5;
  const isOpenNight=(date,evenings,hist)=>[...new Set([...(evenings||[]).map(e=>e.date),...hist.map(h=>h[0])])].sort().slice(-OPEN_NIGHTS).includes(date);
- root.BB_POKALER={cupOf,matchList,rounds,road,trophies,kings,nights,cupUnits,matchUnits,playerCard,form,formCurve,isOpenNight};
+ root.BB_POKALER={cupOf,starsOf,matchList,rounds,road,trophies,kings,nights,cupUnits,matchUnits,playerCard,form,formCurve,isOpenNight};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};

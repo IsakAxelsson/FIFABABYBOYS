@@ -24,8 +24,17 @@
 @keyframes bbLyftSkaka{from{transform:translate(-.5%,.4%)}to{transform:translate(.5%,-.4%)}}
 @keyframes bbLyftGlid{from{transform:translateY(-16%) scale(.6)}to{transform:none}}
 .bb-lyft-titel{position:absolute;left:50%;top:calc(var(--top,0px) + 3vh);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 132px);box-sizing:border-box;padding:12px 20px;text-align:center;background:#06142ee6;border:3px solid #ffd93d;box-shadow:5px 5px 0 #0008}
+/* Skylten ligger ovanpå konfettin så att den går att läsa, och kommer när champagnen har runnit av */
+.bb-lyft-titel{z-index:1;visibility:hidden}
+.bb-lyft.scen .bb-lyft-titel{animation:bbLyftSkylt .35s 1.7s cubic-bezier(.2,1.5,.5,1) forwards}
+@keyframes bbLyftSkylt{from{visibility:visible;opacity:0;transform:translateX(-50%) scale(.7)}to{visibility:visible;opacity:1;transform:translateX(-50%)}}
 .bb-lyft-titel b{display:block;color:#ffd93d;font-size:clamp(15px,2.5vw,34px);line-height:1.35}
 .bb-lyft-titel span{display:block;margin-top:6px;font-size:clamp(14px,1.4vw,21px);line-height:1.3;font-weight:700}
+.bb-lyft-stjarnor{--s:clamp(20px,2.1vw,34px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin-top:8px}
+.bb-lyft-stjarnor i{display:flex;gap:3px}
+.bb-lyft-stjarnor img{width:var(--s);height:var(--s);object-fit:contain;image-rendering:pixelated}
+.bb-lyft-stjarnor .halv{clip-path:inset(0 50% 0 0);margin-right:calc(var(--s)*-.5)}
+.bb-lyft-stjarnor em{color:#fff;font-size:clamp(12px,1.5vw,22px);font-style:normal;line-height:1.3}
 .bb-lyft-kryss{position:absolute;right:16px;top:calc(var(--top,0px) + 14px);width:48px;height:48px;border:2px solid #fff;border-radius:50%;background:#c7211c;color:#fff;font:bold 28px/1 system-ui;cursor:pointer;visibility:hidden}
 .bb-lyft.scen .bb-lyft-kryss{visibility:visible}
 .bb-lyft-kryss:focus-visible{outline:3px solid #ffd93d;outline-offset:2px}
