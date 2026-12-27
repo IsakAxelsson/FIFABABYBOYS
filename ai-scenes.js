@@ -57,14 +57,16 @@ function buildCast(sc){
   c.bg=IMG+'bg-podcast.webp';c.fg=IMG+'fg-podcast.webp';c.tag=['● Curva Babyboys','Podden'];
   sc.hosts.forEach((h,i)=>{c.actors[h]=sprite(h,POD_SEATS[i]);c.names[h]=L.HOST_NAMES[h];});
   const p=sc.call;c.call={bg:IMG+'fac-bg-'+String(sc.bg+1).padStart(2,'0')+'.webp',closed:IMG+SLUG[p]+'-facetime-stangd.webp',open:IMG+SLUG[p]+'-facetime-oppen.webp'};
-  c.actors.caller={call:true,anchor:81};c.names.caller=N[p].toUpperCase()+' (FACETIME)';
+  c.actors.caller={call:c.call,anchor:81};c.names.caller=N[p].toUpperCase()+' (FACETIME)';
+  // Ibland svarar fel person först (paskagg.js)
+  if(sc.lines.some(l=>l.who==='pizza')){const A=IMG+'agg/';c.wrongCall={bg:A+'pizzeria.webp',closed:A+'pizzabagare-stangd.webp',open:A+'pizzabagare-oppen.webp'};c.actors.pizza={call:c.wrongCall,anchor:81};c.names.pizza='OKÄNT NUMMER (FACETIME)';}
  }else if(sc.type==='gala'){
   c.bg=IMG+'bg-gala.webp';c.tag=["● Ballon d'Baby "+sc.year,'Galan'];
   c.gala=true;for(const w of ['zidane',0,1,2]){c.actors[w]={gala:true,anchor:window.BB_GALA_STAGE.anchor(w)};c.names[w]=w==='zidane'?'PIXEL-ZIDANE':N[w].toUpperCase();}
  }
  return c;
 }
-function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call){s.add(c.call.bg);s.add(c.call.closed);s.add(c.call.open);s.add(IMG+'ram-facetime.webp');}if(c.gala)window.BB_GALA_STAGE.images().forEach(x=>s.add(x));s.delete(null);return[...s];}
+function imagesOf(c){const s=new Set([c.bg,c.fg]);for(const a of Object.values(c.actors)){if(a.closed)s.add(a.closed);if(a.open)s.add(a.open);}if(c.frames)Object.values(c.frames).forEach(x=>s.add(x));if(c.call)s.add(IMG+'ram-facetime.webp');for(const v of [c.call,c.wrongCall])if(v){s.add(v.bg);s.add(v.closed);s.add(v.open);}if(c.gala)window.BB_GALA_STAGE.images().forEach(x=>s.add(x));s.delete(null);return[...s];}
 function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=u;}))),new Promise(r=>setTimeout(r,5000))]);}
 
 // ---------- Uppspelning ----------
@@ -116,7 +118,7 @@ async function run(sc,opts){
  }
  if(cast.fg){const fg=el('img','ai-fg',stage);fg.src=cast.fg;fg.alt='';fg.style.zIndex=8;}
  let call=null;
- if(cast.call){call=el('div','ai-call',stage);const v=el('div','ai-call-video',call);const b=el('img','ai-call-bg',v);b.src=cast.call.bg;const f=el('img','ai-call-face',v);f.src=cast.call.closed;const fr=el('img','ai-call-frame',call);fr.src=IMG+'ram-facetime.webp';nodes.caller=f;}
+ if(cast.call){call=el('div','ai-call',stage);const v=el('div','ai-call-video',call);const b=el('img','ai-call-bg',v);b.src=cast.call.bg;const f=el('img','ai-call-face',v);f.src=cast.call.closed;const fr=el('img','ai-call-frame',call);fr.src=IMG+'ram-facetime.webp';nodes.caller=f;call.answer=v=>{b.src=v.bg;f.src=v.closed;};}
  const tag=el('div','ai-tag',stage);tag.innerHTML='<b></b><span></span>';tag.children[0].textContent=cast.tag[0];tag.children[1].textContent=cast.tag[1];
  const bubble=el('div','ai-bubble',stage);
  const reveal=el('div','ai-reveal',stage);
@@ -151,12 +153,12 @@ async function run(sc,opts){
  const setFrame=src=>{bg.src=src;};
  const startMouth=(who,a)=>{
   clearInterval(mouth);let open=false;
-  const set=o=>{if(a.gala)gala.mouth(who,o);else if(a.frame)setFrame(o?cast.frames[who]:cast.frames.closed);else if(nodes[who])nodes[who].src=o?(a.open||cast.call?.open):(a.closed||cast.call?.closed);};
-  if(a.call){const f=nodes.caller;mouth=setInterval(()=>{open=!open&&Math.random()>.15;f.src=open?cast.call.open:cast.call.closed;},140+Math.random()*40);return;}
+  const set=o=>{if(a.gala)gala.mouth(who,o);else if(a.frame)setFrame(o?cast.frames[who]:cast.frames.closed);else if(nodes[who])nodes[who].src=o?a.open:a.closed;};
+  if(a.call){const f=nodes.caller;mouth=setInterval(()=>{open=!open&&Math.random()>.15;f.src=open?a.call.open:a.call.closed;},140+Math.random()*40);return;}
   mouth=setInterval(()=>{open=!open&&Math.random()>.15;set(open);},140+Math.random()*40);
   return set;
  };
- const stopMouth=(who,a)=>{clearInterval(mouth);if(!a)return;if(a.gala)gala.mouth(who,false);else if(a.frame)setFrame(cast.frames.closed);else if(a.call)nodes.caller.src=cast.call.closed;else if(nodes[who])nodes[who].src=a.closed;};
+ const stopMouth=(who,a)=>{clearInterval(mouth);if(!a)return;if(a.gala)gala.mouth(who,false);else if(a.frame)setFrame(cast.frames.closed);else if(a.call)nodes.caller.src=a.call.closed;else if(nodes[who])nodes[who].src=a.closed;};
  const placeBubble=(a,kind)=>{
   const phone=innerWidth<=600,w=a.gala?(phone?94:62):phone?60:44; // samma bredd som i ai-scenes.css
   let left=Math.max(1.5,Math.min(98.5-w,a.anchor-w/2));
@@ -166,16 +168,16 @@ async function run(sc,opts){
  };
  for(const ln of sc.lines){
   if(closed)break;
-  if(ln.type==='call'){call?.classList.add('show');await sleep(1300);continue;}
+  if(ln.type==='call'){call?.answer(ln.wrong&&cast.wrongCall||cast.call);call?.classList.add('show');await sleep(1300);continue;}
   if(ln.type==='hangup'){call?.classList.remove('show');await sleep(700);continue;}
   if(ln.type){await gala?.step(ln);continue;}
   const who=ln.who;const a=cast.actors[who];if(!a){continue;}
   spoken++;prog.textContent=spoken+' / '+speakable;
   if(spoken<=shared.done){gala?.line(ln);continue;} // redan läst på den andra skärmen
-  const pl=typeof who==='number'||who==='player'||who==='caller';
-  bubble.className='ai-bubble'+(who==='caller'?' call':pl?' player':'');
+  const pl=typeof who==='number'||who==='player'||a.call;
+  bubble.className='ai-bubble'+(a.call?' call':pl?' player':'');
   bubble.innerHTML='<small></small><span></span>';bubble.children[0].textContent=cast.names[who]||'';bubble.children[1].textContent=ln.text.charAt(0).toUpperCase()+ln.text.slice(1);
-  placeBubble(a,who==='caller'?'call':'');
+  placeBubble(a,a.call?'call':'');
   void bubble.offsetWidth;bubble.classList.add('show');
   gala?.line(ln);startMouth(who,a);
   if(ln.audio&&!window.bbVoicesMuted())await speak(ln);
@@ -260,8 +262,9 @@ async function broadcast(sc){
  sendScene(sc);
 }
 function sendScene(sc,opts={}){
+ logScene(sc);window.BB_PASKAGG?.maybeWrongNumber(sc,N); // efter AI:n och minnet: fel nummer är ett färdigskrivet skämt
  const ev={id:Date.now()+'-ai-'+Math.random().toString(36).slice(2),at:Date.now(),kind:'aiScene',scene:sc};
- logScene(sc);state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{...opts,eventId:ev.id});
+ state.lastLiveEvent=ev;lastSeenLiveEventId=ev.id;save();playScene(sc,{...opts,eventId:ev.id});
 }
 
 // ---------- Scenbyggare ----------

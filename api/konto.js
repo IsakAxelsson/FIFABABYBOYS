@@ -57,10 +57,10 @@ module.exports=async function handler(req,res){
    return send(res,200,{entries:mine.map(x=>({at:when(x.key),text:x.content})),left:ABOUT_TOTAL-mine.reduce((n,x)=>n+x.content.length,0)});
   }
 
-  // Ett namn till en pratbubbla i pokallyftet. Det ligger i den privata tabellen eftersom koden är öppen.
-  if(action==='lyft_name'){
+  // Text med namn till pratbubblor: lyft_name i pokallyftet och agg_rop i paskagg.js. De ligger i den privata tabellen eftersom koden är öppen.
+  if(action==='lyft_name'||action==='agg_rop'){
    if(!can(who,'character'))return send(res,403,{error:'Välj ett eget lösenord först'});
-   const r=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.lyft_name');
+   const r=await service('/rest/v1/babyboys_ai_profiles?select=content&key=eq.'+action);
    if(!r.ok)throw Error('Supabase HTTP '+r.status);
    return send(res,200,{name:(await r.json())[0]?.content||''});
   }

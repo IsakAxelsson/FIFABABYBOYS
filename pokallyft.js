@@ -62,7 +62,7 @@
   }
   return all.slice(0,count);
  }
- root.BB_LYFT={finalWon,wonFinals,order,NAMES,RARE_NAMES,EGG_NAMES,busy:()=>false};
+ root.BB_LYFT={finalWon,wonFinals,order,random,NAMES,RARE_NAMES,EGG_NAMES,busy:()=>false};
  if(typeof document==='undefined')return;
 
  const DIR='/ai/lyft/',POSE_MS=5200,SHAKE_MS=4600,FILL_MS=1500,DRAIN_MS=2600;
