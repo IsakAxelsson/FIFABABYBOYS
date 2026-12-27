@@ -1,0 +1,8 @@
+/* Glenn och Niklas utan ramar (Marlin 2026-12-27): axlarna syns, de står på rutans nederkant och är vända mot varandra.
+   Stängd och öppen mun ligger på varandra, kommentatorer.js växlar mellan dem. */
+.scene .holm-central{--pad:12px;padding-top:var(--pad)!important;padding-bottom:var(--pad)!important}
+.scene .holm-central .holm-portrait,.scene .holm-central .glenn-pixel{position:relative!important;display:block!important;align-self:end!important;aspect-ratio:400/407!important;height:auto!important;margin:0 0 calc(var(--pad)*-1)!important;border-radius:0!important;clip-path:none!important;overflow:visible!important;background:none!important}
+.scene .holm-central .holm-portrait img,.scene .holm-central .glenn-pixel img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;border-radius:0!important;clip-path:none!important;object-fit:contain!important;object-position:center bottom!important}
+.scene .holm-central .bb-oppen{visibility:hidden}
+.scene .holm-central .bb-pratar .bb-oppen{visibility:visible}
+.bb-quote img[src*="/kommentator-"]{align-self:flex-end;width:84px;height:86px;flex-basis:84px;margin-bottom:-12px;border:0;border-radius:0;object-fit:contain}

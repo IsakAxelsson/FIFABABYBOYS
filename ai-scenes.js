@@ -648,7 +648,7 @@ async function playComment(parts){
  let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
  const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
  if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35; // kören fortsätter tyst under kommentaren
- try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);
+ try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);window.BB_MUN?.follow(au,p.who);
   await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
  finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
 }
