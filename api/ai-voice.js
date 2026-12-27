@@ -271,9 +271,12 @@ module.exports=async(req,res)=>{
   // Vakternas rop i paskagg.js (Marlin 2026-12-27). Ropet säger ett namn, så texten och ljudet ligger i den privata tabellen
   // och aldrig i Storage, som är öppet. En påhittad röst görs, läser ropet och tas bort igen. Finns ljudet spelas inget mer in.
   if(String(action).startsWith('agg_ljud_')){
+   // Fnissen är tre och turas om (Marlin)
+   const FNISS=['agg_fniss','agg_fniss2','agg_fniss3'];
    const saved=async k=>(await db('/rest/v1/babyboys_ai_profiles?select=key&key=eq.'+k)).length>0;
-   if(action==='agg_ljud_status')return send(res,200,{have:await saved('agg_ljud'),fniss:await saved('agg_fniss')});
-   const fniss=body.ljud==='fniss',key=fniss?'agg_fniss':'agg_ljud',have=await saved(key);
+   const free=async()=>{for(const k of FNISS)if(!await saved(k))return k;return null;};
+   if(action==='agg_ljud_status')return send(res,200,{have:await saved('agg_ljud'),fniss:!await free()});
+   const fniss=body.ljud==='fniss',key=fniss?await free():'agg_ljud',have=!key||await saved(key);
    if(have)return send(res,200,{have});
    const about='An elderly Swedish male security guard in his late sixties. Very dark, deep, gravelly and slightly worn voice, out of breath. He shouts angrily at the top of his lungs across a football pitch. Native Swedish speaker.';
    if(action==='agg_ljud_roster'){
@@ -296,8 +299,11 @@ module.exports=async(req,res)=>{
    }
    if(action==='agg_ljud_spara'){
     if(typeof body.audio!=='string'||body.audio.length>400000||!/^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(body.audio))return send(res,400,{error:'Ogiltigt ljud'});
+    const taken=fniss?FNISS.slice(0,FNISS.indexOf(key)):[];
+    for(const k of taken)if((await db('/rest/v1/babyboys_ai_profiles?select=content&key=eq.'+k))[0]?.content===body.audio)return send(res,200,{have:false,saved:taken.length,detail:'Det fnisset är redan sparat ('+taken.length+' av 3). Tryck på nästa'});
     await db('/rest/v1/babyboys_ai_profiles',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify([{key,content:body.audio,updated_at:new Date().toISOString()}])});
-    return send(res,200,{have:true});
+    const n=taken.length+1;if(fniss&&n<FNISS.length)return send(res,200,{have:false,saved:n,detail:'Fniss '+n+' av 3 är sparat. Tryck på nästa'});
+    return send(res,200,{have:true,saved:n});
    }
   }
 
