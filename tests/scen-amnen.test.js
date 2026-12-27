@@ -48,6 +48,15 @@ test('Jonatans missnöje med rollen är undantaget, inte regeln',()=>{
  for(let k=0;k<N;k++){const hits=L.interview(mm,1,mm.s).filter(l=>l.who==='player'&&sour.test(l.text)).length;assert.ok(hits<2);if(hits)n++;}
  assert.ok(n/N<.42,String(n/N));
 });
+test('Isaks filmskämt dyker bara upp ibland',()=>{
+ const film=/dokument|film|kamera|klipp|regiss|redigera/i,mm=evenings[1].tournaments[0].matches[0],N=600;let n=0;
+ for(let k=0;k<N;k++)if(L.interview(mm,0,mm.s).some(l=>l.who==='player'&&film.test(l.text)))n++;
+ assert.ok(n/N<.3,String(n/N));
+ const mem={},sc={type:'interview',player:0,lines:[]};let yes=0,last=false;
+ for(let k=0;k<600;k++){const p=T.plan(sc,mem,[]),ok=/dokumentärerna får nämnas i högst EN/.test(p);assert.ok(ok||/dokumentärerna nämns INTE/.test(p));assert.ok(!(ok&&last));last=ok;if(ok)yes++;}
+ assert.ok(yes>50&&yes<160,String(yes));
+ assert.doesNotMatch(T.plan({type:'interview',player:2,lines:[]},{},[]),/dokumentärerna/);
+});
 test('samma replik slumpas inte två gånger i rad',()=>{
  let prev='';for(let k=0;k<200;k++){const t=L.interview(evenings[1].tournaments[0].matches[0],1,null)[5].text;assert.notEqual(t,prev);prev=t;}
 });

@@ -828,7 +828,7 @@ function makeMeeting(pr,e){
  const swap=pr.proposal.type==='swap',nt=pr.proposal.to[1];
  const lines=[
   {who:1,text:swap?`${pts(1)} poäng ikväll. ${pts(1)}! Det är dags. Isak och jag byter titel, det är bara rättvist. Jag har burit tröjorna länge nog.`:`${pts(1)} poäng ikväll och fortfarande ${t[1].toLowerCase()}. Jag kräver titeln "${nt}". Det är det minsta ni kan göra.`},
-  {who:0,text:swap?`Jag har fullt förtroende för kaptenen. Men låt oss inte förhasta oss. Jonatan gör ett fantastiskt jobb som ${t[1].toLowerCase()}. Varför förändra något som fungerar?`:`Jag stöttar Jonatans utveckling, så länge det inte påverkar min titel. Det här måste vi dokumentera, oavsett utfall.`},
+  {who:0,text:swap?`Jag har fullt förtroende för kaptenen. Men låt oss inte förhasta oss. Jonatan gör ett fantastiskt jobb som ${t[1].toLowerCase()}. Varför förändra något som fungerar?`:`Jag stöttar Jonatans utveckling, så länge det inte påverkar min titel. Därför föreslår jag en utredning. En lång.`},
   {who:2,text:`Det är jag som är kapten. Vi gör en helhetsbedömning. Det här är inte en demokrati, så jag fattar beslutet nu.`}
  ];
  return{type:'meeting',promo:pr,lines,facts:e?factsFor('meeting',{e,extra:`BEFORDRINGSMÖTE efter kvällen. Förslaget: ${pr.text} Jonatan argumenterar för (med kvällens siffror), Isak är diplomatisk men vill skydda sin egen position${swap?' (vid ett byte förlorar han sin titel!)':''}, August avslutar som sträng ordförande och säger att han nu fattar beslutet – men avslöja INTE vad han bestämmer.`}):null};
