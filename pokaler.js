@@ -81,28 +81,35 @@
   for(const e of evenings||[])for(const t of e.tournaments||[])for(const m of t.matches||[])add(e.date,m.s);
   return [...days].filter(([,s])=>s.flat().some(Boolean)).sort((a,b)=>a[0]<b[0]?-1:1).map(([date,s])=>({date,s}));
  }
+ // En rad per avslutad turnering eller match, äldst först. Finns bara sedan matcherna började sparas (2026-10-23).
+ // En turnering helt utan poäng räknas inte, precis som en sådan kväll. En mållös match räknas däremot som spelad.
+ const byDate=list=>[...(list||[])].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ function cupUnits(evenings,cup,running){
+  return byDate(evenings).flatMap(e=>(e.tournaments||[]).filter(t=>t.id==null||t.id!==running).filter(t=>cupOf(t.type)===cup).map(t=>({date:e.date,name:teamName(t.team),s:[0,1,2].map(p=>[0,1].map(j=>(t.matches||[]).reduce((a,m)=>a+m.s[p][j],0)))}))).filter(n=>n.s.flat().some(Boolean));
+ }
+ const matchUnits=evenings=>byDate(evenings).flatMap(e=>(e.tournaments||[]).flatMap(t=>matchList(t).filter(m=>m.finished).map(m=>({date:e.date,name:m.rival&&'mot '+m.rival,s:[0,1,2].map(p=>[m.scored[p],m.assists[p]])}))));
  // Form: så många procent spelarens andel har ändrats de 5 senaste kvällarna mot de 5 före, för mål, assist och poäng.
  // Andel och inte antal, eftersom antalet matcher skiljer mycket och inte finns sparat för äldre kvällar.
  const FORM=5;
- function form(list,p){
-  if(list.length<2*FORM)return null;
+ function form(list,p,size=FORM){
+  if(list.length<2*size)return null;
   const mean=(part,value)=>{const v=part.map(n=>{const all=n.s.reduce((a,x)=>a+value(x),0);return all?value(n.s[p])/all:null;}).filter(x=>x!=null);return v.reduce((a,x)=>a+x,0)/v.length;};
-  const now=list.slice(-FORM),before=list.slice(-2*FORM,-FORM);
+  const now=list.slice(-size),before=list.slice(-2*size,-size);
   return [v=>v[0],v=>v[1],v=>v[0]+v[1]].map(value=>{const b=mean(before,value),n=Math.round(100*(mean(now,value)/b-1));return Number.isFinite(n)?n:null;});
  }
  // Formen efter varje kväll, från den första som har tillräckligt många före sig.
- const formCurve=(list,p)=>list.slice(2*FORM-1).map((_,i)=>form(list.slice(0,2*FORM+i),p)[2]??0);
+ const formCurve=(list,p,size=FORM)=>list.slice(2*size-1).map((_,i)=>form(list.slice(0,2*size+i),p,size)[2]??0);
  // Spelarens rekord. Vid lika gäller det senaste.
  function playerCard(list,p){
-  const best=value=>list.reduce((b,n)=>{const v=value(n.s[p]);return !b||v>=b.n?{n:v,date:n.date}:b;},null);
+  const best=value=>list.reduce((b,n)=>{const v=value(n.s[p]);return !b||v>=b.n?{n:v,date:n.date,name:n.name}:b;},null);
   const points=v=>v[0]+v[1];
   return {total:list.reduce((a,n)=>a+points(n.s[p]),0),night:best(points),goals:best(v=>v[0]),assists:best(v=>v[1]),
-   tops:list.filter(n=>points(n.s[p])===Math.max(...n.s.map(points))).length};
+   tops:list.filter(n=>{const max=Math.max(...n.s.map(points));return max&&points(n.s[p])===max;}).length};
  }
  // Bara de senaste spelkvällarna får rättas, äldre är låsta även för admin (Marlin 2026-12-24). Samma datum räknas som en kväll.
  const OPEN_NIGHTS=5;
  const isOpenNight=(date,evenings,hist)=>[...new Set([...(evenings||[]).map(e=>e.date),...hist.map(h=>h[0])])].sort().slice(-OPEN_NIGHTS).includes(date);
- root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,playerCard,form,formCurve,isOpenNight};
+ root.BB_POKALER={matchList,rounds,road,trophies,kings,nights,cupUnits,matchUnits,playerCard,form,formCurve,isOpenNight};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -231,33 +238,66 @@
   add('rect',{x:x(last)-5,y:y(values[last])-5,width:10,height:10,fill:'#fff',stroke:'#111'});
   return svg;
  }
- function playerCards(){
-  const list=nights(state.evenings,HIST,state.histOverrides);if(!list.length)return null;
+ // Statistikunderlag (Marlin 2026-12-27). size = så många som jämförs med lika många före i formkurvan.
+ const VIEWS={
+  night:{tab:'Per spelkväll',best:'Bästa kväll',one:'en kväll',tops:'Kvällar som bäst',plural:'kvällar',size:FORM},
+  cl:{tab:'Per CL-turnering',best:'Bästa CL',one:'en CL',tops:'CL som bäst',plural:'CL-turneringar',avg:'poäng per CL',size:3},
+  vm:{tab:'Per VM-turnering',best:'Bästa VM',one:'ett VM',tops:'VM som bäst',plural:'VM-turneringar',avg:'poäng per VM',size:3},
+  match:{tab:'Per match',best:'Bästa match',one:'en match',tops:'Matcher som bäst',plural:'matcher',avg:'poäng per match',size:10},
+ };
+ let view='night'; // gäller bara den här fliken och börjar alltid på spelkväll
+ function cardData(){
+  if(view==='match'){const list=matchUnits(state.evenings);return [list,list];}
+  if(view!=='night'){const list=cupUnits(state.evenings,view,state.activeTournament);return [list,list];}
   // En pågående kväll räknas inte in i formen förrän den är avslutad.
-  const running=state.evenings.find(e=>e.id===state.activeEvening&&!e.closed),ended=running?nights(state.evenings.filter(e=>e!==running),HIST,state.histOverrides):list;
+  const list=nights(state.evenings,HIST,state.histOverrides),running=state.evenings.find(e=>e.id===state.activeEvening&&!e.closed);
+  return [list,running?nights(state.evenings.filter(e=>e!==running),HIST,state.histOverrides):list];
+ }
+ function cardPicker(){
+  const box=el('div','bb-card-views');box.setAttribute('role','group');box.setAttribute('aria-label','Statistik på spelarkorten');
+  for(const key in VIEWS){
+   const b=button('btn',VIEWS[key].tab,()=>{
+    view=key;const old=document.querySelector('.bb-card-area'),left=old.querySelector('.bb-cards')?.scrollLeft||0,area=playerCards();
+    old.replaceWith(area);const cards=area.querySelector('.bb-cards');if(cards)cards.scrollLeft=left;
+    area.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+   });
+   b.setAttribute('aria-pressed',String(view===key));box.append(b);
+  }
+  return box;
+ }
+ const oneDecimal=n=>n.toFixed(1).replace('.',',');
+ function playerCards(){
+  const [list,ended]=cardData(),v=VIEWS[view],size=v.size,area=el('div','bb-card-area');
+  if(!list.length&&view==='night')return null;
+  area.append(cardPicker());
+  if(!list.length){area.append(el('p','bb-card-hint','Inga avslutade '+v.plural+' ännu.'));return area;}
+  if(view!=='night')area.append(el('p','bb-card-hint',list.length+' '+v.plural+' sedan '+day(list[0].date)+'. Äldre kvällar sparades bara som helhet.'));
   const cards=PEOPLE.map((_,p)=>playerCard(list,p)),box=el('section','bb-cards');box.setAttribute('aria-label','Spelarkort');
   // Bara ändringen visas, aldrig andelen, så att ingen ser vem som leder ett hemligt år.
-  const lines=PEOPLE.map((_,p)=>formCurve(ended,p)),reach=Math.max(10,...lines.flat().map(Math.abs));
+  const lines=PEOPLE.map((_,p)=>formCurve(ended,p,size)),reach=Math.max(10,...lines.flat().map(Math.abs));
   cards.forEach((c,p)=>{
    const x=el('article','bb-card p'+p),head=el('div','bb-card-top'),img=el('img'),pts=el('div');
    img.src='/ai/'+['isak','jonatan','august'][p]+'-hoodie-stangd.webp';img.alt='';
-   pts.append(el('b','bb-px',c.total),el('span','','poäng totalt'));head.append(img,pts);
+   pts.append(el('b','bb-px',v.avg?oneDecimal(c.total/list.length):c.total),el('span','',v.avg||'poäng totalt'));head.append(img,pts);
    const grid=el('div','bb-card-grid');
-   for(const [n,label,when] of [[c.night.n,'Bästa kväll, poäng',day(c.night.date)],[c.goals.n,'Flest mål en kväll',day(c.goals.date)],[c.assists.n,'Flest assist en kväll',day(c.assists.date)],[c.tops,'Kvällar som bäst','av '+list.length]]){
-    const g=el('div');g.append(el('b','bb-px',n),el('span','',label),el('small','',when));grid.append(g);
+   const when=b=>(b.name?b.name+'\n':'')+day(b.date); // namnet på egen rad, så att rutorna blir lika höga
+   for(const [n,label,note] of [[c.night.n,v.best+', poäng',when(c.night)],[c.goals.n,'Flest mål '+v.one,when(c.goals)],[c.assists.n,'Flest assist '+v.one,when(c.assists)],[c.tops,v.tops,'av '+list.length]]){
+    const g=el('div');g.append(el('b','bb-px',n),el('span','',label),el('small','',note));grid.append(g);
    }
    const span=el('div','bb-card-span'),month=d=>{const [y,m]=d.split('-').map(Number);return MONTHS[m-1]+' '+y;};
-   x.append(head,el('h2','bb-px',PEOPLE[p]),grid,el('strong','','Formkurva'));
-   const now=form(ended,p);
+   x.append(head,el('h2','bb-px',PEOPLE[p]),grid,el('strong','',lines[p].length>1?'Formkurva':'Form'));
+   const now=form(ended,p,size);
    if(now){
-    const first=ended[2*FORM-1],row=el('div','bb-form');
+    const first=ended[2*size-1],row=el('div','bb-form');
     span.append(el('span','',month(first.date)),el('span','',month(ended.at(-1).date)));
     now.forEach((n,i)=>{const g=el('div',n>0?'up':n<0?'down':'');g.append(el('b','',n==null?'–':(n>0?'▲ ':n<0?'▼ ':'')+signed(n)),el('span','',['Mål','Assist','Poäng'][i]));row.append(g);});
-    x.append(curve(lines[p],reach),span,row,el('p','bb-card-note','Andel de '+FORM+' senaste kvällarna mot de '+FORM+' innan. Kurvan gäller poäng.'));
-   }else x.append(el('p','bb-card-note','Visas efter '+2*FORM+' spelkvällar'));
+    const line=lines[p].length>1; // en enda punkt är ingen kurva
+    if(line)x.append(curve(lines[p],reach),span);
+    x.append(row,el('p','bb-card-note','Andel de '+size+' senaste '+(view==='night'?'kvällarna':view==='match'?'matcherna':'turneringarna')+' mot de '+size+' innan.'+(line?' Kurvan gäller poäng.':'')));
+   }else x.append(el('p','bb-card-note','Visas efter '+2*size+' '+v.plural));
    box.append(x);
   });
-  return box;
+  area.append(box);return area;
  }
  const drawStats=root.renderStats;
  root.renderStats=function(...a){const r=drawStats.apply(this,a),cards=playerCards();if(cards)document.getElementById('sideBody').prepend(cards);return r;};
