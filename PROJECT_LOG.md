@@ -230,3 +230,13 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – August och Jonatan kan testa scenerna (Marlins önskemål)
 - Inloggad som August eller Jonatan finns rutan "Testläge" i Inställningar med intervjun, presskonferensen, studion, podden och ramsan (`canTest` i ai-scenes.js). De behöver inte starta något testläge, får inga nya rättigheter i databasen och inget sparas. AI och röster anropas aldrig.
 - Galan och "Hemlig scen" visas bara för admin. Rutan nämner dem inte för August och Jonatan.
+
+## 2026-12-27 – Varierade samtal i scenerna (Marlins önskemål)
+- scen-amnen.js: `past` letar upp alla sparade möten med motståndaren (via BB_ARENA, så felstavningar räknas rätt) och tidigare finaler. Studion och presskonferensen får dem som underlag. Studion går alltid igenom dem när de finns och är därför 11–13 repliker i stället för 9.
+- `plan` lottar ämnen till intervjun, presskonferensen och podden. De fem senaste valen hoppas över (`state.sceneTopics`). En spelares vanligaste käpphäst (Jonatans roll, Isaks fjäsk, Augusts kaptensbindel) får vara med ungefär var femte gång, i högst en replik. Studion har kvar sina vinklar (`STUDIO_ANGLES`).
+- Studion ska låta som ett samtal, inte som uppläst statistik. `notable` i ai-lines.js släpper bara fram en spelarsiffra när någon har betydligt mer, någon står helt utan eller det är väldigt jämnt. `STUDIO_TAL` i api/ai-scene.js ger AI:n samma regler.
+- `BREDD_TEXT` i api/ai-scene.js säger att planen går före utkastets ämnen. Personligheterna i databasen är oförändrade.
+- Fraser ska inte återkomma. De färdiga replikerna i ai-lines.js är många fler, frågor och svar som hör ihop lottas som par, och `rnd` minns i webbläsaren vad som nyss har använts. `wornPhrases` i api/ai-scene.js letar upp fraser som redan har sagts i minst två sparade scener (namn räknas som samma ord) och förbjuder AI:n att använda dem. `FRASER` och `STAT_WAYS` styr resten.
+- Personligheten går före variationen: ämnet och orden växlar, aldrig vem personen är. Varje poddvärd har egna repliker i varje del av avsnittet (`HOST` och `HOST_PAIR` i ai-lines.js), `PODD_TAL` beskriver deras röster för AI:n, och `TRAITS` i scen-amnen.js lottar vad varje värd och expert särskilt visar. Podden slutar alltid med hejdå till spelaren och tack till lyssnarna.
+- `PERSON` i api/ai-scene.js gäller alla figurer i alla scentyper, även Glenn, Niklas, Zidane och befordringsmötet: profilen ska användas fullt ut. Figurernas egna uttryck får komma tillbaka ibland.
+- Skriv aldrig exempelrepliker i AI:ns instruktioner: de blir stående fraser. Skriv principen i stället.
