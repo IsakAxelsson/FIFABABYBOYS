@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
-for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','lag-styrka','laghjul'])require('../'+f+'.js');
-const {stars,played,pool,draw}=window.BB_LAGHJUL,nations=new Set(BB_NATIONAL_TEAMS);
+for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','lagalbum-lag','lag-styrka','laghjul'])require('../'+f+'.js');
+const {stars,played,pool,draw,league}=window.BB_LAGHJUL,nations=new Set(BB_NATIONAL_TEAMS);
 const UNRATED=['Arka Gdynia','Polonia Warszawa','Röda Stjärnan','Sabah','Slovan Bratislava'];
 
 test('alla lag har betyg utom de fem som saknas i källan, och inga okända lag finns med',()=>{
@@ -38,4 +38,11 @@ test('alla lag har samma chans',()=>{
  const teams=BB_TEAMS.slice(0,20),wins=new Map(teams.map(t=>[t,0]));
  for(let i=0;i<40000;i++){const w=draw(teams).winner;wins.set(w,wins.get(w)+1);}
  for(const n of wins.values())assert.ok(Math.abs(n-2000)<300,String(n));
+});
+test('varje klubb i hjulet har en liga, och landslag har ingen',()=>{
+ for(const n of pool({cup:'Champions League'}))assert.ok(league(n)?.name,n);
+ for(const n of BB_NATIONAL_TEAMS)assert.equal(league(n),null,n);
+ assert.deepEqual(league('Viking'),{name:'Eliteserien',country:'Norge',alias:''});
+ assert.deepEqual(league('Olympiakos'),{name:'Rest of World',country:'',alias:''});
+ assert.equal(league('Leicester').name,'EFL League One');assert.equal(league('Inter').alias,'Lombardia FC');
 });
