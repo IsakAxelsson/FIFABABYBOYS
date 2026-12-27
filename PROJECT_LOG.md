@@ -216,3 +216,11 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 ## 2026-12-27 – Ligan i laghjulet (Marlins önskemål)
 - När hjulet stannar på en klubb visas ligan (`LEAGUES` i laghjul.js) och landet under namnet, så att laget går att hitta i FC27. Landslag har ingen liga. Klubbar utan egen liga i spelet står under Rest of World.
 - Inter, Milan och Atalanta heter något annat i spelet; det står också på kortet (`GAME_NAME`). Leicester ligger i EFL League One.
+
+## 2026-12-27 – Svagheter inför nästa spelkväll (Marlins önskemål)
+- Nätstrul: ett mål som inte kunde sparas ligger kvar och sparas igen var tredje sekund, med en gul rad tills det är klart. En misslyckad läsning låser inte längre sidan (`setUnsaved`, `loadCloud` i index.html).
+- "Nästa", "Hoppa över" och stängda nyheter följs åt mellan mobil och dator (samspel.js, Supabase Realtime broadcast, inget sparas). Reserv: admin skickar en händelse via databasen. Icke-admins mobiler styr aldrig andra skärmar.
+- Slutspelets regler ligger i slutspel.js: första mötet i CL avgör inget, VM har inga returer. Vid lika i en avgörande slutspelsmatch frågar "Avsluta match" vem som vann på straffar (`pens` på matchen).
+- Glenn och Niklas får veta att motståndarnas mål är okända under matchen och nämner aldrig ställningen.
+- Har alla tre 0 poäng tar Olof en slumpad spelare som minst dålig.
+- "Korrigera spelkväll" under pågående kväll har knappen Klar i stället för Lås, så att kvällen inte avslutas.

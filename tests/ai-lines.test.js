@@ -76,3 +76,11 @@ test('gala i förväg: servern släpper bara igenom en ovisad gala för i år el
  assert.strictEqual(api.earlyOpen('2026',{shown:null,saved:null}),true);assert.strictEqual(api.earlyOpen('2026',null),false);
  assert.strictEqual(api.earlyOpen('2026',{shown:{2026:1}}),false);assert.strictEqual(api.earlyOpen('2026',{saved:{2026:{live:true}}}),false);
 });
+test('Olof: ingen kallas bäst när alla har 0 poäng, och straffar märks',()=>{
+ const zero=[[0,0,0],[0,0,0],[0,0,0]];
+ for(let k=0;k<300;k++)for(const p of [0,1,2])for(const [opp,x] of [[3,{}],[0,{}],[0,{pens:'win'}],[0,{pens:'loss'}]]){
+  const l=L.interview({finished:true,oppGoals:opp,s:zero,...x},p,m.s);ok(l);assert.strictEqual(l.length,6);
+  assert.ok(!/bäst i laget|flest poäng|är matchens lirare/.test(l.map(y=>y.text).join(' ')),l.map(y=>y.text).join(' '));
+  if(x.pens)assert.match(l[0].text,/straffar/);
+ }
+});

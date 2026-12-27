@@ -58,13 +58,18 @@
   if(introPlaying||!queuedNews.length||document.querySelector('.bb-news-overlay'))return;
   const next=queuedNews[0];
   if(busyScene()||(!next.introDone&&voiceBusy())){clearTimeout(waitTimer);waitTimer=setTimeout(showNext,300);return;}
-  if(next.introDone){show(queuedNews.shift());return;}
+  if(next.introDone){show(queuedNews.shift(),true);return;}
   introPlaying=true;
   playIntro(next).finally(()=>{introPlaying=false;voiceWaitSince=0;next.introDone=true;showNext();});
  };
  const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);queuedNews.push(news);showNext();}};
  const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
- function show(news){
+ // Stängs tidningen på mobilen stängs den på datorn också, och tvärtom (Marlin 2026-12-27). Har den inte hunnit visas
+ // här än, till exempel för att rösten pratar, visas den ändå och stängs sedan av sig själv.
+ const AUTO_CLOSE_MS=15000,closedElsewhere=new Set();let open=null;
+ window.BB_SYNC?.on('news',({id})=>{if(open?.id===id)open.dismiss(true);else closedElsewhere.add(id);});
+ const leads=()=>state.admin||!matchMedia('(pointer:coarse)').matches;
+ function show(news,live=false){
   if(!news||document.querySelector('.bb-news-overlay'))return;
   const overlay=node('div','bb-news-overlay');overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
   const close=node('button','bb-news-close','×');close.setAttribute('aria-label','Stäng tidningen');
@@ -82,9 +87,15 @@
    img.onclick=()=>{const zoom=node('div','bb-news-zoom');const big=node('img');big.src=img.src;big.alt=img.alt;zoom.append(big);document.body.append(zoom);zoom.onclick=()=>zoom.remove()};
   }
   const ai=news.source==='ai';body.append(headline,picture,story);paper.append(mast,banner);if(ai)paper.append(node('div','bb-news-ai','🤖 FRÅN REDAKTIONENS AI'));paper.append(body,node('div','bb-news-footer',ai?'EXTRA • FIFA BABYBOYS • REDAKTIONENS AI':'EXTRA • FIFA BABYBOYS • REDAKTIONEN'));
-  const dismiss=()=>{overlay.remove();document.removeEventListener('keydown',onKey);showNext()};
+  let timer=null;
+  const dismiss=remote=>{
+   clearTimeout(timer);open=null;overlay.remove();document.removeEventListener('keydown',onKey);
+   if(live&&news.id&&remote!==true&&leads())window.BB_SYNC?.send({kind:'news',id:news.id});
+   showNext();
+  };
+  if(live&&news.id){open={id:news.id,dismiss};if(closedElsewhere.has(news.id))timer=setTimeout(()=>dismiss(true),AUTO_CLOSE_MS);}
   const onKey=e=>{if(e.key==='Escape')dismiss()};
-  close.onclick=dismiss;overlay.append(close,paper);document.body.append(overlay);document.addEventListener('keydown',onKey);close.focus();
+  close.onclick=()=>dismiss();overlay.append(close,paper);document.body.append(overlay);document.addEventListener('keydown',onKey);close.focus();
  }
  window.bbShowNews=show; // senaste nyheten på startsidan
  window.babyboysBreakingNewsPreview=()=>show({headline:'TEST – NY MATCH!',article:'Det här är en förhandsvisning. Inga riktiga nyheter hämtas eller förbrukas.'});

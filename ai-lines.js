@@ -17,7 +17,7 @@ function linkCounts(matches){const L=[[0,0,0],[0,0,0],[0,0,0]];for(const m of ma
 function sum(matches){const s=[[0,0,0],[0,0,0],[0,0,0]];let our=0,opp=0,w=0,d=0,l=0,played=0;for(const m of matches||[]){(m.s||[]).forEach((v,i)=>v.forEach((n,j)=>s[i][j]+=n||0));const o=(m.s||[]).reduce((a,x)=>a+(x[0]||0),0);our+=o;if(m.finished){played++;const og=m.oppGoals??0;opp+=og;if(o>og)w++;else if(o<og)l++;else d++;}}return{s,our,opp,w,d,l,played};}
 function topBy(s,f){let best=-1,who=[];s.forEach((v,i)=>{const x=f(v);if(x>best){best=x;who=[i]}else if(x===best)who.push(i)});return{value:best,who};}
 function topLink(L){let b={from:null,to:null,n:0};for(let a=0;a<3;a++)for(let c=0;c<3;c++)if(L[a][c]>b.n)b={from:a,to:c,n:L[a][c]};return b;}
-function matchCtx(m){const s=m.s.map(x=>[x[0]||0,x[1]||0,x[2]||0]);const our=s.reduce((a,x)=>a+x[0],0),opp=m.oppGoals??0;return{s,our,opp,result:our>opp?'win':our<opp?'loss':'draw',L:linkCounts([m]),phase:m.phase,opponent:m.opponent||''};}
+function matchCtx(m){const s=m.s.map(x=>[x[0]||0,x[1]||0,x[2]||0]);const our=s.reduce((a,x)=>a+x[0],0),opp=m.oppGoals??0;return{s,our,opp,result:our>opp?'win':our<opp?'loss':m.pens||'draw',pens:our===opp&&!!m.pens,L:linkCounts([m]),phase:m.phase,opponent:m.opponent||''};}
 
 // ---------- Olof Pund: intervju efter var 3:e match ----------
 const OLOF_Q1={
@@ -30,6 +30,13 @@ const OLOF_Q1={
  draw:[c=>`${res(c)}. Ett kryss. Är du nöjd eller irriterad?`,
        c=>`Oavgjort, men ${line(c.g,c.a)} för din del. Vad säger egentligen siffrorna?`]
 };
+// Avgjort på straffar, och matcher där ingen av de tre gjorde poäng (Marlin 2026-12-27).
+const OLOF_PENS={win:[c=>`${res(c)} och sedan vinst på straffar. Är det skicklighet, eller bara tur med snygg frisyr?`],loss:[c=>`${res(c)} och sedan förlust på straffar. Vem får sova i hallen i natt?`]};
+const OLOF_ZERO={
+ loss:[c=>`${res(c)}. Noll mål, noll assist, från alla tre. Det var en katastrofal insats. Du var möjligen minst dålig. Hur känns den titeln?`,c=>`${res(c)}. Jag letade efter matchens lirare och hittade ingen. Så jag tog dig. Vad hände?`],
+ draw:[c=>`0–0. Ingen av er gjorde någonting framåt, men ni släppte inte in något heller. Var det en plan?`]
+};
+const OLOF_ZERO_Q2=['Ingen av er tre gjorde en enda poäng. Vem var egentligen sämst?','Tre man, noll poäng. Var kontrollerna ens på?'];
 const ANS1={
  0:{win:['Det här är ytterligare ett kapitel i FIFA Babyboys historia. Det måste vi dokumentera.','Organisationen fungerade. August och jag har byggt något här, det syns.','Siffrorna ljuger inte. Det var en historisk insats, och jag har den på film.'],
     loss:['Vi ska inte fatta några förhastade beslut. Jag vill se siffrorna först.','Det här blir ett starkt avsnitt i dokumentären om motgångar. Vi tar det internt.'],
@@ -77,10 +84,12 @@ const ANS3={
 };
 function interview(m,p,eveningTotals){
  const c=matchCtx(m);c.p=p;c.g=c.s[p][0];c.a=c.s[p][1];c.p2=pts(c.s[p]);c.ev=eveningTotals?pts(eveningTotals[p]):c.p2;
- const r=c.result;const qi=Math.floor(Math.random()*OLOF_Q3[p].length);
+ const r=c.result,zero=c.s.every(v=>pts(v)===0),q2=pick(OLOF_ZERO_Q2);if(zero)c.q2={kind:'solo'};
+ // Frågan om matchens lirare passar inte när ingen gjorde poäng.
+ const qi=zero&&p===1?1:Math.floor(Math.random()*OLOF_Q3[p].length);
  return[
-  {who:'olof',text:pick(OLOF_Q1[r],c)},{who:'player',text:pick(ANS1[p][r],c)},
-  {who:'olof',text:olofQ2(c)},{who:'player',text:rnd(ansQ2(c))},
+  {who:'olof',text:pick((c.pens?OLOF_PENS:zero?OLOF_ZERO:OLOF_Q1)[r],c)},{who:'player',text:pick(ANS1[p][r],c)},
+  {who:'olof',text:zero?q2:olofQ2(c)},{who:'player',text:rnd(ansQ2(c))},
   {who:'olof',text:OLOF_Q3[p][qi](c)},{who:'player',text:ANS3[p][Math.min(qi,ANS3[p].length-1)]}
  ];
 }
