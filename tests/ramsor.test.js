@@ -23,3 +23,10 @@ test('15 procent av målen ger en ramsa, som skickas med målet och sparas',()=>
  assert.equal(hits,N*.15);assert.equal(box.state.chantsHeard.length,15);
  assert.match(read('index.html'),/kind:'goal'.*chant:window\.bbNextChant/);
 });
+test('varje ramsa har en klackversion, och nya ramsor spelas från originalet',()=>{
+ const src=read('ai-scenes.js'),a=src.indexOf('const CHANT_URL'),b=src.indexOf('let chantAudio');
+ const box={Set};vm.runInNewContext(src.slice(a,b)+';out={KLACK,chantSources}',box);
+ assert.deepEqual([...box.out.KLACK].sort(),L.chantKeys().sort());
+ for(const k of box.out.KLACK){assert.ok(fs.statSync(__dirname+'/../ljud/ramsor/'+k+'.mp3').size>1e5,k);assert.equal(box.out.chantSources(k).length,2);}
+ assert.deepEqual([...box.out.chantSources('p0-9')],['https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/p0-9.mp3']);
+});
