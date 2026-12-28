@@ -71,7 +71,7 @@
   if(!r.ok)throw Object.assign(Error(d.error||'Serverfel ('+r.status+')'),{status:r.status});
   return d;
  }
- root.BB_KONTO={refresh,restore,logout,loginForm,passwordForm,characterForm,adminCard};
+ root.BB_KONTO={refresh,restore,logout,loginForm,passwordForm,characterForm,adminCard,caller:getSession=>caller(getSession)};
 
  /* ---------- Formulär ---------- */
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};

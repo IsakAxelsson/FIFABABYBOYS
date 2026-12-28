@@ -2,6 +2,7 @@
 // tillfälligt lösenord att lämna över. Vid första inloggningen måste personen välja ett eget.
 const crypto=require('node:crypto');
 const {PLAYERS,service,whoIs,can}=require('./_konto');
+const malljud=require('./_malljud');
 const MIN=8;
 // "Min karaktär": det var och en berättar om sig själv. En rad per tillägg i den privata tabellen babyboys_ai_profiles,
 // med nyckeln eget:<namn>:<tid>. Tillägg kan bara läggas till, och bara läsas av den som skrev dem (och av AI:n).
@@ -56,6 +57,8 @@ module.exports=async function handler(req,res){
    }
    return send(res,200,{entries:mine.map(x=>({at:when(x.key),text:x.content})),left:ABOUT_TOTAL-mine.reduce((n,x)=>n+x.content.length,0)});
   }
+
+  if(String(action).startsWith('malljud'))return send(res,200,await malljud(who,req.body));
 
   // Text med namn till pratbubblor: lyft_name i pokallyftet och agg_rop i paskagg.js. De ligger i den privata tabellen eftersom koden är öppen.
   if(action==='lyft_name'||action==='agg_rop'){

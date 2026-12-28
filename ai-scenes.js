@@ -405,7 +405,7 @@ function install(){
  window.showLiveEvent=function(ev){
   if(ev?.kind==='aiScene'&&ev.scene){if(current?.id!==ev.id)playScene(ev.scene,{eventId:ev.id});return;}
   const r=show.apply(this,arguments);
-  if(ev?.kind==='goal')maybeChant(ev);
+  if(ev?.kind==='goal'){goalSound(ev);maybeChant(ev);}
   return r;
  };
  // Priser: Ballon d'Baby-arkiv.
@@ -435,14 +435,27 @@ window.bbNextChant=(player,assister)=>{
  state.chantsHeard=[...heard.filter(k=>k!==key),key].slice(-200);
  return key;
 };
-function maybeChant(ev){if(ev.chant&&L.chantText(ev.chant))setTimeout(()=>showChant(ev.chant),2600);}
+// Ordning (Marlin 2026-12-28): eget målljud, ramsa, nyhet. Glenn och Niklas väntar också ut målljudet.
+const GS=window.BB_MALLJUD;
+function goalSound(ev){
+ if(!ev.sound||window.bbVoicesMuted()||current)return;
+ window.bbStopNewsIntro?.();commentPlaying?.stop();window.bbVoiceDesk.duckChant();
+ GS.play(ev.sound,askForSound);
+}
+let chantsWaiting=0,chantOn=false;
+function maybeChant(ev){
+ if(!ev.chant||!L.chantText(ev.chant))return;
+ chantsWaiting++;
+ setTimeout(async()=>{try{while(GS?.playing())await GS.done();showChant(ev.chant);}finally{chantsWaiting--;}},2600);
+}
 window.addEventListener('bb-mute-change',()=>{if(window.bbVoicesMuted())chantAudio?.pause();});
 const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/';
 let chantAudio=null;
 function showChant(key){
  document.querySelector('.ai-chant')?.remove();
  // Den sjungna versionen spelas om den finns. Annars bara texten.
- if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+key+'.mp3');chantAudio.volume=commentPlaying?.35:.9;chantAudio.play().catch(()=>{});}
+ if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+key+'.mp3');chantAudio.volume=commentPlaying?.35:.9;
+  const au=chantAudio,over=()=>{if(chantAudio===au)chantOn=false;};chantOn=true;au.onended=au.onerror=au.onpause=over;au.play().catch(over);}
  const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[key[0]==='a'?key[3]:key[1]]); // skyttens färg
  const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chantText(key)+' ♪';
  setTimeout(()=>box.remove(),6800);
@@ -663,7 +676,7 @@ async function secretSound(){
 // som en egen händelse. Händelsen bär med sig målet, så en skärm som missat målet visar det först.
 const COMMENT_KINDS=['goal','red','quote'];
 const voiced=new Set(),shownLive=new Set();
-let commentPlaying=null;
+let commentPlaying=null,commentTurn=0;
 function commentLines(text){
  return String(text||'').split('\n').map(r=>r.trim()).map(r=>{const m=r.match(/^(HOLMGREN|GLENN):\s*(.+)$/);return m?{who:m[1]==='GLENN'?'glenn':'holmgren',text:m[2]}:null;}).filter(Boolean).slice(0,4);
 }
@@ -678,12 +691,14 @@ async function apiVoice(body,timeout=45000){
 }
 // Används av breaking-news-bridge.js, så att nyhetsrösten inte pratar i mun på kommentatorerna eller kören.
 window.bbVoiceDesk={
- busy:()=>!window.bbVoicesMuted()&&!!(commentPlaying||held),
+ busy:()=>!window.bbVoicesMuted()&&!!(commentPlaying||held||GS?.playing()||chantsWaiting||chantOn), // nyheten kommer sist
  duckChant:()=>{if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35;},
  askForSound
 };
 async function playComment(parts){
  if(window.bbVoicesMuted()||current||!parts?.length)return;
+ const turn=++commentTurn;while(GS?.playing())await GS.done(); // målljudet hörs klart först
+ if(turn!==commentTurn||window.bbVoicesMuted()||current)return;
  window.bbStopNewsIntro?.(); // en ny målkommentar går före nyhetsrösten, tidningen visas direkt
  commentPlaying?.stop();
  let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;

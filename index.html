@@ -484,7 +484,7 @@ function refreshSettings(){
 }
 function toggleMode(){
  if(!role)return loginForm();
- modal(role.admin?'🔐 Admin':'🔐 '+role.player,`<p>${role.admin?'Du är inloggad som administratör.':'Du är inloggad som '+role.player+'.'} Nyhetsredaktionen och nyhetsarkivet är öppna för dig.</p><div class="row"><button class="btn" onclick="closeModal();go('newsroom')">📰 Skapa nyhet</button><button class="btn" onclick="location.href='/news-archive.html'">📚 Läs gamla nyheter</button><button class="btn" onclick="characterForm()">Min karaktär</button>${role.player?'<button class="btn" onclick="passwordForm()">Byt lösenord</button>':''}<button class="btn red" onclick="adminLogout()">Logga ut</button></div>`);
+ modal(role.admin?'🔐 Admin':'🔐 '+role.player,`<p>${role.admin?'Du är inloggad som administratör.':'Du är inloggad som '+role.player+'.'} Nyhetsredaktionen och nyhetsarkivet är öppna för dig.</p><div class="row"><button class="btn" onclick="closeModal();go('newsroom')">📰 Skapa nyhet</button><button class="btn" onclick="location.href='/news-archive.html'">📚 Läs gamla nyheter</button><button class="btn" onclick="characterForm()">Min karaktär</button><button class="btn" onclick="soundForm()">🔊 Målljud</button>${role.player?'<button class="btn" onclick="passwordForm()">Byt lösenord</button>':''}<button class="btn red" onclick="adminLogout()">Logga ut</button></div>`);
 }
 async function signedIn(next){
  session=next.session;role=next.role;
@@ -494,6 +494,7 @@ async function signedIn(next){
 }
 function loginForm(){modal('🔐 Logga in','<div id="kontoForm"></div>');BB_KONTO.loginForm($('kontoForm'),signedIn);}
 function characterForm(){modal('Min karaktär','<div id="kontoForm"></div>');BB_KONTO.characterForm($('kontoForm'),()=>session);}
+function soundForm(){modal('🔊 Målljud','<div id="kontoForm"></div>');BB_MALLJUD.form($('kontoForm'),()=>session);}
 function passwordForm(){modal('🔐 Byt lösenord','<div id="kontoForm"></div>');BB_KONTO.passwordForm($('kontoForm'),session,signedIn);}
 let realtimeConnected=false, pendingWrites=0, realtimeClient=null, realtimeReloadTimer=null;
 let lastSeenLiveEventId=null;
@@ -727,8 +728,9 @@ function add(i,kind){
  if(!Array.isArray(m.assistLog))m.assistLog=Array(Math.max(0,m.goalLog.length-1)).fill(null);
  m.assistLog.push(assister);
  const poseIndex=window.bbNextPose?bbNextPose(i):Math.floor(Math.random()*POSES[i].length);
+ const sound=window.BB_MALLJUD?.next(i,matchId)||null;
  const quote=bbGoalQuote(i,assister); // commentator-engine.js
- const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,chant:window.bbNextChant?bbNextChant(i,assister):null,quote,matchId};
+ const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,chant:window.bbNextChant?bbNextChant(i,assister):null,sound,quote,matchId};
  state.lastLiveEvent=ev;
  lastSeenLiveEventId=ev.id;
  save();render();showLiveEvent(ev);window.bbLiveNews?.();
@@ -1387,11 +1389,13 @@ function renderNewsroom(){
 <link rel="stylesheet" href="/laghjul.css">
 <link rel="stylesheet" href="/pokallyft.css">
 <link rel="stylesheet" href="/paskagg.css">
+<link rel="stylesheet" href="/malljud.css">
 <script src="/ai-lines.js"></script>
 <script src="/scen-amnen.js"></script>
 <script src="/kommentatorer.js"></script>
 <script src="/news-intro-lines.js"></script>
 <script src="/gala-scen.js"></script>
+<script src="/malljud.js"></script>
 <script src="/ai-scenes.js"></script>
 <script src="/arena.js"></script>
 <script src="/pokaler.js"></script>

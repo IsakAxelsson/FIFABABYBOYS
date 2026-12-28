@@ -52,8 +52,8 @@
    au.play().catch(e=>{if(e?.name==='NotAllowedError')window.bbVoiceDesk?.askForSound();finish();});
   });
  }
- // Vänta in en pågående målkommentar, men aldrig mer än 20 sekunder.
- const voiceBusy=()=>{if(!window.bbVoiceDesk?.busy()){voiceWaitSince=0;return false;}voiceWaitSince=voiceWaitSince||Date.now();return Date.now()-voiceWaitSince<20000;};
+ // Vänta in målljud, ramsa och målkommentar, men aldrig mer än 30 sekunder.
+ const voiceBusy=()=>{if(!window.bbVoiceDesk?.busy()){voiceWaitSince=0;return false;}voiceWaitSince=voiceWaitSince||Date.now();return Date.now()-voiceWaitSince<30000;};
  const showNext=()=>{
   if(introPlaying||!queuedNews.length||document.querySelector('.bb-news-overlay'))return;
   const next=queuedNews[0];

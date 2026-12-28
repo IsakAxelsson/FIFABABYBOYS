@@ -321,3 +321,10 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Samma knapp (mål eller assist) för samma spelare räknas en gång per 5 sekunder (`DOUBLE_MS` i sammanfoga.js, förut 3 sekunder), på mobilen och datorn tillsammans. Assist följt av mål och andra spelare går direkt.
 - `m.times` minns när varje knapp trycktes. Hinner båda skärmarna trycka innan de har sett varandra stryker `dropDoubles` det ena trycket när ändringarna läggs ihop. Det bygger på att klockorna går ungefär lika.
 - Ångra och korrigering tar bort spärren, så att det går att trycka om direkt. Röda kort ingår inte (de kräver att man håller in knappen).
+
+## 2026-12-28 – Egna målljud (Marlins önskemål)
+- Mitt konto > Målljud: var och en spelar in eller laddar upp upp till tre ljud på 1–5 sekunder till sin egen figur, och väljer hur ofta de spelas (100–10 %, slumpmässigt eller aldrig). Kod: malljud.js och api/_malljud.js, som anropas genom api/konto.js (Vercel har ett tak på antalet API-filer).
+- Allt görs om till wav (mono, 24 kHz) i webbläsaren, så att det går att spela överallt, och blir lika starkt för alla.
+- Filerna ligger i den privata mappen `babyboys-malljud` i Supabase (sql/malljud.sql). Vilka de är och hur ofta de spelas står i babyboys_ai_profiles under `malljud:<namn>`. Bara admins skärmar får allas ljud. Övriga får en tillfällig länk med målet.
+- Den som registrerar målet lottar ljudet och skickar det som `sound` i målhändelsen. Det startar när målfirandet visas. Sedan kommer ramsan och Glenn och Niklas, och sist nyheten, som nu också väntar ut ramsan (högst 30 sekunder).
+- Hörs bara på datorn, och megafonen stänger av det. Kostar inget.

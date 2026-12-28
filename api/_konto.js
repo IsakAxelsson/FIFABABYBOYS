@@ -35,4 +35,4 @@ function samePassword(a,b){
  const hash=x=>crypto.createHash('sha256').update(x).digest();
  return crypto.timingSafeEqual(hash(a),hash(b));
 }
-module.exports={PLAYERS,service,whoIs,can,samePassword};
+module.exports={BASE,PLAYERS,service,whoIs,can,samePassword};
