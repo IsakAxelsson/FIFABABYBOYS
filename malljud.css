@@ -8,3 +8,18 @@
 .mj select{display:block;width:100%;max-width:420px;margin-top:6px;padding:12px;font:16px system-ui;border-radius:7px}
 .mj-msg{color:#ffdb42;font-weight:700}
 .mj-msg:empty{display:none}
+/* Nog med målljud (malljud-nog.js): under scenerna och nyheterna */
+.bb-nog{position:fixed;inset:0;z-index:9100;display:grid;place-items:center;background:#020b23e6}
+.bb-nog-scen{position:relative;width:min(100vw,177.8vh);aspect-ratio:16/9;overflow:hidden;background:url(/ai/lyft/arena.webp) center/cover}
+.bb-nog-scen img{position:absolute;left:50%;bottom:-1%;height:112%;aspect-ratio:1;transform:translateX(-50%);image-rendering:pixelated}
+.bb-nog-skugga{position:absolute;left:23%;width:54%;bottom:1.5%;height:8%;border-radius:50%;background:#04141899}
+.bb-nog-scen.small{animation:bbNogSkak .13s steps(2) 4}
+@keyframes bbNogSkak{from{translate:-8px 5px}to{translate:8px -5px}}
+.bb-nog-prat{display:none;position:absolute;top:6%;max-width:34%;padding:12px 16px;background:#fff;color:#111;border:4px solid #111;box-shadow:5px 5px 0 #0007;font:400 clamp(14px,1.75vw,32px)/1.4 'BB Pixel',system-ui,sans-serif}
+.bb-nog-prat.visa{display:block}
+.bb-nog-prat small{display:block;color:#c4121a;font-size:.72em;margin-bottom:5px}
+.bb-nog-prat::after{content:'';position:absolute;top:100%;border:16px solid transparent;border-top-color:#fff;border-bottom:0;filter:drop-shadow(0 4px 0 #111)}
+.bb-nog-prat.vanster{left:9%}.bb-nog-prat.vanster::after{right:12%}
+.bb-nog-prat.hoger{right:9%}.bb-nog-prat.hoger::after{left:12%}
+.bb-nog-prat.mitt{left:50%;top:2.5%;transform:translateX(-50%)}.bb-nog-prat.mitt::after{left:calc(50% - 14px)}
+.bb-nog-kryss{position:absolute;top:14px;right:14px;width:48px;height:48px;border:2px solid #fff;border-radius:50%;background:#c7211c;color:#fff;font:bold 28px system-ui;cursor:pointer}

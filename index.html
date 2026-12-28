@@ -730,7 +730,7 @@ function add(i,kind){
  const poseIndex=window.bbNextPose?bbNextPose(i):Math.floor(Math.random()*POSES[i].length);
  const sound=window.BB_MALLJUD?.next(i,matchId)||null;
  const quote=bbGoalQuote(i,assister); // commentator-engine.js
- const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,chant:window.bbNextChant?bbNextChant(i,assister):null,sound,quote,matchId};
+ const ev={id:now+'-'+Math.random().toString(36).slice(2),at:now,kind:'goal',player:i,assister,poseIndex,duo:window.bbNextDuo?bbNextDuo(i,assister):null,chant:window.bbNextChant&&!sound?.nog?bbNextChant(i,assister):null,sound,quote,matchId};
  state.lastLiveEvent=ev;
  lastSeenLiveEventId=ev.id;
  save();render();showLiveEvent(ev);window.bbLiveNews?.();
@@ -1395,6 +1395,8 @@ function renderNewsroom(){
 <script src="/kommentatorer.js"></script>
 <script src="/news-intro-lines.js"></script>
 <script src="/gala-scen.js"></script>
+<script src="/malljud-effekter.js"></script>
+<script src="/malljud-nog.js"></script>
 <script src="/malljud.js"></script>
 <script src="/ai-scenes.js"></script>
 <script src="/arena.js"></script>

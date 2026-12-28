@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {db,add,supabase,call,token}=require('./fake-supabase');
-global.fetch=supabase;require('../malljud.js');
+global.fetch=supabase;require('../malljud-effekter.js');require('../malljud-nog.js');require('../malljud.js');
 const konto=require('../api/konto'),{pick,percent}=globalThis.BB_MALLJUD;
 const admin=add({email:'admin@x.se',password:'a',admin:true}),august=add({email:'a@x.se',password:'b',app_metadata:{babyboys_player:'August'}}),jonatan=add({email:'j@x.se',password:'c',app_metadata:{babyboys_player:'Jonatan'}});
 const temp=add({email:'t@x.se',password:'d',app_metadata:{babyboys_player:'Jonatan',babyboys_temp:true}});
@@ -44,4 +44,23 @@ test('ordningen: målljud, sedan ramsa och röst, sist nyheten',()=>{
  assert.match(s,/goalSound\(ev\);maybeChant\(ev\)/);assert.match(s,/while\(GS\?\.playing\(\)\)await GS\.done\(\);showChant/);
  assert.match(s,/busy:.*GS\?\.playing\(\)\|\|chantsWaiting\|\|chantOn/);
  assert.match(fs.readFileSync(__dirname+'/../index.html','utf8'),/kind:'goal'.*sound,quote/);
+});
+test('efter 30 målljud får de andra nog, och ljudet är tyst till nästa kväll',()=>{
+ const {count,LIMIT}=globalThis.BB_MALLJUD;let tally;
+ for(let i=1;i<LIMIT;i++){const c=count(tally,'e1',2);assert.equal(c.nog,undefined);tally=c.tally;}
+ tally=count(tally,'e1',0).tally; // de andras ljud räknas för sig
+ const c=count(tally,'e1',2);assert.equal(c.nog.player,2);assert.equal(c.tally.p2,30);assert.equal(c.tally.p0,1);
+ assert.equal(count(c.tally,'e1',2),null);assert.ok(count(c.tally,'e1',0));
+ const ny=count(c.tally,'e2',2);assert.equal(ny.tally.p2,1);assert.equal(ny.tally.p0,undefined);assert.deepEqual(ny.tally.hot,c.tally.hot);
+});
+test('20 hot som inte kommer igen direkt, och svaret är absolut och självklart',()=>{
+ const {HOT,script,film}=globalThis.BB_NOG,{AT,NAMES}=globalThis.BB_NOG_LJUD;
+ assert.equal(HOT.length,20);assert.equal(new Set(HOT).size,20);
+ let recent=[];for(let i=0;i<200;i++){
+  const s=script(i%3,recent);assert.ok(s.used.every(x=>!recent.includes(x))&&s.used[0]!==s.used[1]);recent=[...s.used,...recent].slice(0,14);
+  assert.match(s.nog.ja.join(' '),/absolut/i);assert.match(s.nog.ja.join(' '),/självklart/i);assert.doesNotMatch(JSON.stringify(s.nog),/[{}]n|undefined/);
+  const f=film(s.nog),ms=f.reduce((n,x)=>n+x[2],0);assert.ok(ms>15000&&ms<34000,String(ms));
+  for(const [scene,k,,who,text,own] of f){assert.ok(fs.existsSync(__dirname+'/../ai/nog/isak-'+scene+'-'+k+'.webp'));assert.equal(!!who,!!text);if(own)assert.ok(NAMES.includes(own));}
+ }
+ for(const n of Object.values(AT))assert.ok(NAMES.includes(n));
 });
