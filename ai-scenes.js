@@ -304,12 +304,16 @@ function factsFor(kind,{m,t,e,extra,first}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
  if(first)out.push(first); // servern kapar långa underlag i slutet
  if((kind==='interview'||kind==='commentary')&&m)out.push('MATCHEN: '+fmtMatch(m));
- if(t)out.push(tourText(t));
+ // Kommentatorerna får ett kort underlag: kvällen och milstolparna före den långa matchlistan, som kan kapas.
+ const live=kind==='commentary',evening=e?fmtSum('Kvällen hittills',allMatches(e)):'';
+ if(live)out.push(...[evening,extra].filter(Boolean));
+ if(t&&!live)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
  out.push(titleFacts(['interview','press','studio','podcast'].includes(kind)));
- if(e)out.push(fmtSum('Kvällen hittills',allMatches(e)));
+ if(evening&&!live)out.push(evening);
  out.push(careerTotals());
- if(extra)out.push(extra);
+ if(t&&live)out.push(tourText(t));
+ if(extra&&!live)out.push(extra);
  return out.join('\n\n');
 }
 function makeInterview(m,e){
@@ -744,7 +748,15 @@ function commentFacts(ev){
   :ev.kind==='red'?`HÄNDELSE: RÖTT KORT till ${N[ev.player]}.`
   :'HÄNDELSE: en kommentar i båset (t.ex. avspark, slutsignal eller hälsning). Utkastet visar vad den gäller.';
  const ms=milestoneFacts(ev);
- return what+'\n\n'+factsFor('commentary',{m,t,e,extra:[m?.phase?'Matchtyp: '+m.phase+(m.opponent?' mot '+m.opponent:'')+'.':'',ms].filter(Boolean).join('\n')});
+ return [what,matchAndNight(ev,m,e)].filter(Boolean).join('\n')+'\n\n'+factsFor('commentary',{m,t,e,extra:[m?.phase?'Matchtyp: '+m.phase+(m.opponent?' mot '+m.opponent:'')+'.':'',ms].filter(Boolean).join('\n')});
+}
+// Marlin 2026-12-28: Niklas sa "två assist i kväll" när det var två i matchen och tre på kvällen. Skriv ut båda för dem det gäller.
+// Alltid riktiga siffror: state.hidden döljer bara kvällens totalsiffror på skärmen.
+function matchAndNight(ev,m,e){
+ if(!m||!e)return '';
+ const night=L.sum(allMatches(e)).s,who=[...new Set([ev.player,ev.assister])].filter(p=>N[p]&&Number.isInteger(p));
+ const line=v=>`${v?.[0]||0} mål, ${v?.[1]||0} assist`+(v?.[2]?`, ${v[2]} rött`:'');
+ return who.map(p=>`${N[p].toUpperCase()}: i den här matchen ${line(m.s?.[p])}. I kväll (alla matcher) ${line(night[p])}.`).join('\n');
 }
 // Marlin 2026-12-24: Glenn och Niklas ska komma ihåg milstolpar i karriären och nämna dem lagom ofta
 // (t.ex. "fyra mål kvar till 700"). Bara karriärsiffror, aldrig årets ställning (galan är hemlig).
@@ -765,7 +777,7 @@ function milestoneFacts(ev,rand=Math.random){
   return 'MILSTOLPAR (karriären; nämn kort och naturligt om det passar, gärna med nedräkning – inte i varje replik): '+out.map(o=>o.txt).join(' ');
  }catch{return '';}
 }
-window.bbMilestoneFacts=milestoneFacts;window.bbCareer=careerTotals;
+window.bbMilestoneFacts=milestoneFacts;window.bbCommentFacts=commentFacts;window.bbCareer=careerTotals;
 async function liveComment(ev,lines){
  const sc={type:'commentary',lines:lines.map(l=>({who:l.who,text:l.text}))};
  const out=await liveLines(sc,commentFacts(ev),COMMENT_AI_TIMEOUT);
