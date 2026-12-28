@@ -16,6 +16,19 @@
   let legs=0;for(let i=before.length-1;i>=0&&sameTie(before[i],m);i--)legs++;
   return legs%2===1?before.at(-1):null;
  }
+ // Presskonferens före matchen m? (Marlin 2026-12-28) I ett dubbelmöte kommer den exakt en gång: lotten avgör om det blir
+ // före första matchen eller före returen. Lotten räknas fram ur turneringen och omgången, så båda matcherna får samma svar
+ // utan att något sparas. Matcherna räknas per omgång, så ett felstavat lagnamn i returen spelar ingen roll.
+ function lot(text){
+  let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);
+  h=Math.imul(h^h>>>15,2246822507);return (h^h>>>13)>>>16&1;
+ }
+ function pressBefore(t,m){
+  if(!m||!TWO_LEGS.includes(m.phase))return false;
+  if(!hasReturn(t,m.phase))return true;
+  const all=t?.matches||[],at=all.indexOf(m),earlier=all.slice(0,at<0?all.length:at).filter(x=>x.phase===m.phase).length;
+  return earlier===lot((t?.id||'')+'|'+m.phase);
+ }
  // Avgörs matchen på straffar om den slutar our–opp? I ett dubbelmöte räknas det sammanlagda resultatet i returen.
  function needsPens(t,m,our,opp){
   if(!m||!LADDER.includes(m.phase))return false;
@@ -53,5 +66,5 @@
   if(cur.pens)s+='\nDet avgjordes på STRAFFAR. Vem som satte eller missade straffar är okänt, så hitta inte på det.';
   return s;
  }
- root.BB_SLUTSPEL={firstLeg,needsPens,ties,tieText,goalsOf};
+ root.BB_SLUTSPEL={firstLeg,pressBefore,needsPens,ties,tieText,goalsOf};
 })(window);

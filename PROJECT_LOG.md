@@ -342,3 +342,6 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-28 – Inloggen borta från Inställningar (Marlins önskemål)
 - August och Jonatan har skapat sina inlogg, så rutan är borttagen från Inställningar. Har någon glömt sitt lösenord ligger samma funktion under Mitt konto för admin (`forgottenForm` i konto.js).
+
+## 2026-12-28 – Presskonferensen en gång per dubbelmöte (Marlins önskemål)
+- I Champions League kommer presskonferensen en gång per dubbelmöte. Lotten avgör om det blir före första matchen eller före returen (`pressBefore` i slutspel.js). VM har en match per omgång och är som förut, liksom studion före finalen.
