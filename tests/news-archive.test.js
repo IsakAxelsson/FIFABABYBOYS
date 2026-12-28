@@ -23,3 +23,11 @@ test('senaste nyheten kräver inloggad admin, lösenordet räcker inte',async()=
   assert.equal(r.code,200);assert.equal(r.body.articles.length,1);assert.ok(urls[0].includes('limit=2'));
  }finally{global.fetch=old;}
 });
+test('intro: öppet, men lämnar bara ut replikens nyckel',async()=>{
+ const old=global.fetch;global.fetch=async u=>new Response(JSON.stringify(String(u).includes('/object/list/')?[{name:'mackan.mp3'}]:[{news_id:id}]));
+ try{
+  assert.deepEqual((await call({intro:id})).body,{key:'mackan'});
+  assert.deepEqual((await call({intro:id.replace('1','2').replace(/.$/,'9')})).body,{key:null});
+  assert.equal((await call({intro:'x'})).code,400);
+ }finally{global.fetch=old;}
+});

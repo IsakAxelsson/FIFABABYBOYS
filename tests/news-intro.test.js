@@ -1,19 +1,27 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert');
-const {LINES,pick}=require('../news-intro-lines.js');
+const {LINES,OLD,pick,turn}=require('../news-intro-lines.js');
 process.env.SUPABASE_SECRET_KEY='x';process.env.ELEVENLABS_API_KEY='x';
 const handler=require('../api/ai-voice.js');
-test('tio repliker med unika nycklar och kända röster',()=>{
- assert.equal(LINES.length,10);assert.equal(new Set(LINES.map(l=>l.key)).size,10);
+test('fyrtio repliker med unika nycklar och kända röster',()=>{
+ assert.equal(LINES.length,40);assert.equal(new Set(LINES.map(l=>l.key)).size,40);
  assert.ok(LINES.every(l=>/^[a-z-]+$/.test(l.key)&&['holmgren','glenn'].includes(l.who)));
 });
-test('aldrig samma replik två gånger i rad, och alla används',()=>{
+test('servern: ingen replik kommer igen förrän alla har hörts, och bara inspelade väljs',()=>{
+ const all=LINES.map(l=>l.key),seq=Array.from({length:80},(_,i)=>turn(48+i,all).key);
+ for(let i=0;i<=40;i++)assert.equal(new Set(seq.slice(i,i+40)).size,40);
+ assert.ok(!OLD.some(l=>seq.slice(0,30).includes(l.key)));
+ for(let n=1;n<200;n++)assert.ok(['breaking','mackan'].includes(turn(n,['breaking','mackan','okänd']).key));
+ assert.equal(turn(50,[]),null);
+});
+test('reserven: aldrig samma replik två gånger i rad, och alla används',()=>{
  let last=null;const used=new Set();
  for(let i=0;i<500;i++){const k=pick('nyhet-'+i,last).key;assert.notEqual(k,last);used.add(k);last=k;}
  assert.equal(used.size,10);assert.equal(pick('a',null).key,pick('a',null).key);
 });
 // Låtsad Supabase och ElevenLabs. Räknar inspelningar, eftersom varje sådan kostar.
-async function call(body,{admin=true,have=[]}={}){
+const nu={ae:'e',ev:[{id:'e',date:new Date().toISOString().slice(0,10)}]};
+async function call(body,{admin=true,have=[],night=true}={}){
  const tts=[],uploads=[];const json=(d,ok=true)=>({ok,status:ok?200:401,json:async()=>d,text:async()=>'',arrayBuffer:async()=>new ArrayBuffer(8)});
  global.fetch=async(url,o={})=>{
   if(url.includes('/text-to-speech/')){tts.push({url,...JSON.parse(o.body)});return json({});}
@@ -21,6 +29,7 @@ async function call(body,{admin=true,have=[]}={}){
   if(url.includes('/storage/v1/object/')){uploads.push(url);return json({});}
   if(url.includes('/auth/v1/user'))return json({id:'u'},admin);
   if(url.includes('babyboys_admins'))return json([{user_id:'u'}]);
+  if(url.includes('babyboys_state'))return json(night?[nu]:[]);
   if(url.includes('key=eq.voices'))return json([{content:JSON.stringify({holmgren:{id:'H'},glenn:{id:'G'}})}]);
   return json([]);
  };
@@ -34,7 +43,7 @@ test('spelar in serverns egen text med rätt röst och sparar filen',async()=>{
  assert.equal(r.tts[0].text,LINES.find(l=>l.key==='plingade').text);assert.match(r.uploads[0],/ai-nyheter\/plingade\.mp3$/);
 });
 test('redan inspelad, okänd nyckel eller ej admin kostar ingenting',async()=>{
- for(const r of [await call({action:'news_intro_make',key:'breaking'},{have:['breaking']}),await call({action:'news_intro_make',key:'../x'}),await call({action:'news_intro_make',key:'breaking'},{admin:false})])assert.equal(r.tts.length,0);
+ for(const r of [await call({action:'news_intro_make',key:'breaking'},{have:['breaking']}),await call({action:'news_intro_make',key:'../x'}),await call({action:'news_intro_make',key:'breaking'},{admin:false}),await call({action:'news_intro_make',key:'breaking'},{night:false})])assert.equal(r.tts.length,0);
 });
 
 test('vakternas rop: bara admin, rösten tas bort igen, och ett sparat rop görs aldrig om',async()=>{
