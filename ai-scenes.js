@@ -71,7 +71,7 @@ function preload(urls){return Promise.race([Promise.all(urls.map(u=>new Promise(
 
 // ---------- Uppspelning ----------
 const queue=[];let current=null;
-function playScene(sc,opts={}){if(progress.get(opts.eventId)?.end)return;if(current||window.BB_LYFT?.busy()){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
+function playScene(sc,opts={}){if(progress.get(opts.eventId)?.end)return;if(current||window.BB_LYFT?.busy()){queue.push([sc,opts]);return;}current={sc,opts,id:opts.eventId||null};run(sc,opts).finally(()=>{current=null;window.BB_INTRO?.stop(sc.type);opts.onEnd?.();if(sc.type==='gala'){if(document.querySelector('.gs'))go('gala');window.BB_ARET?.invite(sc.year);}if(sc.type==='meeting'&&sc.promo)showPromo(state.promo?.id&&state.promo.id===sc.promo.id?state.promo:sc.promo,!!sc.preview);const n=queue.shift();if(n)playScene(...n);});}
 window.bbPlayAiScene=playScene;
 // Under pokallyftet väntar scenerna i kön.
 window.addEventListener('bb-lyft-slut',()=>{if(!current){const n=queue.shift();if(n)playScene(...n);}});
@@ -243,6 +243,15 @@ async function galaLive(sc,facts,extra){
  const lines=await liveLines(sc,facts,GALA_TIMEOUT,extra);
  return lines||(/^(timeout|nätverk|rate|error|parse|shape|HTTP 5)/.test(lastLiveReason)?liveLines(sc,facts,GALA_TIMEOUT,extra):null);
 }
+// Introlåten medan scenen laddar (introlatar.js). I testläget hörs den bara på den här skärmen.
+function introSong(type,tell=true){
+ if(!window.BB_INTRO?.has(type))return;
+ if(tell&&!window.bbTestMode?.())window.BB_SYNC.send({kind:'intro',id:type});
+ window.BB_INTRO.play(type,{blocked:askForSound,
+  wait:()=>!!window.BB_LYFT?.busy()||!!window.bbEnoughBusy?.()||!!current&&current.sc.type!==type,
+  talking:()=>!!(commentPlaying||chantOn||GS?.playing()||window.bbStopNewsIntro)});
+}
+window.BB_SYNC.on('intro',({id})=>introSong(id,false));
 function loadingCard(sc){
  const box=el('div','ai-loading',document.body);
  const t={interview:'🎤 Olof Pund springer ner till sidlinjen…',press:'🎙️ Presskonferensen börjar strax…',studio:'📺 Studion gör sig redo…',podcast:'🎧 Curva Babyboys startar sändningen…',gala:"🏆 Galan förbereds…",meeting:'📋 Ledningsgruppen samlas i soffan…'}[sc.type]||'…';
@@ -255,6 +264,7 @@ async function broadcast(sc){
  const facts=sc.facts&&[topicPlan(sc),sc.facts].filter(Boolean).join('\n\n');delete sc.facts;
  const picked={sceneTopics:state.sceneTopics,studioAngles:state.studioAngles};
  if(!isAdmin()){playScene(sc);return;}
+ introSong(sc.type);
  if(facts&&!sc.noLive){const done=loadingCard(sc);try{const lines=await(sc.type==='gala'?galaLive:liveLines)(sc,facts);if(lines){sc.lines=lines;sc.live=true;}await voiceLines(sc);}finally{done();}}
  delete sc.noLive;
  for(const [k,v] of Object.entries(picked))if(v)state[k]=v; // statistiken kan ha lästs om medan AI:n skrev
@@ -633,7 +643,7 @@ function playTest(make){
  if(!canTest()||current||window.BB_LYFT?.busy())return;
  const sc=make(demoMatch());delete sc.facts;
  document.activeElement?.blur(); // annars trycker mellanslag på knappen igen under scenen
- playScene(sc);
+ introSong(sc.type,false);playScene(sc);
 }
 function testScenes(){
  const grid=el('div','ai-test-grid');
