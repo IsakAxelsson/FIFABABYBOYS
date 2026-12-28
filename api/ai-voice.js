@@ -113,7 +113,7 @@ async function nightActive(){
  }catch{return false;}
 }
 // Åtgärder som kostar och därför kräver pågående spelkväll (ramsinspelning är inställning och undantas).
-const NIGHT_ACTIONS=['tts','design_previews'];
+const NIGHT_ACTIONS=['tts','design_previews','news_intro_make'];
 const GUEST_ACTIONS=['status','chant_status'];
 module.exports=async(req,res)=>{
  if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});

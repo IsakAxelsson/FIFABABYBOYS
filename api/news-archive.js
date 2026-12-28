@@ -1,6 +1,7 @@
 const BASE = process.env.SUPABASE_URL ||
   'https://xcdbglfngfcmjsgkwntd.supabase.co';
 
+const { turn } = require('../news-intro-lines.js');
 const { whoIs, can, samePassword } = require('./_konto');
 
 // Utan inloggning lämnas bara helt nya nyheter ut: huvudsidan använder dem för att
@@ -20,6 +21,32 @@ module.exports = async function handler(req, res) {
 
   if (!key) {
     return res.status(503).json({ error: 'Servern saknar konfiguration' });
+  }
+
+  // Vilken inspelad replik Niklas eller Glenn säger före en viss nyhet. Lämnar bara ut replikens nyckel.
+  if (req.query.intro !== undefined) {
+    const id = String(req.query.intro);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: 'Ogiltigt id' });
+    try {
+      const get = async (path, body) => {
+        const r = await fetch(BASE + path, {
+          headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+          ...(body ? { method: 'POST', body: JSON.stringify(body) } : {})
+        });
+        if (!r.ok) throw new Error('Supabase HTTP ' + r.status);
+        return r.json();
+      };
+      const [shown, files] = await Promise.all([
+        get('/rest/v1/babyboys_news_shown?select=news_id&order=shown_at.asc,id.asc'),
+        get('/storage/v1/object/list/babyboys-voices', { prefix: 'ai-nyheter/', limit: 200 })
+      ]);
+      const n = shown.findIndex(row => row.news_id === id) + 1;
+      const line = n ? turn(n, files.map(f => String(f.name || '').replace(/\.mp3$/, ''))) : null;
+      return res.status(200).json({ key: line ? line.key : null });
+    } catch (error) {
+      console.error('Breaking News intro:', error.message);
+      return res.status(500).json({ error: 'Repliken kunde inte väljas' });
+    }
   }
 
   const supplied = req.headers['x-newsroom-password'];

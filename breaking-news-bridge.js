@@ -35,11 +35,15 @@
  // Saknas ljudet, är megafonen av eller blockerar webbläsaren ljud visas tidningen direkt som vanligt.
  const LAST_INTRO='bb-news-intro-last';
  let waitTimer=null,introPlaying=false,voiceWaitSince=0;
- function playIntro(news){
+ // Servern vet vilka repliker som redan har hörts. Frågan ställs när nyheten köas, så att svaret hinner fram.
+ const askIntro=id=>fetch('/api/news-archive?intro='+encodeURIComponent(id),{cache:'no-store',signal:AbortSignal.timeout(4000)}).then(r=>r.ok?r.json():null).then(d=>d?.key||null).catch(()=>null);
+ async function playIntro(news){
   const intro=window.BB_NEWS_INTRO;
-  if(!intro||!news.id||window.bbVoicesMuted?.()!==false)return Promise.resolve();
+  if(!intro||!news.id||window.bbVoicesMuted?.()!==false)return;
+  const key=await Promise.race([news.introKey||askIntro(news.id),new Promise(r=>setTimeout(r,2500,null))]);
+  if(window.bbVoicesMuted?.()!==false||window.bbVoiceDesk?.busy())return; // tystat, eller en ny målkommentar under tiden
   let last=null;try{last=localStorage.getItem(LAST_INTRO)}catch{}
-  const line=intro.pick(news.id,last);
+  const line=intro.LINES.find(l=>l.key===key)||intro.pick(news.id,last);
   try{localStorage.setItem(LAST_INTRO,line.key)}catch{}
   return new Promise(resolve=>{
    const au=new Audio(intro.url(line.key));window.BB_MUN?.follow(au,line.who);
@@ -62,7 +66,7 @@
   introPlaying=true;
   playIntro(next).finally(()=>{introPlaying=false;voiceWaitSince=0;next.introDone=true;showNext();});
  };
- const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);queuedNews.push(news);showNext();}};
+ const enqueueNews=news=>{if(news){if(news.id&&seenNewsIds.has(news.id))return;if(news.id)seenNewsIds.add(news.id);if(news.id&&window.BB_NEWS_INTRO&&window.bbVoicesMuted?.()===false)news.introKey=askIntro(news.id);queuedNews.push(news);showNext();}};
  const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
  // Stängs tidningen på mobilen stängs den på datorn också, och tvärtom (Marlin 2026-12-27). Har den inte hunnit visas
  // här än, till exempel för att rösten pratar, visas den ändå och stängs sedan av sig själv.

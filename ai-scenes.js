@@ -728,6 +728,27 @@ window.bbVoiceDesk={
  duckChant:()=>{if(chantAudio&&!chantAudio.paused)chantAudio.volume=CHANT_DUCK;},
  askForSound
 };
+// Nya repliker före Breaking News (Marlin 2026-12-28) spelas in av sig själva, en gång var, av admin under en spelkväll.
+// Servern spelar aldrig in en replik som redan finns. Vid fel görs ett nytt försök senare, högst tre gånger.
+let introTries=0,introBusy=false;
+async function recordNewsIntros(){
+ const lines=window.BB_NEWS_INTRO?.LINES,night=()=>{try{const e=activeE();return isAdmin()&&!window.bbTestMode?.()&&!!e&&!e.closed;}catch{return false;}};
+ if(introBusy||introTries>=3||!lines||!night())return;
+ introBusy=true;
+ try{
+  const st=await apiVoice({action:'news_intro_status'});if(!Array.isArray(st.have)){introTries++;return;}
+  const left=lines.filter(l=>!st.have.includes(l.key)).sort(()=>Math.random()-.5); // olika ordning om två skärmar är admin
+  for(const l of left){
+   while(held||commentPlaying)await new Promise(r=>setTimeout(r,1000)); // målkommentaren går före
+   if(!night())return;
+   const r=await apiVoice({action:'news_intro_make',key:l.key});
+   if(!r.ok){introTries++;console.warn('Nyhetsröst:',r.detail||r.reason);return;}
+   await new Promise(r=>setTimeout(r,2000));
+  }
+  introTries=3; // klart
+ }finally{introBusy=false;}
+}
+setInterval(recordNewsIntros,30000);
 async function playComment(parts){
  if(window.bbVoicesMuted()||current||!parts?.length)return;
  const turn=++commentTurn;while(GS?.playing())await GS.done(); // målljudet hörs klart först
