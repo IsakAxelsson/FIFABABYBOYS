@@ -43,7 +43,7 @@
 .ai-controls button.ai-skip{background:linear-gradient(#e0473f,#8e1410)}
 .ai-controls button:hover{filter:brightness(1.2)}
 .ai-progress{color:#cfe3ff;font:800 13px system-ui,sans-serif;min-width:60px;text-align:center}
-.ai-chant{position:fixed;z-index:99995;left:50%;bottom:7vh;transform:translateX(-50%);max-width:min(92vw,720px);background:#06142ef2;border:3px solid var(--accent,#ffd93d);border-radius:8px;box-shadow:0 0 22px var(--accent,#ffd93d);padding:12px 18px;text-align:center;color:#fff;font:900 clamp(15px,2.6vw,26px)/1.3 system-ui,sans-serif;animation:aiChant 6.5s ease-in-out forwards;pointer-events:none}
+.ai-chant{position:fixed;z-index:99995;left:50%;bottom:7vh;transform:translateX(-50%);max-width:min(92vw,720px);background:#06142ef2;border:3px solid var(--accent,#ffd93d);border-radius:8px;box-shadow:0 0 22px var(--accent,#ffd93d);padding:12px 18px;text-align:center;color:#fff;font:900 clamp(15px,2.6vw,26px)/1.3 system-ui,sans-serif;animation:aiChant 7.7s ease-in-out forwards;pointer-events:none}
 .ai-chant small{display:block;font-size:.55em;letter-spacing:.1em;color:var(--accent,#ffd93d);margin-bottom:4px}
 .ai-chant em{font-style:normal;display:block}
 @keyframes aiChant{0%{opacity:0;transform:translate(-50%,30px)}8%{opacity:1;transform:translate(-50%,0)}88%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}

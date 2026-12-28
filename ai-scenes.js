@@ -468,15 +468,22 @@ function maybeChant(ev){
 }
 window.addEventListener('bb-mute-change',()=>{if(window.bbVoicesMuted())chantAudio?.pause();});
 const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/';
+// Klackversionerna (Marlin 2026-12-28): samma ramsor med trumma, klapp och publikljud, färdigmixade i ljud/ramsor/.
+// En nyinspelad ramsa som inte har fått sin klackversion än spelas som den är.
+const KLACK=new Set('p0-0 p0-1 p0-2 p0-3 p0-4 p1-0 p1-1 p1-2 p1-3 p1-4 p2-0 p2-1 p2-2 p2-3 p2-4 a0-1 a0-2 a1-0 a1-2 a2-0 a2-1'.split(' '));
+const chantSources=key=>[...(KLACK.has(key)?['/ljud/ramsor/'+key+'.mp3']:[]),CHANT_URL+key+'.mp3'];
 let chantAudio=null;
 function showChant(key){
  document.querySelector('.ai-chant')?.remove();
  // Den sjungna versionen spelas om den finns. Annars bara texten.
- if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();chantAudio=new Audio(CHANT_URL+key+'.mp3');chantAudio.volume=commentPlaying?.35:.9;
-  const au=chantAudio,over=()=>{if(chantAudio===au)chantOn=false;};chantOn=true;au.onended=au.onerror=au.onpause=over;au.play().catch(over);}
+ if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();const src=chantSources(key),au=chantAudio=new Audio(src.shift());au.volume=commentPlaying?.35:1;
+  let swap=false;const over=()=>{if(chantAudio===au)chantOn=false;};chantOn=true;au.onended=over;au.onpause=()=>{if(!swap)over();};au.onplaying=()=>{swap=false;};
+  // Går klackversionen inte att hämta tas originalet. Bytet ger en egen paus, som inte betyder att ramsan är slut.
+  au.onerror=()=>{if(chantAudio===au&&src.length&&!window.bbVoicesMuted()){swap=true;au.src=src.shift();au.play().catch(over);}else over();};
+  au.play().catch(e=>{if(e?.name==='NotAllowedError'||!(swap||src.length))over();});}
  const box=el('div','ai-chant',document.body);box.style.setProperty('--accent',COLOR[key[0]==='a'?key[3]:key[1]]); // skyttens färg
  const s=el('small','',box);s.textContent='📣 KLACKEN SJUNGER';const t=el('em','',box);t.textContent='♪ '+L.chantText(key)+' ♪';
- setTimeout(()=>box.remove(),6800);
+ setTimeout(()=>box.remove(),8000); // trumman slår två slag innan sången börjar
 }
 
 // ---------- Megafonen ----------
