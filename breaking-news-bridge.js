@@ -30,7 +30,7 @@
  const queuedNews=[];
  const seenNewsIds=new Set();
  // Låt målfirandet, domaren, VS-skärmen och pokallyftet visas klart innan tidningen kommer.
- const busyScene=()=>document.querySelector('.celebrate,.v8-red-referee,.ai-scene,.bb-vs,.bb-lyft');
+ const busyScene=()=>window.bbEnoughBusy?.()||document.querySelector('.celebrate,.v8-red-referee,.ai-scene,.bb-vs,.bb-lyft');
  // Röst före tidningen (Marlin 2026-12-23): en sparad inspelning av Niklas eller Glenn, sedan nyheten.
  // Saknas ljudet, är megafonen av eller blockerar webbläsaren ljud visas tidningen direkt som vanligt.
  const LAST_INTRO='bb-news-intro-last';

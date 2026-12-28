@@ -328,3 +328,9 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - Filerna ligger i den privata mappen `babyboys-malljud` i Supabase (sql/malljud.sql). Vilka de är och hur ofta de spelas står i babyboys_ai_profiles under `malljud:<namn>`. Bara admins skärmar får allas ljud. Övriga får en tillfällig länk med målet.
 - Den som registrerar målet lottar ljudet och skickar det som `sound` i målhändelsen. Det startar när målfirandet visas. Sedan kommer ramsan och Glenn och Niklas, och sist nyheten, som nu också väntar ut ramsan (högst 30 sekunder).
 - Hörs bara på datorn, och megafonen stänger av det. Kostar inget.
+
+## 2026-12-28 – Nog med målljud (Marlins önskemål)
+- När någons målljud har spelats 30 gånger under en spelkväll (`LIMIT` i malljud.js, alla hans ljud ihop) får de andra två nog, och ljudet är tyst till nästa spelkväll. `state.goalSounds` räknar per kväll och minns de senaste hoten.
+- malljud-nog.js spelar scenen på datorn efter det trettionde ljudet: 4 delar med 6 bilder var, i tre versioner. 20 hot (`HOT`) och färdiga svar, ingen AI. Målet får ingen ramsa, och nyheten väntar tills scenen är slut.
+- malljud-effekter.js räknar fram ljudeffekterna i webbläsaren, utan filer och utan kostnad. Megafonen stänger av dem.
+- Bilderna ligger i ai/nog/ och klipps med klipp.py i projektmappen malljud. Admin kan provspela med "Nog med målljud" i "Testa scenerna".

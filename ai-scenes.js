@@ -438,10 +438,18 @@ window.bbNextChant=(player,assister)=>{
 // Ordning (Marlin 2026-12-28): eget målljud, ramsa, nyhet. Glenn och Niklas väntar också ut målljudet.
 const GS=window.BB_MALLJUD;
 function goalSound(ev){
- if(!ev.sound||window.bbVoicesMuted()||current)return;
- window.bbStopNewsIntro?.();commentPlaying?.stop();window.bbVoiceDesk.duckChant();
- GS.play(ev.sound,askForSound);
+ if(!ev.sound||current)return;
+ if(!window.bbVoicesMuted()){window.bbStopNewsIntro?.();commentPlaying?.stop();window.bbVoiceDesk.duckChant();GS.play(ev.sound,askForSound);}
+ if(ev.sound.nog&&!IS_PHONE)enough(ev.sound.nog);
 }
+// Trettionde gången: när ljudet och firandet är klara får de andra två nog.
+let enoughWaiting=false;
+async function enough(nog){
+ enoughWaiting=true;
+ try{await new Promise(r=>setTimeout(r,2600));while(GS.playing()||document.querySelector('.celebrate'))await new Promise(r=>setTimeout(r,150));}finally{enoughWaiting=false;}
+ if(!current)window.BB_NOG.play(nog);
+}
+window.bbEnoughBusy=()=>enoughWaiting||!!window.BB_NOG?.busy?.();
 let chantsWaiting=0,chantOn=false;
 function maybeChant(ev){
  if(!ev.chant||!L.chantText(ev.chant))return;
@@ -634,6 +642,7 @@ function testScenes(){
  if(isAdmin())grid.append(settingButton("🏆 Ballon d'Baby-galan",()=>playTest(()=>makeGalaDemo())));
  grid.append(settingButton('📣 Ramsa',()=>showChant(rnd(L.chantKeys()))));
  // De sällsynta firandena ska vara en överraskning för August och Jonatan.
+ if(isAdmin())grid.append(settingButton('🤐 Nog med målljud',()=>{if(canTest()&&!current)window.BB_NOG.play(window.BB_NOG.script(rnd([0,1,2])).nog);}));
  if(isAdmin())grid.append(settingButton('🤫 Hemliga firanden',()=>{if(!canTest()||current||!confirm('De här firandena är hemliga. Är du ensam vid skärmen?'))return;window.BB_LYFT.test('cl',window.BB_LYFT.EGG_NAMES);}));
  // Befordringsmötet är hemligt för August och Jonatan (Marlin), så knappen avslöjar inget och kräver admin.
  if(isAdmin())grid.append(settingButton('🤫 Hemlig scen',()=>{

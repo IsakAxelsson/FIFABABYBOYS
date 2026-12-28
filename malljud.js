@@ -18,7 +18,26 @@ function pick(mine,player,matchId,random=Math.random){
  return {id:s.id,url:s.url};
 }
 let all=null;
-const next=(player,matchId)=>pick(all?.[NAMES[player]],player,matchId);
+// Efter 30 gånger på en spelkväll får de andra två nog (malljud-nog.js), och ljudet är tyst till nästa spelkväll.
+// p0–p2 räknar var och ens ljud, alla hans ljud ihop. hot är de hot som har hörts senast.
+const LIMIT=30;
+function count(tally,evening,player,random=Math.random){
+ const t=tally?.evening===evening?{...tally}:{evening,hot:tally?.hot||[]},k='p'+player;
+ if((t[k]||0)>=LIMIT)return null;
+ t[k]=(t[k]||0)+1;
+ if(t[k]<LIMIT)return {tally:t};
+ const s=root.BB_NOG.script(player,t.hot,random);t.hot=[...s.used,...t.hot].slice(0,14);
+ return {tally:t,nog:s.nog};
+}
+// Anropas när målet trycks in, innan statistiken sparas.
+function next(player,matchId){
+ try{
+  const evening=activeE()?.id,s=evening&&(state.goalSounds?.evening!==evening||(state.goalSounds['p'+player]||0)<LIMIT)&&pick(all?.[NAMES[player]],player,matchId);
+  if(!s)return null;
+  const c=count(state.goalSounds,evening,player);state.goalSounds=c.tally;
+  return c.nog?{...s,nog:c.nog}:s;
+ }catch(e){console.error('Målljud:',e);return null;} // ett fel här får aldrig stoppa målet
+}
 
 /* ---------- Uppspelningen ---------- */
 const ready=new Map(); // ljud som redan är hämtade, så att de kommer direkt vid målet
@@ -44,6 +63,7 @@ async function refresh(){
   if(root.bbVoicesMuted?.()&&matchMedia('(pointer:coarse)').matches)return; // mobilen spelar inget
   const list=NAMES.flatMap(n=>d[n]?.sounds||[]);
   for(const [id,url] of ready)if(!list.some(s=>s.id===id)){URL.revokeObjectURL(url);ready.delete(id);}
+  for(const p of [0,1,2])if((state.goalSounds?.['p'+p]||0)>=LIMIT-8)root.BB_NOG?.load(p);
   for(const s of list)if(!ready.has(s.id)){const r=await fetch(s.url);if(r.ok)ready.set(s.id,URL.createObjectURL(await r.blob()));}
  }catch(e){console.warn('Målljud:',e.message);}finally{busy=false;}
 }
@@ -172,5 +192,5 @@ function form(box,getSession){
  box.replaceChildren(wrap);
  call({action:'malljud'}).then(changed).catch(e=>{list.textContent=e.message;});
 }
-root.BB_MALLJUD={next,play,stop,form,playing:()=>!!now,done:()=>now?.done,pick,percent};
+root.BB_MALLJUD={next,play,stop,form,playing:()=>!!now,done:()=>now?.done,pick,percent,count,LIMIT};
 })(typeof window==='undefined'?globalThis:window);
