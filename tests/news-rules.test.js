@@ -29,9 +29,21 @@ test('en nyhet per händelse, resten väntar tills det händer igen (Marlin 2026
  const at=(id,acts,items,phase='live',done=false)=>ids(plan(items,ctx([A(id,acts,done)],id),phase,id,new Set(),()=>1));
  assert.deepEqual(at('m1',['g0','g0'],q),['a']);
  assert.deepEqual(at('m1',['g0','g0','g1'],q.slice(1)),[]); // hände vid förra målet, inte nu
- assert.deepEqual(at('m1',['g0','g0','g1'],q.slice(1),'match_end',true),[]);
+ assert.deepEqual(at('m1',['g0','g0','g1'],q.slice(1,2),'match_end',true),[]);
  assert.deepEqual(at('m2',['g1','g0'],q.slice(1)),['b']);
  assert.deepEqual(at('m3',['g0','g0'],q.slice(2)),['c']);
+});
+test('kvällssiffra som krockade med en annan nyhet kommer efter matchen (Marlin 2026-12-28)',()=>{
+ const q=[N('hat','match_goals','Jonatan',3),N('kväll','evening_goals','Jonatan',3),N('slump','random')];
+ const live=ctx([A('m',['g1','g1','g1'])],'m');
+ assert.deepEqual(ids(plan(q,live,'live','m')),['hat']);
+ assert.deepEqual(ids(plan(q.slice(1),ctx([A('m',['g1','g1','g1'],true)],'m'),'match_end','m')),['kväll']);
+ const used=new Set(['e:E1:evening_goals|Jonatan||3']); // en lika nyhet har redan visats i kväll
+ assert.deepEqual(ids(plan(q.slice(1),ctx([A('m',['g1','g1','g1'],true)],'m'),'match_end','m',used)),['slump']);
+});
+test('egna nyheter går före AI-nyheter vid samma händelse (Marlin 2026-12-28)',()=>{
+ const q=[{...N('ai','match_goals','Jonatan',3),source:'ai'},{...N('egen','evening_goals','Jonatan',3),source:'redaktionen'}];
+ assert.deepEqual(ids(plan(q,ctx([A('m',['g1','g1','g1'])],'m'),'live','m')),['egen']);
 });
 test('milstolpar genom tiderna visas alla på en gång, även under match, och ensamma',()=>{
  const c=ctx([A('m',['a1','g0'])],'m'),goals=c.careerAfter[0][0],assists=c.careerAfter[1][1],team=c.careerAfter.reduce((x,p)=>x+p[0],0);

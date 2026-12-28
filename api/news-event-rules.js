@@ -132,6 +132,8 @@ function eventKey(n,ctx,phase,matchId){
 }
 // Milestones through all time are reached once and never again.
 const ONCE=new Set(['career_goals','career_assists','team_goals_career']);
+// Evening totals are passed once per evening. If another article won that event, this one must not be lost.
+const EVENING_TOTALS=new Set(['evening_goals','evening_assists','evening_points','evening_reds','team_goals_evening']);
 function reachedEarlier(n,ctx){
  const total=n.trigger_type==='team_goals_career'?teamGoals(ctx.careerBefore):ctx.careerBefore[PLAYERS.indexOf(n.trigger_player)][n.trigger_type==='career_goals'?0:1];
  return total>=Number(n.trigger_threshold);
@@ -151,25 +153,30 @@ function justHappened(n,ctx,phase,matchId,previous){
  if(phase==='match_end')return !qualifies(n,{...ctx,current:{...ctx.current,finished:false}},'live');
  return !previous||!qualifies(n,previous,phase)||eventKey(n,previous,phase,matchId)!==eventKey(n,ctx,phase,matchId);
 }
+// The group's own articles win over the AI ones when both fit the same event (Marlin 2026-12-28).
+const ownFirst=items=>[...items].sort((a,b)=>(a.source==='ai')-(b.source==='ai'));
 // Returns [{id,key}] in display order. `items` must be oldest first and exclude shown articles.
 // Marlin 2026-12-27: one article per event. The others wait until the same thing happens again.
 // Only what can never happen again (ONCE) is shown all together, and then without any other article.
 function plan(items,ctx,phase,matchId,usedKeys=new Set(),rnd=Math.random){
  const keys=new Set(usedKeys),once=[],specific=[],overdue=[],random=[];
  const previous=phase==='live'?beforeLastAct(ctx):null;
- for(const n of items){
+ for(const n of ownFirst(items)){
   if(!qualifies(n,ctx,phase))continue;
   const key=eventKey(n,ctx,phase,matchId);
   if(keys.has(key))continue;
   let list=specific;
   if(n.trigger_type==='random')list=random;
   else if(ONCE.has(n.trigger_type))list=reachedEarlier(n,ctx)?overdue:once;
-  else if(!OTHER_PHASES.includes(phase)&&!justHappened(n,ctx,phase,matchId,previous))continue;
+  else if(!OTHER_PHASES.includes(phase)&&!justHappened(n,ctx,phase,matchId,previous)){
+   if(!EVENING_TOTALS.has(n.trigger_type))continue;
+   list=overdue;
+  }
   keys.add(key);list.push({id:n.id,key});
  }
  if(once.length)return once;
  if(specific.length)return specific.slice(0,1);
- // Milestones passed in an earlier match go before random articles, since nothing else brings them back.
+ // Milestones and evening totals passed earlier go before random articles, since nothing else brings them back.
  const rest=[...overdue,...random].slice(0,1);
  return phase==='live'&&rest.length&&rnd()>=RANDOM_LIVE_CHANCE?[]:rest;
 }

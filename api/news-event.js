@@ -46,7 +46,7 @@ module.exports=async(req,res)=>{
   if(phase==='match_end'&&!context.current.finished)return send(res,409,{error:'Matchen är inte avslutad'});
   if((phase==='live'&&context.current.finished)||(['live','tournament_end'].includes(phase)&&evening.closed))return send(res,200,{news:null,items:[]});
   const [queue,shown]=await Promise.all([
-   db('/rest/v1/babyboys_news?select=id,trigger_type,trigger_player,trigger_other_player,trigger_threshold&is_active=eq.true&order=created_at.asc'),
+   db('/rest/v1/babyboys_news?select=id,source,trigger_type,trigger_player,trigger_other_player,trigger_threshold&is_active=eq.true&order=created_at.asc'),
    db('/rest/v1/babyboys_news_shown?select=news_id,event_key')
   ]);
   const shownIds=new Set(shown.map(r=>r.news_id));
