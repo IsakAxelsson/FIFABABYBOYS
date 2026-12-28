@@ -477,10 +477,13 @@ const CHANT_URL='https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/publ
 const KLACK=new Set('p0-0 p0-1 p0-2 p0-3 p0-4 p1-0 p1-1 p1-2 p1-3 p1-4 p2-0 p2-1 p2-2 p2-3 p2-4 a0-1 a0-2 a1-0 a1-2 a2-0 a2-1'.split(' '));
 const chantSources=key=>[...(KLACK.has(key)?['/ljud/ramsor/'+key+'.mp3']:[]),CHANT_URL+key+'.mp3'];
 let chantAudio=null;
+// Marlin 2026-12-28: klacken ska höras i alla ramsor. Den sänks bara medan någon annan låter, och höjs mjukt igen efteråt.
+const CHANT_DUCK=.45,chantLevel=()=>commentPlaying||GS?.playing()||window.bbStopNewsIntro?CHANT_DUCK:1;
+setInterval(()=>{const au=chantAudio;if(!au||au.paused)return;const d=chantLevel()-au.volume;au.volume=Math.max(0,Math.min(1,au.volume+Math.max(-.2,Math.min(.08,d))));},100);
 function showChant(key){
  document.querySelector('.ai-chant')?.remove();
  // Den sjungna versionen spelas om den finns. Annars bara texten.
- if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();const src=chantSources(key),au=chantAudio=new Audio(src.shift());au.volume=commentPlaying?.35:1;
+ if(!window.bbVoicesMuted()&&!current){chantAudio?.pause();const src=chantSources(key),au=chantAudio=new Audio(src.shift());au.volume=chantLevel();
   let swap=false;const over=()=>{if(chantAudio===au)chantOn=false;};chantOn=true;au.onended=over;au.onpause=()=>{if(!swap)over();};au.onplaying=()=>{swap=false;};
   // Går klackversionen inte att hämta tas originalet. Bytet ger en egen paus, som inte betyder att ramsan är slut.
   au.onerror=()=>{if(chantAudio===au&&src.length&&!window.bbVoicesMuted()){swap=true;au.src=src.shift();au.play().catch(over);}else over();};
@@ -722,7 +725,7 @@ async function apiVoice(body,timeout=45000){
 // Används av breaking-news-bridge.js, så att nyhetsrösten inte pratar i mun på kommentatorerna eller kören.
 window.bbVoiceDesk={
  busy:()=>!window.bbVoicesMuted()&&!!(commentPlaying||held||GS?.playing()||chantsWaiting||chantOn), // nyheten kommer sist
- duckChant:()=>{if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35;},
+ duckChant:()=>{if(chantAudio&&!chantAudio.paused)chantAudio.volume=CHANT_DUCK;},
  askForSound
 };
 async function playComment(parts){
@@ -733,7 +736,7 @@ async function playComment(parts){
  commentPlaying?.stop();
  let stopped=false,au=null;const me={stop(){stopped=true;au?.pause();}};commentPlaying=me;
  const onMute=()=>{if(window.bbVoicesMuted())me.stop();};window.addEventListener('bb-mute-change',onMute);
- if(chantAudio&&!chantAudio.paused)chantAudio.volume=.35; // kören fortsätter tyst under kommentaren
+ window.bbVoiceDesk.duckChant(); // kören fortsätter tystare under kommentaren och höjs igen efteråt
  try{for(const p of parts){if(stopped||window.bbVoicesMuted())break;au=new Audio(p.url);window.BB_MUN?.follow(au,p.who);
   await new Promise(res=>{au.onended=au.onerror=res;au.play().catch(()=>{askForSound();res();});});}}
  finally{window.removeEventListener('bb-mute-change',onMute);if(commentPlaying===me)commentPlaying=null;}
