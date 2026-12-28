@@ -25,8 +25,19 @@ test('15 procent av målen ger en ramsa, som skickas med målet och sparas',()=>
 });
 test('varje ramsa har en klackversion, och nya ramsor spelas från originalet',()=>{
  const src=read('ai-scenes.js'),a=src.indexOf('const CHANT_URL'),b=src.indexOf('let chantAudio');
- const box={Set};vm.runInNewContext(src.slice(a,b)+';out={KLACK,chantSources}',box);
+ const box={Set,setInterval(){}};vm.runInNewContext(src.slice(a,b)+';out={KLACK,chantSources}',box);
  assert.deepEqual([...box.out.KLACK].sort(),L.chantKeys().sort());
  for(const k of box.out.KLACK){assert.ok(fs.statSync(__dirname+'/../ljud/ramsor/'+k+'.mp3').size>1e5,k);assert.equal(box.out.chantSources(k).length,2);}
  assert.deepEqual([...box.out.chantSources('p0-9')],['https://xcdbglfngfcmjsgkwntd.supabase.co/storage/v1/object/public/babyboys-voices/ai-ramsor/p0-9.mp3']);
+});
+test('klacken sänks bara medan någon annan låter och höjs igen efteråt',()=>{
+ const src=read('ai-scenes.js'),a=src.indexOf('let chantAudio=null;'),b=src.indexOf('function showChant');let tick;
+ const box={window:{},commentPlaying:null,GS:{playing:()=>false},Math,setInterval(f){tick=f;}};
+ vm.runInNewContext(src.slice(a,b).replace('let chantAudio','var chantAudio'),box);
+ const run=n=>{while(n--)tick();return box.chantAudio.volume;};
+ tick();box.chantAudio={paused:false,volume:1};
+ box.commentPlaying={};assert.equal(run(20).toFixed(2),'0.45');
+ box.commentPlaying=null;assert.equal(run(20).toFixed(2),'1.00');
+ box.chantAudio.paused=true;box.commentPlaying={};assert.equal(run(5).toFixed(2),'1.00');
+ assert.doesNotMatch(src,/chantAudio\.volume=\.35/);
 });
