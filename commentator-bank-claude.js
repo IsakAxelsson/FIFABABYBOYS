@@ -11,7 +11,7 @@
  window.BB_CLAUDE_LINES={at:Date.UTC(2026,11,27,19,0,0),sets:{
  goal:{H:L(`
 MÅÅÅL! Men kära nån, {n}, du kan ju inte hålla på så där med en gammal man!
-Jösses Amalia! {n} smäller in den, och jag har kaffe över hela manuset!
+Håll i kepsen! {n} smäller in den, och jag har kaffe över hela manuset!
 Nu får vi hålla i hatten! {n} har gjort MÅL!
 Hoppsan Kerstin! Den gick in! {n} jublar och jag jublar högre!
 {n}! Glenn, såg du? Säg att du såg! MÅL!
@@ -134,7 +134,7 @@ TREEEE! {n} har gjort tre! Det är rena rama målfesten!
 Målmaskinen {n} har tryckt ut nummer tre! Kan någon hitta avstängningsknappen?
 Hattrick, Glenn! HATTRICK! Lugna mig? Vi har ju {n} framför oss!
 {n} med sitt tredje! Någon får köra ut bollen till honom i rosett!
-Tre mål av {n}! Jösses Amalia, jag måste ha en stol, en filt och ett glas vatten!
+Tre mål av {n}! Nu måste jag ha en stol, en filt och ett glas vatten!
 HATTRICK! HATTRICK! {n} har tre mål och jag har noll röst kvar!
 Tre mål av {n}! Kasta in en hatt! Kasta in en keps! Kasta in vad som helst!
 {n} gör sitt tredje! Det här är inte en match längre, det är en föreställning!
@@ -224,7 +224,7 @@ God afton, Göteborg! Mikrofonen är varm, Glenn är nästan vaken och nu blir d
 Nu börjar det lukta fotboll! Och popcorn! Välkomna till en ny kväll med FIFA Babyboys!
 Välkomna, kära vänner! Tre grabbar, en soffa och nerver av kokt spagetti! Då kör vi!
 Släck i taket och tänd på planen! Spelkvällen är här, och jag har inte sovit en blund!
-Jösses, vad jag har längtat! Kapten, vice och materialare på plats! Vad säger du, Glenn, är du redo?
+Åh, vad jag har längtat! Kapten, vice och materialare på plats! Vad säger du, Glenn, är du redo?
 GOD KVÄLL och välkomna till ännu en spelkväll med FIFA Babyboys! Jag är redan hes!
 Välkomna! Ikväll avgörs allt! Eller i alla fall det mesta!
 Spelkvällen är igång och spänningen är så tjock att man kan skära den med en handkontroll!
