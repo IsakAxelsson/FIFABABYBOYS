@@ -334,3 +334,8 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 - malljud-nog.js spelar scenen på datorn efter det trettionde ljudet: 4 delar med 6 bilder var, i tre versioner. 20 hot (`HOT`) och färdiga svar, ingen AI. Målet får ingen ramsa, och nyheten väntar tills scenen är slut.
 - malljud-effekter.js räknar fram ljudeffekterna i webbläsaren, utan filer och utan kostnad. Megafonen stänger av dem.
 - Bilderna ligger i ai/nog/ och klipps med klipp.py i projektmappen malljud. Admin kan provspela med "Nog med målljud" i "Testa scenerna".
+
+## 2026-12-28 – Introlåtar till studion och podden (Marlins önskemål)
+- "Direktsändning" (ljud/intro-studio.mp3) spelas när finalstudion laddar och "Soffgroove" (ljud/intro-podd.mp3) när podden laddar. Egna melodier, gjorda med gor-latar.py i projektmappen introlatar. Kostar inget.
+- Kod: introlatar.js och `introSong` i ai-scenes.js. Skärmen där scenen beställs säger till de andra med `{kind:'intro'}` via samspel.js. Hörs bara på datorn, en gång per scen, och megafonen stänger av den.
+- Låten sänks när Glenn, Niklas eller kören låter, väntar ut pokallyftet och andra scener, och tystnar om scenen stängs. "Testa scenerna" spelar den också.
