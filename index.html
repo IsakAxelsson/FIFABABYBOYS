@@ -484,7 +484,7 @@ function refreshSettings(){
 }
 function toggleMode(){
  if(!role)return loginForm();
- modal(role.admin?'🔐 Admin':'🔐 '+role.player,`<p>${role.admin?'Du är inloggad som administratör.':'Du är inloggad som '+role.player+'.'} Nyhetsredaktionen och nyhetsarkivet är öppna för dig.</p><div class="row"><button class="btn" onclick="closeModal();go('newsroom')">📰 Skapa nyhet</button><button class="btn" onclick="location.href='/news-archive.html'">📚 Läs gamla nyheter</button><button class="btn" onclick="characterForm()">Min karaktär</button><button class="btn" onclick="soundForm()">🔊 Målljud</button>${role.player?'<button class="btn" onclick="passwordForm()">Byt lösenord</button>':''}<button class="btn red" onclick="adminLogout()">Logga ut</button></div>`);
+ modal(role.admin?'🔐 Admin':'🔐 '+role.player,`<p>${role.admin?'Du är inloggad som administratör.':'Du är inloggad som '+role.player+'.'} Nyhetsredaktionen och nyhetsarkivet är öppna för dig.</p><div class="row"><button class="btn" onclick="closeModal();go('newsroom')">📰 Skapa nyhet</button><button class="btn" onclick="location.href='/news-archive.html'">📚 Läs gamla nyheter</button><button class="btn" onclick="characterForm()">Min karaktär</button><button class="btn" onclick="soundForm()">🔊 Målljud</button>${role.player?'<button class="btn" onclick="passwordForm()">Byt lösenord</button>':testMode()?'':'<button class="btn" onclick="forgottenForm()">Någon har glömt sitt lösenord</button>'}<button class="btn red" onclick="adminLogout()">Logga ut</button></div>`);
 }
 async function signedIn(next){
  session=next.session;role=next.role;
@@ -495,6 +495,7 @@ async function signedIn(next){
 function loginForm(){modal('🔐 Logga in','<div id="kontoForm"></div>');BB_KONTO.loginForm($('kontoForm'),signedIn);}
 function characterForm(){modal('Min karaktär','<div id="kontoForm"></div>');BB_KONTO.characterForm($('kontoForm'),()=>session);}
 function soundForm(){modal('🔊 Målljud','<div id="kontoForm"></div>');BB_MALLJUD.form($('kontoForm'),()=>session);}
+function forgottenForm(){modal('🔐 Glömt lösenord','<div id="kontoForm"></div>');BB_KONTO.forgottenForm($('kontoForm'),()=>session);}
 function passwordForm(){modal('🔐 Byt lösenord','<div id="kontoForm"></div>');BB_KONTO.passwordForm($('kontoForm'),session,signedIn);}
 let realtimeConnected=false, pendingWrites=0, realtimeClient=null, realtimeReloadTimer=null;
 let lastSeenLiveEventId=null;
@@ -963,7 +964,7 @@ const DERBY_HOLM='/ai/kommentator-niklas-stangd.webp';
 const DERBY_GLENN_ORIGINAL='/ai/kommentator-glenn-stangd.webp';
 // Inställningarna (Marlin 2026-12-25): en ruta per sak, i grupper. Bara det man själv kan ändra visas.
 // arena.js och ai-scenes.js lägger till sina rutor med settingCard.
-const SETTING_GROUPS=[['device','Den här enheten'],['night','Spelkväll'],['ai','AI och kostnad'],['admin','Konton och kopior']];
+const SETTING_GROUPS=[['device','Den här enheten'],['night','Spelkväll'],['ai','AI och kostnad'],['admin','Säkerhetskopia']];
 function settingCard(group,title,...content){
  const place=document.querySelector('#sideBody [data-group="'+group+'"]');if(!place)return;
  const card=document.createElement('section'),h=document.createElement('h3');card.className='history-card';h.textContent=title;
@@ -990,7 +991,6 @@ function renderSettings(){
   settingSwitch('Livekommentarer',!!state.live,()=>toggleHolm(),'Priser och sammanfattningar visas även när de är av.'),
   settingSwitch('Kvällens totalsiffror på matchvyn',!state.hidden,on=>{state.hidden=!on;save();render();},'Den pågående matchens mål, assist och poäng syns alltid.'));
  if(testMode())return;
- BB_KONTO.adminCard(document.querySelector('#sideBody [data-group="admin"]').lastElementChild,()=>session);
  settingCard('admin','💾 Säkerhetskopia',settingNote('Kopior sparas av sig själva efter varje spelkväll. Här kan du ladda ner en egen.'),settingButton('Ladda ner säkerhetskopia',exportData,'btn green'));
 }
 let redTimer=null,redEl=null,redStart=0,redInterval=null;function startRed(i,b,e){if(e)e.preventDefault();if(!state.admin||!activeM()||activeM().finished)return;stopRed();redEl=b;redStart=Date.now();let fill=b.querySelector('.red-fill');try{if(e)b.setPointerCapture(e.pointerId)}catch(_){}redInterval=setInterval(()=>{let v=Math.min(100,(Date.now()-redStart)/20);if(fill)fill.style.width=v+'%';if(v>=100){stopRed();activeM().s[i][2]++;(activeM().acts??=[]).push('r'+i);

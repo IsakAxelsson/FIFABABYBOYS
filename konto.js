@@ -71,7 +71,7 @@
   if(!r.ok)throw Object.assign(Error(d.error||'Serverfel ('+r.status+')'),{status:r.status});
   return d;
  }
- root.BB_KONTO={refresh,restore,logout,loginForm,passwordForm,characterForm,adminCard,caller:getSession=>caller(getSession)};
+ root.BB_KONTO={refresh,restore,logout,loginForm,passwordForm,characterForm,forgottenForm,caller:getSession=>caller(getSession)};
 
  /* ---------- Formulär ---------- */
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -136,10 +136,9 @@
   call({action:'about'}).then(show).catch(e=>{list.textContent=e.message;});
  }
 
- /* ---------- Inställningar, bara admin ---------- */
- function adminCard(parent,getSession){
-  const card=el('div','history-card');card.append(el('h2','','🔐 Inlogg för August och Jonatan'),el('p','muted','Skriv personens mejl och tryck på knappen. Du får ett tillfälligt lösenord att skicka vidare. Vid första inloggningen väljer personen ett eget.'));
-  const rows=el('div','','Hämtar…');card.append(rows);parent.append(card);
+ /* ---------- Glömt lösenord, bara admin (under Mitt konto) ---------- */
+ function forgottenForm(box,getSession){
+  const rows=el('div','','Hämtar…');box.replaceChildren(el('p','muted','Tryck på knappen under personens namn. Du får ett tillfälligt lösenord att skicka vidare, och personen väljer sedan ett eget.'),rows);
   const call=caller(getSession);
   function row(a){
    const box=el('form','konto-form konto-row'),email=field(box,a.player,'email','off');email.value=a.email||'';email.placeholder='mejladress';
