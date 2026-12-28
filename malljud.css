@@ -1,0 +1,10 @@
+.mj-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #3179c6;padding:10px 0}
+.mj-row b{flex:1 0 100%}
+.mj button{min-height:44px}
+.mj button.mj-rec{background:#c7211c;color:#fff}
+.mj canvas{display:block;width:100%;height:72px;background:#04122e;border:2px solid #3179c6;border-radius:7px;margin-top:10px}
+.mj label{display:block;margin-top:12px}
+.mj input[type=range]{display:block;width:100%;height:36px;accent-color:#ffdb42}
+.mj select{display:block;width:100%;max-width:420px;margin-top:6px;padding:12px;font:16px system-ui;border-radius:7px}
+.mj-msg{color:#ffdb42;font-weight:700}
+.mj-msg:empty{display:none}
