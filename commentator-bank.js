@@ -228,7 +228,7 @@ Himmelsblått och blåvitt på samma gång! Isak!
 Isak går rakt igenom! Vicekapten? Det där var ju amiral!
 Den blå tornadon heter Isak!
 Isak avlossar skottet och armén jublar!
-Isak! Ge mannen en befordran! Nej vänta, Jonatan stod först i kön!
+Isak! Ge mannen en räkmacka! Nej vänta, ge honom hela disken!
 Isak drar ner kepsen och drar på bössan!
 Blått, snabbt och livsfarligt! Det är Isak!
 Isak gör mål och statistiksidan börjar glöda!
@@ -269,7 +269,7 @@ Materialaren blir matchhjälte! Vilken saga!
 Getingen från Hisingen sticker till! JONATAN!
 Jonatan lägger ifrån sig bollnätet och sätter en i nätet!
 Gult kort? Nej, gul SUCCÉ! Jonatan!
-Befordra honom! Befordra honom NU!
+Bär honom genom stan! Bär honom NU!
 Jonatan dundrar in den och kräver lönesamtal!
 Gult som solen, hett som solen! Jonatan!
 Från materialförrådet till målprotokollet! Jonatan!
@@ -283,7 +283,7 @@ Jonatan vill bli kapten. Det här är bilaga ett.
 Gul tröja, grön gubbe. Bara att köra.
 Bra mål, Jonatan. Bollarna ska ändå pumpas.
 Jonatan tog färjan förbi hela försvaret.
-Befordringsärendet har fått ett diarienummer.
+Det där målet får man ta med sig på spårvagnen hem.
 Jonatan jublar. August låtsas leta efter något i väskan.
 Ett mål från Häckensidan. Vi får vara professionella.
 Jonatan gjorde mål med skorna han själv putsat.

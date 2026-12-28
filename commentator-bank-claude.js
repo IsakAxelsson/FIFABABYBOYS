@@ -21,7 +21,7 @@ Där är det mål! {n} har varit inne och möblerat om i straffområdet!
 {n}, din skojare! Där låg den i nätet innan jag hann dra efter andan!
 Vad är det frågan om? {n} gör mål som om det vore gratis!
 Åååh, {n}! Nu ringer det på dörren, och jag tror att det är UEFA!
-Stopp och belägg! {n} har gjort MÅL, och det tänker jag berätta för hela Söder!
+Stopp och belägg! {n} har gjort MÅL, och det tänker jag berätta för hela Hisingen!
 {n} trycker in den! Lägg undan tacotallriken, det här måste ni se!
 Mål! MÅÅÅL! {n} firar, soffan gungar och en kudde har fått sätta livet till!
 Där rasslar det till i nätmaskorna! {n}, ta emot folkets jubel!
@@ -407,7 +407,7 @@ Jonatan sätter den! Jag hör redan steg i korridoren, han är på väg till led
 Fint, Jonatan. Det där är ett bra argument, mycket bättre än de du brukar komma med.
 Jonatan gör mål. Vad ska vi säga, han har faktiskt ordning på materialet.
 Det är klass på Jonatan. Han kommer nämna det ikväll, i morgon och runt midsommar.
-Där behövde han ingen befordran för att göra det rätt, Jonatan. Säg inte att jag sa det.
+Där gjorde han det enkla, Jonatan, och det är det svåraste som finns.
 Bra avslut av Häckenpojken. Man får vara stor nog att säga det, även härifrån.
 `)},assist:{H:L(`
 Jonatan med passningen! Han som ska bära väskorna bär ju hela LAGET!

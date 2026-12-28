@@ -138,7 +138,7 @@ test('figurernas egna uttryck förbjuds inte efter två scener, men andra fraser
 });
 test('alla scentyper får instruktionen om personlighet, även kommentering, gala och befordringsmöte',()=>{
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../api/ai-scene.js'),'utf8');
- assert.match(src,/avslutar\)\. \$\{PERSON\}\$\{scene\.type===.meeting.\?..:BEFORDRAN\}\$\{GOTEBORG\}\$\{BREDD\[scene\.type\]/); // utanför villkoret på scentyp
+ assert.match(src,/avslutar\)\. \$\{PERSON\}\$\{short\?..:\(scene\.type===.meeting.\?..:BEFORDRAN\)\+GOTEBORG\}\$\{BREDD\[scene\.type\]/); // utanför villkoret på scentyp
 });
 test('en gammal final som avgjordes på straffar kallas inte kryss',()=>{
  for(const [pens,word] of [['win','vinst'],['loss','förlust']]){
@@ -182,5 +182,5 @@ test('befordran förbjuds i planen när den inte är vald, även när Jonatan in
 test('uppmaningen om befordran skickas bara till själva mötet, och regeln gäller alla andra scener',()=>{
  const read=f=>require('node:fs').readFileSync(require('node:path').join(__dirname,'..',f),'utf8'),a=read('ai-scenes.js'),b=read('api/ai-scene.js');
  assert.ok(a.indexOf("if(kind!=='meeting')return s;")>0&&a.indexOf("if(kind!=='meeting')return s;")<a.indexOf('Befordringsfrågan: Jonatan vill'));
- assert.match(b,/scene\.type==='meeting'\?'':BEFORDRAN\}\$\{GOTEBORG\}/);
+ assert.match(b,/short\?'':\(scene\.type==='meeting'\?'':BEFORDRAN\)\+GOTEBORG/); // Glenn och Niklas har egna regler i api/_kommentar.js
 });
