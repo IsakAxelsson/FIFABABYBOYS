@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;require('../slutspel.js');
-const {ties,tieText,needsPens,firstLeg}=window.BB_SLUTSPEL;
+const {ties,tieText,needsPens,firstLeg,pressBefore}=window.BB_SLUTSPEL;
 let n=0;const m=(phase,opponent,our,opp,x={})=>({id:'m'+ ++n,phase,opponent,oppGoals:opp??null,finished:opp!=null,s:[[our,0,0],[0,0,0],[0,0,0]],...x});
 const cl=(matches,x={})=>({type:'Champions League',matches,...x}),vm=(matches,x={})=>({type:'VM',matches,...x});
 const res=t=>ties(t).map(x=>x.res);
@@ -33,4 +33,19 @@ test('straffar frågas bara när en slutspelsmatch måste avgöras',()=>{
  const leg2=()=>cl([m('Kvartsfinal','Roma',2,1),live('Kvartsfinal')]);
  assert.equal(ask(leg2(),1,1),false);assert.equal(ask(leg2(),0,1),true); // lika sammanlagt
  assert.equal(ask(cl([live('Final')]),0,0),true);
+});
+test('presskonferensen kommer exakt en gång per dubbelmöte, ibland före första matchen och ibland före returen',()=>{
+ let first=0;const runs=400;
+ for(let i=0;i<runs;i++){
+  const t=cl([],{id:'t'+(1766900000000+i*7919)}),shown=[];
+  for(const [phase,opp] of [['Kvartsfinal','Roma'],['Kvartsfinal','Rmoa'],['Semifinal','PSG'],['Semifinal','PSG']]){
+   const x=m(phase,opp);t.matches.push(x);shown.push(pressBefore(t,x));x.finished=true;
+  }
+  assert.equal(shown[0]+shown[1],1);assert.equal(shown[2]+shown[3],1);first+=shown[0]+shown[2];
+ }
+ assert.ok(first>runs*.8&&first<runs*1.2,'ungefär hälften före första matchen: '+first+' av '+runs*2);
+});
+test('VM har presskonferens före varje slutspelsmatch, och aldrig före gruppspel eller final',()=>{
+ for(const phase of ['Sextondelsfinal','Åttondelsfinal','Kvartsfinal','Semifinal']){const t=vm([m(phase,'Polen')]);assert.equal(pressBefore(t,t.matches[0]),true);}
+ for(const phase of ['Gruppspel','Annat','Final'])for(const make of [vm,cl]){const t=make([m(phase,'Polen')]);assert.equal(pressBefore(t,t.matches[0]),false);}
 });

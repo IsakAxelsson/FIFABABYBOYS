@@ -299,7 +299,7 @@ function careerArr(){const s=[[0,0,0],[0,0,0],[0,0,0]];let n=0;
  for(const e of state.evenings||[]){n++;for(const t of e.tournaments||[])for(const m of t.matches||[])(m.s||[]).forEach((v,i)=>v.forEach((x,j)=>s[i][j]+=x||0));}
  return {s,n};}
 function tourText(t){if(!t)return '';return `Turnering: ${t.type||'turnering'}${t.team?' med laget '+t.team:''}${t.closed?(t.outcome==='winner'||t.won?' – VANN turneringen':' – åkte ut / vann inte'):' – pågår'}.\n`+(t.matches||[]).filter(m=>m.finished).map(m=>'- '+fmtMatch(m)).join('\n')+'\n'+fmtSum('Turneringen totalt',t.matches||[]);}
-const {goalsOf,tieText,firstLeg}=window.BB_SLUTSPEL; // slutspel.js
+const {goalsOf,tieText,firstLeg,pressBefore}=window.BB_SLUTSPEL; // slutspel.js
 function factsFor(kind,{m,t,e,extra,first}={}){
  const out=[`Datum: ${e?.date||new Date().toISOString().slice(0,10)}.`];
  if(first)out.push(first); // servern kapar långa underlag i slutet
@@ -394,9 +394,9 @@ window.bbAiYearAwards=year=>{const s=savedGala(year)?.totals||yearTotals(String(
 // ---------- Krokar i befintliga funktioner ----------
 function hook(name,after){const orig=window[name];if(typeof orig!=='function'){console.warn('AI-scener: saknar '+name);return;}window[name]=function(...args){const before=after.before?after.before.apply(this,args):undefined;const r=orig.apply(this,args);const done=v=>{try{after(before,v,args)}catch(e){console.error('AI-scener:',e)}return v;};return r&&typeof r.then==='function'?r.then(done):done(r);};}
 function install(){
- // Presskonferens (sextondels- till semifinal) eller studio (final) när matchen skapas.
+ // Presskonferens (sextondels- till semifinal, en gång per dubbelmöte) eller studio (final) när matchen skapas.
  hook('createMatch',Object.assign(function(){if(!isAdmin())return;const m=activeM(),t=activeT(),e=activeE();if(!m)return;
-  if(PLAYOFF.includes(m.phase))broadcast(makePress(m,t,e));else if(m.phase==='Final')broadcast(makeStudio(t,m));},{}));
+  if(pressBefore(t,m))broadcast(makePress(m,t,e));else if(m.phase==='Final')broadcast(makeStudio(t,m));},{}));
  // Olof Pund efter var 3:e avslutade match under kvällen.
  hook('saveMatch',Object.assign(function(before){if(!isAdmin()||!before)return;const e=activeE();const m=allMatches(e).find(x=>x.id===before.id);if(!m?.finished)return;
   const n=allMatches(e).filter(x=>x.finished).length;if(n>0&&n%3===0)broadcast(makeInterview(m,e));},{before(){const m=activeM();return m&&!m.finished?{id:m.id}:null;}}));
