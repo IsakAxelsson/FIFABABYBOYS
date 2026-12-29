@@ -345,3 +345,6 @@ Test: `node --test tests/*.test.js` (47 godkända) och en simulerad spelkväll m
 
 ## 2026-12-28 – Presskonferensen en gång per dubbelmöte (Marlins önskemål)
 - I Champions League kommer presskonferensen en gång per dubbelmöte. Lotten avgör om det blir före första matchen eller före returen (`pressBefore` i slutspel.js). VM har en match per omgång och är som förut, liksom studion före finalen.
+
+## 2026-12-29 – Titlarna syns på startsidan och i mobilen (Marlins önskemål)
+- Titlarna (lagkapten, assisterande lagkapten och så vidare) stod bara på matchkorten i datorn. Nu finns "Vem är vad?" på startsidan med titlarna och Augusts senaste beslut (`lastDecision` i hem.js), och mobilens matchkort visar titeln under namnet.
