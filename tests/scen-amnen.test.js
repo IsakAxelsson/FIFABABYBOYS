@@ -46,7 +46,7 @@ test('Jonatans missnöje med rollen är undantaget, inte regeln',()=>{
  const sour=/befordr|materialare|passar mig|passningar|möte med ledningen|lägga mig|Isaks säng/i;let n=0;
  const mm=evenings[1].tournaments[0].matches[0],N=600;
  for(let k=0;k<N;k++){const hits=L.interview(mm,1,mm.s).filter(l=>l.who==='player'&&sour.test(l.text)).length;assert.ok(hits<2);if(hits)n++;}
- assert.ok(n/N<.42,String(n/N));
+ assert.ok(n/N<.3,String(n/N));
 });
 test('Isaks filmskämt dyker bara upp ibland',()=>{
  const film=/dokument|film|kamera|klipp|regiss|redigera/i,mm=evenings[1].tournaments[0].matches[0],N=600;let n=0;
@@ -65,7 +65,7 @@ test('samtalsplanen byter ämnen och minns tidigare frågor',()=>{
  const pick=p=>p.match(/Fråga [23].*?: (.*)\./g)||[];let prev=[],habit=0,last=false;
  for(let k=0;k<400;k++){const p=T.plan(sc('interview'),mem,[]),a=pick(p);assert.equal(a.length,2);assert.ok(!a.some(x=>prev.some(y=>y.slice(9)===x.slice(9))));prev=a;
   const ok=/får vara med i högst EN/.test(p);assert.ok(!(ok&&last));last=ok;if(ok)habit++;}
- assert.ok(habit>40&&habit<130,String(habit));
+ assert.ok(habit>12&&habit<80,String(habit)); // Marlin 2026-12-28: ungefär en gång per spelkväll
  assert.match(T.plan(sc('press'),mem,[{type:'press',lines:[['kukkasslan','Isak, vad åt du?'],['0','Korv.']]}]),/"Isak, vad åt du\?"/);
  assert.equal(T.plan(sc('gala'),mem,[]),'');assert.equal(T.plan(sc('studio'),mem,[]),'');assert.equal(T.plan(sc('meeting'),mem,[]),'');
  assert.match(T.plan(sc('podcast'),mem),/Värdarnas snack/);assert.ok(JSON.parse(JSON.stringify(mem)).p1.length<=5);
@@ -138,7 +138,7 @@ test('figurernas egna uttryck förbjuds inte efter två scener, men andra fraser
 });
 test('alla scentyper får instruktionen om personlighet, även kommentering, gala och befordringsmöte',()=>{
  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../api/ai-scene.js'),'utf8');
- assert.match(src,/avslutar\)\. \$\{PERSON\}\$\{BREDD\[scene\.type\]/); // utanför villkoret på scentyp
+ assert.match(src,/avslutar\)\. \$\{PERSON\}\$\{short\?..:\(scene\.type===.meeting.\?..:BEFORDRAN\)\+GOTEBORG\}\$\{BREDD\[scene\.type\]/); // utanför villkoret på scentyp
 });
 test('en gammal final som avgjordes på straffar kallas inte kryss',()=>{
  for(const [pens,word] of [['win','vinst'],['loss','förlust']]){
@@ -169,4 +169,18 @@ test('derbyt: nytt resultat tas alltid upp en gång, sedan ibland, och aldrig ut
  assert.ok(n>180&&n<320,String(n));assert.equal(L.derbyTalk(hs,undefined,null),null);
  const mem={};T.plan({type:'podcast',call:1,hosts:hs,derby:'d1',lines:[]},mem,[]);assert.equal(mem.derby,'d1');
  assert.match(L.derbyFacts(L.derbyTalk(hs,g,null),1),/IFK Göteborg vann med 1–0.*bara Jonatan svarar/);assert.equal(L.derbyFacts(null,1),'');
+});
+
+// Marlin 2026-12-28: "alla måste tjöta mindre om befordran" och "mer göteborgshumor än stockholmsrelaterade skämt".
+test('befordran förbjuds i planen när den inte är vald, även när Jonatan inte är med, och Göteborg växlar',()=>{
+ const mem={},places=new Set(),N=400;let free=0,last='';
+ for(let k=0;k<N;k++){const p=T.plan({type:'interview',player:k%3,lines:[]},mem,[]),ban=/materialarjobbet nämns INTE/.test(p),ok=/missnöjet.*får vara med i högst EN/.test(p);
+  assert.equal(ban,!ok,p);if(ok)free++;
+  const g=p.match(/GÖTEBORG: .*med det här: (.*)\. Hitta/)[1];assert.notEqual(g,last);last=g;places.add(g);}
+ assert.ok(free/N<.1,String(free/N));assert.ok(places.size>15);
+});
+test('uppmaningen om befordran skickas bara till själva mötet, och regeln gäller alla andra scener',()=>{
+ const read=f=>require('node:fs').readFileSync(require('node:path').join(__dirname,'..',f),'utf8'),a=read('ai-scenes.js'),b=read('api/ai-scene.js');
+ assert.ok(a.indexOf("if(kind!=='meeting')return s;")>0&&a.indexOf("if(kind!=='meeting')return s;")<a.indexOf('Befordringsfrågan: Jonatan vill'));
+ assert.match(b,/short\?'':\(scene\.type==='meeting'\?'':BEFORDRAN\)\+GOTEBORG/); // Glenn och Niklas har egna regler i api/_kommentar.js
 });

@@ -309,7 +309,7 @@ function factsFor(kind,{m,t,e,extra,first}={}){
  if(live)out.push(...[evening,extra].filter(Boolean));
  if(t&&!live)out.push(tourText(t));
  if(t){const tt=tieText(t,m);if(tt)out.push(tt);}
- out.push(titleFacts(['interview','press','studio','podcast'].includes(kind)));
+ out.push(titleFacts(kind));
  if(evening&&!live)out.push(evening);
  out.push(careerTotals());
  if(t&&live)out.push(tourText(t));
@@ -335,7 +335,6 @@ const STUDIO_ANGLES=[
  'En gammal skandal eller ett internt skämt från spelarnas profiler kommer upp och experterna diskuterar om det påverkar finalen.',
  'Formkurvan: vem är het och vem är kall just nu (kvällens och turneringens siffror)? Experterna är oense om vad som väger tyngst.',
  'Assistkedjorna: vem hittar vem, och vad händer om den kopplingen stängs av i finalen? Experterna ritar upp det.',
- 'Titlarna och hierarkin i laget (kapten, assisterande, materialare) – hur påverkar den interna maktkampen finalen?',
  'Motståndaren och matchbilden: vad säger de gamla mötena, vad krävs mot just finalmotståndaren, och vem i trion passar bäst för det?',
  'Wenström utmanar experterna med en obekväm siffra direkt i början, och de får försvara sina förhandstips hela inslaget.'
 ];
@@ -352,7 +351,7 @@ function studioVariety(ex){
  state.studioAngles=[...recent,k].slice(-5);
  const T=window.BB_AMNEN;let way='',who='';if(T){state.sceneTopics={...(state.sceneTopics||{})};way=T.choose(state.sceneTopics,'siffra',STAT_WAYS,1)[0];who=T.traits(ex,state.sceneTopics);}
  const prev=(state.aiLog||[]).filter(x=>x&&x.type==='studio').slice(-3).map(x=>String(x.lines?.[0]?.[1]||'').slice(0,90)).filter(Boolean);
- return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+(way?`OM EN SIFFRA TAS UPP: ${way}\n`:'')+(who?who+'\n':'')+
+ return `VINKEL DEN HÄR GÅNGEN (bygg inslaget kring den, så att det inte blir likt tidigare studior): ${STUDIO_ANGLES[k]}\n`+(way?`OM EN SIFFRA TAS UPP: ${way}\n`:'')+(who?who+'\n':'')+(T?T.gbg(state.sceneTopics)+'\n':'')+
   'Börja på ett nytt sätt, inte med samma hälsning eller fras som förut'+(prev.length?'. Tidigare studior började så här (gör INTE likadant): '+prev.map(x=>'"'+x+'"').join(' / '):'')+'.\n'+
   'AVSLUTNINGEN ÄR ALLTID DENSAMMA: varje expert tippar vem som steppar upp och avgör finalen, och Wenström lämnar över till finalen. Personligheterna är exakt som i beskrivningarna.';
 }
@@ -926,11 +925,13 @@ function paintTitles(){
  document.querySelectorAll('.players-v9 .pcard').forEach(card=>{const h=card.querySelector('h2');if(!h)return;const i=N.findIndex(n=>n.toUpperCase()===h.textContent.trim().toUpperCase());if(i<0)return;
   let t=card.querySelector('.pc-title');if(!t){t=el('div','pc-title');h.after(t);}if(t.textContent!==titles()[i])t.textContent=titles()[i];});
 }
-function titleFacts(planned){ // planned: scener där samtalsplanen avgör om befordran ska tas upp
- const t=titles();let s=`TITLAR JUST NU (registrerade av ledningen, använd dem): ${N.map((n,i)=>n+' – '+t[i]).join(', ')}.`;
+// Marlin 2026-12-28: befordran togs upp vid vartannat mål, för uppmaningen följde med varje gång. Nu bara på själva mötet.
+function titleFacts(kind){
+ const t=titles();let s=`TITLAR JUST NU (bara för att det ska bli rätt om en titel nämns; säg annars namnet): ${N.map((n,i)=>n+' – '+t[i]).join(', ')}.`;
+ if(kind!=='meeting')return s;
  const h=(state.titleHistory||[]).slice(-3);
  if(h.length)s+='\nSenaste befordringsmöten: '+h.map(x=>`${x.date}: förslag "${x.text}" → ${x.approved?'GODKÄNT av August':'AVSLAGET av August'}`).join('; ')+'.';
- if(!planned)s+='\nBefordringsfrågan: Jonatan vill befordras. Låt det kännas som att det nästan kan hända, särskilt när Jonatan presterat.';
+ s+='\nBefordringsfrågan: Jonatan vill befordras. Låt det kännas som att det nästan kan hända.';
  return s;
 }
 async function pinHash(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bb-captain:'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
