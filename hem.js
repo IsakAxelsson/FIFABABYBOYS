@@ -22,7 +22,12 @@
   const cl=/^champions/i.test(t?.type||'');
   return {cup:cl?'cl':'vm',type:cl?'Champions League':'VM',phase:m.phase,own:teamName(t?.team)||'Babyboys',rival:teamName(m.opponent)||'Okänt lag',stars:t?.stars||''};
  }
- root.BB_HEM={home,versus};
+ // Senaste beslutet om titlarna, så att det går att se efteråt vad kaptenen valde.
+ function lastDecision(history){
+  const h=(history||[]).at(-1);if(!h)return null;
+  return {date:h.date,text:(h.undone?'August ångrade sig om förslaget: ':h.approved?'August godkände: ':'August sa nej till: ')+String(h.text||'').replace(/\.$/,'')};
+ }
+ root.BB_HEM={home,versus,lastDecision};
  if(typeof document==='undefined')return;
 
  const el=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(text!=null)x.textContent=text;return x;};
@@ -78,7 +83,12 @@
    const pic=el('span','bb-hem-pic news');pic.append(el('span','bb-px','BREAKING NEWS'));
    cards.append(card('red','Nyhetsarkivet',()=>{location.href='/news-archive.html';},pic,el('b','bb-hem-head','Läs alla nyheter'),el('small','',role?'Öppna arkivet':'Logga in för att läsa')));
   }
-  box.replaceChildren(hero,cards);return true;
+  // Marlin 2026-12-29: titlarna syntes bara på matchkorten i datorn, så ingen såg vem som blev assisterande lagkapten.
+  const team=el('section','bb-hem-lag'),row=el('div','bb-hem-lagrad'),names=root.BB_TITLAR?.()||[],decision=lastDecision(state.titleHistory);
+  team.append(el('h2','bb-px','Vem är vad?'));
+  for(const p of [2,0,1]){const x=el('div','p'+p);x.append(picture('',FACES[p]),el('b','bb-px',PEOPLE[p]),el('span','',names[p]||''));row.append(x);}
+  team.append(row);if(decision)team.append(el('p','',decision.text+' ('+day(decision.date)+')'));
+  box.replaceChildren(hero,...(names.length?[team]:[]),cards);return true;
  }
  // Startsidan syns bara när ingen spelkväll är igång. När en kväll startas är allt som vanligt.
  function follow(){

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 global.window=global;
 for(const f of ['opponent-teams','opponent-suggest','ai-lines','arena','pokaler','lagalbum-lag','matchstall','hem'])require('../'+f+'.js');
-const {home,versus}=window.BB_HEM;
+const {home,versus,lastDecision}=window.BB_HEM;
 const m=(s,opp,phase='Gruppspel')=>({id:'m',phase,opponent:'Roma',oppGoals:opp,finished:true,s});
 const night=(date,tournaments)=>({date,closed:true,tournaments});
 const hist=[['2026-08-29','CL 4 – Nantes 🏆',[[10,1],[5,2],[3,3]]]];
@@ -27,4 +27,10 @@ test('dagarna räknas rätt över sommartid och nyår',()=>{
 test('VS-skärmens text',()=>{
  assert.deepEqual(versus({type:'Champions League',team:'barcelona',stars:'5'},{phase:'Semifinal',opponent:'Real Madrid'}),{cup:'cl',type:'Champions League',phase:'Semifinal',own:'Barcelona',rival:'Real Madrid',stars:'5'});
  assert.deepEqual([versus({type:'VM',team:''},{phase:'Final',opponent:''})].map(v=>[v.cup,v.own,v.rival])[0],['vm','Babyboys','Okänt lag']);
+});
+test('kaptenens senaste beslut om titlarna',()=>{
+ assert.equal(lastDecision(undefined),null);
+ assert.deepEqual(lastDecision([{date:'2026-11-01',text:'A.',approved:false},{date:'2026-12-28',text:'Jonatan och Isak byter titel.',approved:true}]),{date:'2026-12-28',text:'August godkände: Jonatan och Isak byter titel'});
+ assert.equal(lastDecision([{date:'2026-11-01',text:'A.',approved:false}]).text,'August sa nej till: A');
+ assert.equal(lastDecision([{date:'2026-11-01',text:'A.',approved:false,undone:true}]).text,'August ångrade sig om förslaget: A');
 });
