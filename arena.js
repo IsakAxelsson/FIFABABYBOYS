@@ -160,6 +160,17 @@
   undo.disabled=!last||!state.admin||!cloudReady;
  }
 
+ /* ---------- Avsluta turnering ----------
+    Menyknappen Turneringar blev Ballon d'Baby 2026-12-20, och då försvann vägen hit (Marlin 2026-12-28).
+    Syns bredvid Ny match mellan matcherna, i guld när finalen är spelad. */
+ const endTour=button('game-action bb-end-tour','🏁 Avsluta turnering',()=>finishTournament());
+ scene.querySelector('.action-row')?.append(endTour);
+ function drawEndTour(){
+  const t=activeT(),ms=t?.matches||[];
+  endTour.hidden=!state.admin||!cloudReady||!t||!!t.closed||!ms.length||ms.some(m=>!m.finished);
+  endTour.classList.toggle('final',ms.at(-1)?.phase==='Final');
+ }
+
  /* ---------- Kommentatorerna i mobilen: raden har fast höjd, så långa repliker får mindre text ---------- */
  const bubbles=scene.querySelector('.v8-bubbles');
  function fitQuotes(){
@@ -225,7 +236,7 @@
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.view&&b.dataset.view===(arena?'play':view)));
   keepAwake(tv);fitQuotes();
  }
- function refresh(){drawMeet();drawGoals();drawUndo();layout();}
+ function refresh(){drawMeet();drawGoals();drawUndo();drawEndTour();layout();}
  // En match som startar medan sidan är öppen tar fram storbilden, även från till exempel Priser.
  function followMatch(){
   if(!cloudReady)return;

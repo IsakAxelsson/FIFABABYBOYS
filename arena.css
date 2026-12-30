@@ -199,3 +199,8 @@ h3+.bb-switch,h3+div>.bb-switch:first-child{border-top:0}
 .bb-switch[aria-checked=true] i{border-color:#19d688;background:#0a7a4a;color:#fff;text-align:left}
 .bb-switch[aria-checked=true] i::after{left:auto;right:3px}
 @media(max-width:800px){.bb-settings-grid{grid-template-columns:minmax(0,1fr)}}
+/* Avsluta turnering, bredvid Ny match mellan matcherna (Marlin 2026-12-28) */
+.scene .bb-end-tour{background:linear-gradient(180deg,#2a5fae,#123469)!important}
+.scene .bb-end-tour.final{background:linear-gradient(180deg,#d99a00,#8a5a00)!important;box-shadow:0 0 18px #ffdb4288,inset 0 1px 0 #ffffff77!important}
+.scene .bb-end-tour[hidden]{display:none!important}
+@media(max-width:700px){.scene .bb-end-tour{font-size:13px!important;padding:0 4px!important}}
